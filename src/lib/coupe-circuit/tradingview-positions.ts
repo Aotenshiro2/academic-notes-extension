@@ -50,6 +50,11 @@ export function lirePositionsTradingView(): LecturePositions {
 
   const table = document.querySelector('table[data-name$="positions-table"]')
   if (!table) return { ok: false, raison: 'panneau' }
+  // Panneau replié : TradingView garde le tableau dans la page, caché (hauteur 0)
+  // et figé. Ses chiffres ne bougent plus : on ne les lit pas (vu en live le 27/11).
+  if (table.getClientRects().length === 0 || table.getBoundingClientRect().height === 0) {
+    return { ok: false, raison: 'panneau' }
+  }
 
   // Les colonnes se repèrent par leur id, pas par leur place : l'élève peut les déplacer.
   const colonnes = Array.from(table.querySelectorAll('thead th')).map(

@@ -1,6 +1,6 @@
 // Coupe-circuit, étape 1 « Lire » : affiche la position ouverte dans TradingView.
 // Actif, sens, taille, résultat latent. Rien d'autre : pas de règle, pas d'ordre.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '@/lib/i18n'
 import type { LecturePositions } from '@/lib/coupe-circuit/tradingview-positions'
 
@@ -29,17 +29,30 @@ export default function PositionsTradingView() {
     }
   }, [])
 
-  const lire = async () => {
-    setEnCours(true)
+  // Après le premier clic, le panneau relit toutes les 2 s tant qu'il est ouvert.
+  const [suivi, setSuivi] = useState(false)
+  const lectureEnVol = useRef(false)
+
+  const lire = async (discret = false) => {
+    if (lectureEnVol.current) return // une lecture à la fois
+    lectureEnVol.current = true
+    if (!discret) setEnCours(true)
     try {
       const r = (await chrome.runtime.sendMessage({ type: 'LIRE_POSITIONS_TV' })) as LecturePositions | { error: string }
       setLecture('ok' in r ? r : { ok: false, raison: 'format' })
     } catch {
       setLecture({ ok: false, raison: 'format' })
     } finally {
-      setEnCours(false)
+      lectureEnVol.current = false
+      if (!discret) setEnCours(false)
     }
   }
+
+  useEffect(() => {
+    if (!suivi || !visible) return
+    const minuterie = setInterval(() => void lire(true), 2000)
+    return () => clearInterval(minuterie)
+  }, [suivi, visible])
 
   if (!visible) return null
 
@@ -51,7 +64,10 @@ export default function PositionsTradingView() {
         <h2 className="font-medium">{t('positionsTV.titre')}</h2>
         <button
           type="button"
-          onClick={lire}
+          onClick={() => {
+            setSuivi(true)
+            void lire()
+          }}
           disabled={enCours}
           className="rounded-md border border-border px-2.5 py-1 text-xs hover:bg-accent disabled:opacity-60"
         >
