@@ -10,6 +10,7 @@ import {
 } from '@/lib/bulle-carnet'
 import { CLE_LANGUE, langueDepuisStockage, tPour, type Langue } from '@/lib/i18n'
 import { ecouterLiensDeConnexion } from '@/lib/connexion-lien-extension'
+import { lirePositionsTradingView, type LecturePositions } from '@/lib/coupe-circuit/tradingview-positions'
 
 // 1.8.14 : les erreurs du service worker rejoignent l'anneau du diagnostic
 // (message nettoyé, fichier, ligne ; rien ne part sans le geste du membre).
@@ -394,6 +395,10 @@ async function handleMessage(
         }
         break
 
+      case 'LIRE_POSITIONS_TV':
+        sendResponse(await lirePositionsTV())
+        break
+
       case 'EXTRACT_CONTENT':
         if (tabId) {
           const result = await extractPageContent(tabId)
@@ -410,6 +415,27 @@ async function handleMessage(
       error: error instanceof Error ? error.message : 'Unknown error' 
     })
   }
+}
+
+// ---- COUPE-CIRCUIT, ÉTAPE 1 « LIRE » ----
+
+// Trouve l'onglet TradingView (celui qui est devant, sinon le dernier utilisé)
+// et y lit le tableau des positions. Lecture seule : aucun clic, aucun ordre.
+async function lirePositionsTV(): Promise<LecturePositions> {
+  // lastAccessed existe dans Chrome, pas encore dans nos types @types/chrome
+  const onglets = (await chrome.tabs.query({ url: '*://*.tradingview.com/*' })) as Array<
+    chrome.tabs.Tab & { lastAccessed?: number }
+  >
+  if (!onglets.length) return { ok: false, raison: 'onglet' }
+  const onglet =
+    onglets.find((o) => o.active) ??
+    onglets.sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0]
+  if (!onglet.id) return { ok: false, raison: 'onglet' }
+  const [r] = await chrome.scripting.executeScript({
+    target: { tabId: onglet.id },
+    func: lirePositionsTradingView,
+  })
+  return (r?.result as LecturePositions) ?? { ok: false, raison: 'format' }
 }
 
 // ---- FONCTIONS DE CAPTURE ----

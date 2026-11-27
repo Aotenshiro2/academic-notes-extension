@@ -955,6 +955,16 @@ const FR = {
 
   // « Les trades de cette page » (1.10.0) : la capture intelligente d'une page
   // de plateforme range ses trades fermés dans Pilotage (TradesDeLaPage)
+  // Coupe-circuit, étape 1 « Lire »
+  'positionsTV.titre': 'Ma position TradingView',
+  'positionsTV.lire': 'Lire ma position',
+  'positionsTV.lecture': 'Lecture...',
+  'positionsTV.aucune': 'Aucune position ouverte.',
+  'positionsTV.onglet': "Ouvre TradingView pour que je lise ta position.",
+  'positionsTV.panneau': 'Déplie le panneau des positions en bas de TradingView, puis relis.',
+  'positionsTV.format': "Je n'arrive pas à lire le tableau des positions. TradingView l'a peut-être changé.",
+  'positionsTV.taille': 'Taille',
+  'positionsTV.resultat': 'Latent',
   'tradesPage.titre': 'Les trades de cette page',
   'tradesPage.lecture': 'Je lis les trades de ta capture...',
   'tradesPage.lectureSous': 'La même lecture que Pilotage. Ta capture est gardée dans ton coffre Pilotage, et rien ne se range sans ton clic.',
@@ -2198,6 +2208,15 @@ const EN: Partial<Record<CleI18n, string>> = {
   'import.autreCompteAok': "The Pilotage accounts in this Chrome belong to another AOK account. Sign Pilotage in with the same account as your Carnet.",
   'import.ouvrirPilotage': 'Open Pilotage',
 
+  'positionsTV.titre': 'My TradingView position',
+  'positionsTV.lire': 'Read my position',
+  'positionsTV.lecture': 'Reading...',
+  'positionsTV.aucune': 'No open position.',
+  'positionsTV.onglet': 'Open TradingView so I can read your position.',
+  'positionsTV.panneau': 'Open the positions panel at the bottom of TradingView, then read again.',
+  'positionsTV.format': "I can't read the positions table. TradingView may have changed it.",
+  'positionsTV.taille': 'Size',
+  'positionsTV.resultat': 'Open P&L',
   'tradesPage.titre': 'The trades on this page',
   'tradesPage.lecture': 'Reading the trades in your capture...',
   'tradesPage.lectureSous': 'The same reading as Pilotage. Your capture is kept in your Pilotage vault, and nothing is filed until you click.',

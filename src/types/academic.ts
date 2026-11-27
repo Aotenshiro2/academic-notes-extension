@@ -417,6 +417,8 @@ export type MessageType =
   | 'BULLE_CARNET_DEMANDE'
   | 'BULLE_CARNET_OUVRIR'
   | 'BULLE_CARNET_RETIRER'
+  // Coupe-circuit, étape 1 : le panneau demande les positions ouvertes de TradingView
+  | 'LIRE_POSITIONS_TV'
 
 export interface ExtensionMessage {
   type: MessageType

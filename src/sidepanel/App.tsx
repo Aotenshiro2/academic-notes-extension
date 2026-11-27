@@ -31,6 +31,7 @@ import { prepareImageForStorage } from '@/lib/image-utils'
 import { useDemandesPanneau } from '@/lib/use-demandes-panneau'
 import { useTradesDeLaPage } from '@/lib/use-trades-page'
 import TradesDeLaPage from '@/components/TradesDeLaPage'
+import PositionsTradingView from '@/components/PositionsTradingView'
 import { selectionEnHtml, ligneSource, type DemandePanneau } from '@/lib/demandes-panneau'
 import type { AcademicNote, NoteSummary, NoteFolder, Settings as SettingsType } from '@/types/academic'
 
@@ -696,6 +697,9 @@ function App() {
         onAnalyze={currentNote ? handleOpenAnalyze : undefined}
         isExporting={isExporting}
       />
+
+      {/* Coupe-circuit, étape 1 : la position ouverte dans TradingView */}
+      <PositionsTradingView />
 
       {/* Zone principale - Note courante (style Claude) */}
       <main className="content-section flex flex-col">
