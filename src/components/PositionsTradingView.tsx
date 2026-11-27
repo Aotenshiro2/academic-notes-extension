@@ -54,6 +54,40 @@ export default function PositionsTradingView() {
     return () => clearInterval(minuterie)
   }, [suivi, visible])
 
+  // Verrou « fermé par défaut » : si le Carnet ne voit plus les positions après
+  // les avoir vues, il pose un voile sur TradingView. Il le retire dès que la
+  // lecture revient. Jamais de voile avant une première lecture réussie.
+  const aDejaLu = useRef(false)
+  const voilePose = useRef(false)
+  const voile = (poser: boolean) => {
+    if (voilePose.current === poser) return
+    voilePose.current = poser
+    chrome.runtime
+      .sendMessage({
+        type: 'VOILE_POSITIONS_TV',
+        payload: {
+          poser,
+          titre: t('positionsTV.voileTitre'),
+          texte: t('positionsTV.voileTexte'),
+          bouton: t('positionsTV.voileBouton'),
+        },
+      })
+      .catch(() => {})
+  }
+
+  useEffect(() => {
+    if (!lecture) return
+    if (lecture.ok) {
+      aDejaLu.current = true
+      voile(false)
+    } else if (lecture.ok === false && aDejaLu.current && lecture.raison !== 'onglet') {
+      voile(true)
+    }
+  }, [lecture])
+
+  // Panneau du Carnet fermé : plus de lecture, donc on ne laisse pas un voile orphelin.
+  useEffect(() => () => voile(false), [])
+
   if (!visible) return null
 
   const montant = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })

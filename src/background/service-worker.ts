@@ -11,6 +11,7 @@ import {
 import { CLE_LANGUE, langueDepuisStockage, tPour, type Langue } from '@/lib/i18n'
 import { ecouterLiensDeConnexion } from '@/lib/connexion-lien-extension'
 import { lirePositionsTradingView, type LecturePositions } from '@/lib/coupe-circuit/tradingview-positions'
+import { lirePositionsInternesTradingView, voileTradingView } from '@/lib/coupe-circuit/tradingview-interne'
 
 // 1.8.14 : les erreurs du service worker rejoignent l'anneau du diagnostic
 // (message nettoyé, fichier, ligne ; rien ne part sans le geste du membre).
@@ -399,6 +400,11 @@ async function handleMessage(
         sendResponse(await lirePositionsTV())
         break
 
+      case 'VOILE_POSITIONS_TV':
+        await voilePositionsTV(message.payload)
+        sendResponse({ ok: true })
+        break
+
       case 'EXTRACT_CONTENT':
         if (tabId) {
           const result = await extractPageContent(tabId)
@@ -419,23 +425,48 @@ async function handleMessage(
 
 // ---- COUPE-CIRCUIT, ÉTAPE 1 « LIRE » ----
 
-// Trouve l'onglet TradingView (celui qui est devant, sinon le dernier utilisé)
-// et y lit le tableau des positions. Lecture seule : aucun clic, aucun ordre.
-async function lirePositionsTV(): Promise<LecturePositions> {
+// L'onglet TradingView à lire : celui qui est devant, sinon le dernier utilisé.
+async function ongletTradingView(): Promise<number | null> {
   // lastAccessed existe dans Chrome, pas encore dans nos types @types/chrome
   const onglets = (await chrome.tabs.query({ url: '*://*.tradingview.com/*' })) as Array<
     chrome.tabs.Tab & { lastAccessed?: number }
   >
-  if (!onglets.length) return { ok: false, raison: 'onglet' }
+  if (!onglets.length) return null
   const onglet =
     onglets.find((o) => o.active) ??
     onglets.sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0]
-  if (!onglet.id) return { ok: false, raison: 'onglet' }
+  return onglet.id ?? null
+}
+
+// Lit les positions de TradingView. Lecture seule : aucun clic, aucun ordre.
+// D'abord les données internes de la page, qui vivent même panneau replié.
+// Si elles manquent (TradingView a changé), on retombe sur le tableau affiché.
+async function lirePositionsTV(): Promise<LecturePositions> {
+  const tabId = await ongletTradingView()
+  if (tabId == null) return { ok: false, raison: 'onglet' }
+  try {
+    const [interne] = await chrome.scripting.executeScript({
+      target: { tabId },
+      world: 'MAIN', // le monde de la page : c'est là que vivent les données de TradingView
+      func: lirePositionsInternesTradingView,
+    })
+    const lu = interne?.result as LecturePositions | null | undefined
+    if (lu?.ok) return lu
+  } catch (error) {
+    console.warn('[SW] Lecture interne TradingView impossible, repli sur le tableau :', error)
+  }
   const [r] = await chrome.scripting.executeScript({
-    target: { tabId: onglet.id },
+    target: { tabId },
     func: lirePositionsTradingView,
   })
   return (r?.result as LecturePositions) ?? { ok: false, raison: 'format' }
+}
+
+// Pose ou retire le voile « le Carnet ne voit plus tes positions » sur TradingView.
+async function voilePositionsTV(v: { poser: boolean; titre: string; texte: string; bouton: string }) {
+  const tabId = await ongletTradingView()
+  if (tabId == null) return
+  await chrome.scripting.executeScript({ target: { tabId }, func: voileTradingView, args: [v] })
 }
 
 // ---- FONCTIONS DE CAPTURE ----
