@@ -2,7 +2,9 @@
 
 <!-- ontologie: id=doc-coupe-circuit-feuille-de-route; statut=actif; concerne=extension,produit,mental-game -->
 
-> Posée le 20/11/2026 après la démo du live. **Rien n'est codé ici.** Brice développe cette fonction en live, devant les élèves, une étape par live. Ce document sert de fil : on le met à jour à la fin de chaque live.
+> Posée le 20/11/2026 après la démo du live. Brice développe cette fonction en live, devant les élèves, une étape par live. Ce document sert de fil : on le met à jour à la fin de chaque live.
+>
+> **Où on en est (27/11/2026) : étape 1 « Lire » faite**, version 1.11.0, branche `feat/coupe-circuit-lire`, pas encore en ligne. Prochaine : étape 2 « Noter ». Détail dans « Journal des lives », en bas.
 
 ## L'idée en une phrase
 
@@ -110,7 +112,7 @@ Conséquence pour le blocage : une coupure décidée pendant que l'onglet est ca
 
 Chaque étape se montre à l'écran et sert seule, même si la suivante n'arrive jamais.
 
-1. **Lire.** Le panneau du Carnet affiche la position ouverte dans TradingView (actif, sens, taille, résultat latent). Rien d'autre.
+1. **Lire.** ✅ Fait le 27/11/2026 (1.11.0). Le panneau du Carnet affiche la position ouverte dans TradingView (actif, sens, taille, résultat latent). Rien d'autre.
 2. **Noter.** Une position apparaît : sa fiche s'ouvre dans la note. Elle disparaît : le cooldown est proposé.
 3. **Compter.** Les limites du jour se posent dans le warmup. Le panneau compte les trades et le résultat du jour. Mode témoin : il prévient, il ne bloque pas.
 4. **Bloquer.** Une limite saute : voile sur la plateforme, minuterie, reprise par le cooldown rempli.
@@ -126,7 +128,8 @@ Chaque étape se montre à l'écran et sert seule, même si la suivante n'arrive
 ## Limites connues (vues sur la démo)
 
 - Le résultat lu est le dernier P&L latent avant la fermeture, pas le P&L réalisé exact.
-- Il faut l'onglet de la plateforme ouvert et le panneau des positions déplié. Onglet en arrière-plan : voir « Onglet TradingView pas au premier plan ».
+- Il faut l'onglet de la plateforme ouvert. Sur TradingView, le panneau des positions peut rester replié depuis le 27/11 (lecture interne) ; ailleurs, il faudra le tableau visible. Onglet en arrière-plan : voir « Onglet TradingView pas au premier plan ».
+- La lecture ne tourne que si le panneau du Carnet est ouvert. Carnet fermé : ni lecture, ni voile. À régler avant l'étape 4 (lecture en tâche de fond).
 - Seules les positions du compte affiché peuvent être fermées. Les ordres en attente ne sont pas annulés.
 - La fermeture a été vérifiée sur un faux panneau, pas sur un vrai compte. Tradovate réel non testé. Premier essai réel : sur le Paper Trading, par Brice.
 - Si la plateforme change son tableau, la lecture tombe : prévoir le message « lecture en panne » et la saisie manuelle.
@@ -135,4 +138,55 @@ Chaque étape se montre à l'écran et sert seule, même si la suivante n'arrive
 ## Questions ouvertes pour Brice
 
 - Fermer les positions : pour tous, ou case décochée par défaut.
-- Numéro de version : une étape en ligne = une version de fonction, sur son go.
+- ~~Numéro de version~~ : tranché le 27/11. La nouvelle fonction fait monter le chiffre du milieu (1.11.0). Ses ajouts et ses correctifs sont des mises à jour classiques (1.11.1, 1.11.2...). Un numéro de test peut servir pendant un live (1.10.2 ce soir-là), il ne sort jamais.
+- Le voile de la lecture en panne : garder le bouton « Retirer le voile », ou le remplacer par le vrai blocage de l'étape 4.
+
+## Idées notées pendant les lives (à ne pas coder dans le live où elles arrivent)
+
+- **Panneau des positions replié** (live du 27/11) : replié, TradingView garde le tableau caché et figé. L'étape 1 affiche alors « Déplie le panneau ». L'étiquette de la position sur le graphique (taille, P&L) est dessinée dans le graphique, pas écrite en texte : illisible.
+  - Pistes étudiées : (1) garder la dernière lecture en gris avec son heure ; (2) un bouton « Déplier pour moi » qui clique « Open panel » ; (3) lire les données internes de TradingView (objets JavaScript de la page ou messages avec son serveur), qui marchent panneau replié.
+  - **Choix de Brice (27/11) : la piste 3.** Raison : c'est un verrou. Si l'élève replie le panneau et que le Carnet perd ses données, le verrou ne protège plus rien. Ça reste « tout se lit dans la page ouverte » : aucune API externe, coût nul.
+  - **Codée le 27/11, en fin de live, sur décision de Brice**, avec une piste 4 : « fermé par défaut ». Si plus aucune lecture ne passe après une lecture réussie, un voile se pose sur TradingView. Il garde un bouton pour le retirer : une panne chez nous ne doit pas empêcher de gérer une position ouverte. C'est un morceau de l'étape 4 pris en avance ; le vrai blocage (minuterie, reprise par le cooldown) reste à faire.
+  - Autres pistes notées, pas retenues pour l'instant : écouter les notifications d'ordre exécuté de TradingView (ouvertures et fermetures, sans latent) ; recalculer le latent à partir du prix d'entrée et du prix en direct (il faut la valeur du point) ; un onglet sentinelle qui ne sert qu'à lire.
+  - Points à garder en tête sur la lecture interne :
+    - Lecture seule. On lit l'état interne, on n'appelle jamais une fonction de trading de TradingView.
+    - Rien n'est documenté : ça peut casser à chaque mise à jour de TradingView. Garder la lecture du tableau en secours, et le message « lecture en panne ».
+    - Il faudra lire dans le monde de la page (`world: 'MAIN'` de `executeScript`), pas dans le monde isolé de l'extension.
+    - Vérifier les conditions d'utilisation de TradingView avant de publier.
+  - Cas voisin : panneau déplié mais onglet « Orders » ouvert au lieu de « Positions ». Tableau caché aussi : prévoir le message « Ouvre l'onglet Positions » tant que la piste 3 n'est pas là.
+
+## Journal des lives
+
+### Live du 27/11/2026 : étape 1 « Lire »
+
+**Fait**
+
+- Le bloc « Ma position TradingView » dans le panneau du Carnet (`src/components/PositionsTradingView.tsx`), visible seulement si un onglet TradingView est ouvert.
+- Deux lectures dans `src/lib/coupe-circuit/` : le tableau affiché (`tradingview-positions.ts`, repris de la démo) et les données internes de la page (`tradingview-interne.ts`).
+- Le suivi : après le premier clic, relecture toutes les 2 s tant que le panneau du Carnet est ouvert.
+- Le voile « le Carnet ne voit plus tes positions », avec son bouton de retrait.
+- Livraison préparée en 1.11.0 : Guide, politique de confidentialité, TODO. Pas poussée, pas publiée.
+
+**Testé par Brice sur le Paper Trading (EURUSD)** : lecture, suivi du latent, panneau replié, voile.
+
+**Pas testé** : un vrai broker, un future (NQ, valeur du point), plusieurs positions à la fois, l'onglet TradingView caché derrière un autre, la position fermée pendant le suivi.
+
+**Ce qu'on a appris**
+
+- Les sélecteurs de la démo tiennent toujours (`table[data-name$="positions-table"]`, colonnes `symbol`, `side`, `qty`, `pl` parmi 15).
+- Panneau replié, TradingView garde le tableau dans la page, caché et figé : on y lisait un latent faux. Un tableau caché compte maintenant comme absent.
+- L'étiquette de la position sur le graphique est dessinée, pas écrite : illisible.
+- La page expose `TradingViewApi.trading().activeBroker()`. `positions()` donne actif, sens (1 = long), taille, prix d'entrée. `subscribePL(id, fn)` envoie le vrai résultat latent. Les deux vivent panneau replié. Les abonnements s'empilent : le nôtre ne remplace pas celui de TradingView.
+- Le même objet sait fermer, retourner, remettre le compte à zéro : notre code n'appelle que `positions()`, `subscribePL()` et `unsubscribePL()`.
+- `positions()` garde un moment les positions fermées, avec une taille à 0 : on les filtre.
+- L'actif arrive avec le préfixe de sa source (`FX_IDC:EURUSD`), et la taille forex est en unités, pas en lots.
+- Aucune permission nouvelle : `<all_urls>` et `scripting` étaient déjà là.
+- Côté outillage : commitlint refuse les lignes de corps de plus de 100 caractères ; les types Chrome du projet ne connaissent pas `lastAccessed` ; le Chrome de Brice chargeait une vieille copie 1.8.15, il charge maintenant `dist/`.
+
+**Reste pour l'étape 1 (mises à jour 1.11.x)**
+
+- Enlever le préfixe de l'actif à l'affichage.
+- Mieux choisir l'onglet quand plusieurs TradingView sont ouverts.
+- Le message « Ouvre l'onglet Positions » pour le repli sur le tableau.
+- Vérifier les conditions d'utilisation de TradingView sur la lecture interne, avant la mise en ligne.
+- Tester un future et un vrai broker.

@@ -694,6 +694,29 @@ on verra aux retours.
         tête (réponse du service worker remplacée dans l'essai) ; écrans et
         travail de fond jamais essayés connectés.
 
+- [x] **1.11.0 - Le coupe-circuit, étape 1 « Lire » : le panneau lit la
+      position ouverte dans TradingView (feuille de route
+      `docs/coupe-circuit-feuille-de-route.md`, codée en live le 27/11/2026).**
+      Branche `feat/coupe-circuit-lire`, PAS poussée, PAS publiée (mise en
+      ligne : go de Brice).
+      - `PositionsTradingView.tsx`, sous l'en-tête du panneau, visible
+        seulement si un onglet TradingView est ouvert. « Lire ma position »
+        affiche actif, sens, taille, résultat latent, puis relit toutes les
+        2 s tant que le panneau est ouvert.
+      - Deux lectures, dans `src/lib/coupe-circuit/` : les données internes
+        de la page (`tradingview-interne.ts`, `world: 'MAIN'`, seulement
+        `positions()` et `subscribePL()`), qui vivent panneau replié ; en
+        repli, le tableau affiché (`tradingview-positions.ts`).
+      - Fermé par défaut : plus aucune lecture après une lecture réussie =
+        un voile sur TradingView, avec un bouton pour le retirer.
+      - Lecture seule, aucun ordre, aucune permission nouvelle. Rien n'est
+        enregistré ni envoyé.
+      - Testé par Brice sur le Paper Trading (EURUSD) : lecture, suivi du
+        latent, panneau replié, voile. PAS testé : un vrai broker, un future
+        (valeur du point), plusieurs positions, l'onglet TradingView caché.
+      - Version : 1.11.0 parce que c'est une nouvelle fonction ; ses ajouts
+        et correctifs suivront en 1.11.x (règle de Brice du 27/11).
+
 - [x] **1.10.1 - La connexion de tout l'écosystème, aussi dans le Carnet
       (brief `D:\7_Agents\briefs\2026-11-16-connexion-ecosysteme.md`, consigne
       de Brice du 16/11 : tous les formulaires de l'écosystème passent au

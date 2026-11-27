@@ -60,7 +60,7 @@
     <div class="header">
         <h1>Politique de confidentialité</h1>
         <p><strong>Le Carnet du Trader</strong> (anciennement Trading Notes by AOKnowledge), extension Chrome éditée par AOKnowledge</p>
-        <p><em>Dernière mise à jour : 16 novembre 2026</em></p>
+        <p><em>Dernière mise à jour : 27 novembre 2026</em></p>
     </div>
 
     <div class="highlight">
@@ -69,6 +69,7 @@
 
     <h2>1. Sans compte : tout reste sur votre appareil</h2>
     <p>Vos notes, captures d'écran, trades, jugements, warmups, cooldowns et réglages sont stockés dans le stockage local de votre navigateur (IndexedDB et <code>chrome.storage</code>). L'extension garde aussi localement la liste des notes que vous ouvrez chaque jour, pour afficher votre panneau d'activité. Rien de tout cela n'est envoyé à nos serveurs tant que vous n'êtes pas connecté.</p>
+    <p><strong>Lecture de votre position TradingView (depuis la version 1.11.0) :</strong> quand vous cliquez « Lire ma position », l'extension lit dans la page TradingView ouverte l'actif, le sens, la taille et le résultat latent de vos positions, puis les relit toutes les 2 secondes tant que son panneau est ouvert. Ces informations sont seulement affichées dans le panneau : elles ne sont ni enregistrées, ni envoyées à nos serveurs. L'extension ne clique sur rien dans TradingView et ne passe aucun ordre. Si la lecture cesse de fonctionner, elle peut afficher un message par-dessus la page TradingView, que vous pouvez retirer.</p>
 
     <h2>2. Avec un compte AOKnowledge</h2>
     <p>Vous pouvez vous connecter avec Google, avec un lien (ou un code à 6 chiffres) reçu par email, ou avec une adresse email et un mot de passe. Pour vous montrer le bon moyen (depuis la version 1.10.1), l'adresse que vous tapez est d'abord envoyée à nos serveurs (Journal d'Études), qui répondent seulement par où entrer ; pour limiter les abus, cette étape ne garde qu'une empreinte chiffrée de l'adresse et de votre adresse IP. L'email de connexion vous est envoyé par notre prestataire Resend ; son lien s'ouvre sur une page du Journal d'Études, qui le transmet à l'extension sans s'en servir. Nous recevons alors :</p>
@@ -130,7 +131,7 @@
         <li><code>sidePanel</code> : afficher le carnet dans le panneau latéral.</li>
         <li><code>storage</code>, <code>unlimitedStorage</code> : garder vos notes et leurs images sur votre appareil.</li>
         <li><code>activeTab</code>, <code>tabs</code>, accès aux sites (<code>&lt;all_urls&gt;</code>) : lire le titre, l'adresse et le contenu de la page que vous choisissez de capturer, et en faire une capture d'écran.</li>
-        <li><code>scripting</code> : extraire le contenu de la page capturée, et joindre votre note dans l'onglet de l'IA que vous ouvrez.</li>
+        <li><code>scripting</code> : extraire le contenu de la page capturée, joindre votre note dans l'onglet de l'IA que vous ouvrez, et lire votre position dans TradingView quand vous le demandez (depuis la version 1.11.0).</li>
         <li><code>contextMenus</code> : le menu du clic droit.</li>
         <li><code>identity</code> : la connexion à votre compte AOKnowledge et à Google.</li>
         <li><code>notifications</code>, <code>alarms</code> : les notifications de l'extension et les sauvegardes locales automatiques.</li>

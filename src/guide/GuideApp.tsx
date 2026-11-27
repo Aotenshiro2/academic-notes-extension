@@ -116,9 +116,21 @@ const CONFIDENTIALITE: CleI18n[] = [
   'guide.confidentialite10',
   'guide.confidentialite11',
   'guide.confidentialite12',
+  'guide.confidentialite13',
 ]
 
 const CHANGELOG = [
+  {
+    version: '1.11.0',
+    title: 'Le coupe-circuit, premier pas : le Carnet lit ta position TradingView',
+    items: [
+      "Avec TradingView ouvert, un bloc « Ma position TradingView » apparaît en haut du panneau. Clique « Lire ma position » : le Carnet affiche l'actif, le sens, la taille et le résultat latent de ta position ouverte, et il les suit tant que le panneau est ouvert.",
+      "Ça marche avec le Paper Trading comme avec un broker connecté à TradingView, même si tu replies le panneau des positions en bas de l'écran.",
+      "Le Carnet lit, c'est tout : il ne clique sur rien dans TradingView et ne passe aucun ordre. Ce qu'il lit reste dans ton navigateur.",
+      "Si le Carnet ne voit plus tes positions après les avoir lues, un voile te le dit sur TradingView. Il part tout seul quand la lecture revient, et un bouton te permet de le retirer.",
+      "C'est la première étape du coupe-circuit, construit en live devant les élèves. Les prochaines : noter le trade tout seul, compter tes trades du jour, puis couper quand une de tes règles saute.",
+    ],
+  },
   {
     version: '1.10.1',
     title: 'La connexion de tout AOKnowledge, aussi dans le Carnet',
