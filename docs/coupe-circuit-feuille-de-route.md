@@ -4,7 +4,7 @@
 
 > Posée le 20/11/2026 après la démo du live. Brice développe cette fonction en live, devant les élèves, une étape par live. Ce document sert de fil : on le met à jour à la fin de chaque live.
 >
-> **Où on en est (27/11/2026) : étape 1 « Lire » faite**, version 1.11.0, branche `feat/coupe-circuit-lire`, pas encore en ligne. Prochaine : étape 2 « Noter ». Détail dans « Journal des lives », en bas.
+> **Où on en est (27/11/2026) : étape 1 « Lire » faite**, livrée en 1.11.0 : fusionnée dans `main`, tag `v1.11.0`, envoyée au Chrome Web Store le 27/11/2026 (en examen, `PENDING_REVIEW` ; la 1.10.1 reste en ligne jusqu'à l'accord). Prochaine : étape 2 « Noter ». Détail dans « Journal des lives », en bas.
 
 ## L'idée en une phrase
 
@@ -165,7 +165,7 @@ Chaque étape se montre à l'écran et sert seule, même si la suivante n'arrive
 - Deux lectures dans `src/lib/coupe-circuit/` : le tableau affiché (`tradingview-positions.ts`, repris de la démo) et les données internes de la page (`tradingview-interne.ts`).
 - Le suivi : après le premier clic, relecture toutes les 2 s tant que le panneau du Carnet est ouvert.
 - Le voile « le Carnet ne voit plus tes positions », avec son bouton de retrait.
-- Livraison préparée en 1.11.0 : Guide, politique de confidentialité, TODO. Pas poussée, pas publiée.
+- Livraison en 1.11.0 : Guide, politique de confidentialité, TODO. Envoyée au Chrome Web Store le 27/11/2026 sur go de Brice, en examen. Permissions du manifeste identiques à la 1.10.1.
 
 **Testé par Brice sur le Paper Trading (EURUSD)** : lecture, suivi du latent, panneau replié, voile.
 
@@ -188,5 +188,7 @@ Chaque étape se montre à l'écran et sert seule, même si la suivante n'arrive
 - Enlever le préfixe de l'actif à l'affichage.
 - Mieux choisir l'onglet quand plusieurs TradingView sont ouverts.
 - Le message « Ouvre l'onglet Positions » pour le repli sur le tableau.
-- Vérifier les conditions d'utilisation de TradingView sur la lecture interne, avant la mise en ligne.
-- Tester un future et un vrai broker.
+- Vérifier les conditions d'utilisation de TradingView sur la lecture de `window.TradingViewApi` : pas relues avant l'envoi de la 1.11.0, à faire.
+- Tester un future et un vrai broker : la 1.11.0 est partie testée sur EURUSD en Paper Trading seulement.
+- Décider du voile : garder le bouton « Retirer le voile » ou attendre l'étape 4. Pas décidé.
+- Justification de `scripting` sur la fiche du Store : texte à coller par Brice, donné dans `ETAT.md`.
