@@ -143,7 +143,34 @@ async function decodeTo16kMono(blob: Blob): Promise<Float32Array> {
  */
 export async function transcribe(blob: Blob, onProgress?: (p: DictationProgress) => void): Promise<string> {
   const audio = await decodeTo16kMono(blob)
-  if (audio.length < WHISPER_SAMPLE_RATE / 4) return '' // < 250 ms : rien à transcrire
+  return transcribePcm(audio, onProgress)
+}
+
+// Le worker répond sans identifiant de requête : deux demandes simultanées
+// (une dictée pendant l'écoute d'une vidéo) se voleraient leurs réponses.
+// On les fait donc passer l'une après l'autre.
+let fileWorker: Promise<unknown> = Promise.resolve()
+
+/**
+ * Transcrit de l'audio déjà en PCM 16 kHz mono (1.12 : l'écoute d'une vidéo
+ * envoie ses tranches de 30 s ici). Même worker, même modèle que la dictée.
+ */
+export function transcribePcm(
+  audio: Float32Array,
+  onProgress?: (p: DictationProgress) => void,
+  language?: 'french' | 'english',
+): Promise<string> {
+  const tour = fileWorker.then(() => envoyerAuWorker(audio, onProgress, language))
+  fileWorker = tour.catch(() => undefined)
+  return tour
+}
+
+function envoyerAuWorker(
+  audio: Float32Array,
+  onProgress?: (p: DictationProgress) => void,
+  language?: 'french' | 'english',
+): Promise<string> {
+  if (audio.length < WHISPER_SAMPLE_RATE / 4) return Promise.resolve('') // < 250 ms : rien à transcrire
 
   const w = getWorker()
   return new Promise<string>((resolve, reject) => {
@@ -166,6 +193,6 @@ export async function transcribe(blob: Blob, onProgress?: (p: DictationProgress)
       else reject(new Error(msg.message ?? 'Transcription impossible'))
     }
     w.addEventListener('message', handler)
-    w.postMessage({ type: 'transcribe', audio }, [audio.buffer])
+    w.postMessage({ type: 'transcribe', audio, ...(language ? { language } : {}) }, [audio.buffer])
   })
 }

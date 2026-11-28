@@ -4,6 +4,7 @@ import {
   comptesDepuisStockage, memeListe, userIdDepuisCookies, type ListeComptesPilotage,
 } from '@/lib/pilotage-comptes'
 import { proposerLaBulle } from './bulle-carnet-ui'
+import { brancherEcouteVideo } from './ecoute-video-page'
 
 // IMPORTANT : ce fichier est injecté par Chrome/Brave en script CLASSIQUE
 // (pas un module ES). Aucun import runtime n'est autorisé ici — seuls les
@@ -13,6 +14,11 @@ import { proposerLaBulle } from './bulle-carnet-ui'
 // importés par CE SEUL point d'entrée (le reste n'en importe que des types),
 // que Vite fond donc dans ce fichier. Vérifier après chaque build qu'aucun
 // `import` n'apparaît dans dist/content/content-script.js.
+// 1.12 : même régime pour `ecoute-video-page.ts` et le module pur qu'il
+// importe, `lib/ecoute-reechantillonnage.ts` (le panneau n'en importe rien).
+
+// Écouter la vidéo : le panneau ouvre un port, la page lui envoie le son
+brancherEcouteVideo()
 
 // Écouter les messages du background script
 chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendResponse) => {

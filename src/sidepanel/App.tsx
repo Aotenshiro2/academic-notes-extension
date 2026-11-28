@@ -9,6 +9,8 @@ import CurrentNoteView from '@/components/CurrentNoteView'
 import EmptyNoteView from '@/components/EmptyNoteView'
 import { noterConsultation } from '@/lib/consultations'
 import CaptureInput, { type CaptureInputHandle } from '@/components/CaptureInput'
+import EcouteVideo from '@/components/EcouteVideo'
+import { useEcouteVideo } from '@/lib/use-ecoute-video'
 import HistoryDropdown from '@/components/HistoryDropdown'
 import AnalyzeNoteDialog from '@/components/AnalyzeNoteDialog'
 
@@ -230,7 +232,7 @@ function App() {
 
   // Rend l'identifiant de la note où le contenu est allé (1.9.1 : la sélection
   // du menu y pose ensuite sa ligne de source), null en cas d'échec.
-  const handleAddContent = async (content: string, noteId: string | null): Promise<string | null> => {
+  const handleAddContent = async (content: string, noteId: string | null, options?: { garderSaisie?: boolean }): Promise<string | null> => {
     try {
       // Une image collée/glissée dans la barre doit devenir son PROPRE bloc :
       // noyée dans un bloc texte, elle n'avait pas de poubelle au survol et le
@@ -286,7 +288,9 @@ function App() {
       await loadData()
       setNoteRefreshTrigger(Date.now()) // Force CurrentNoteView à recharger
 
-      setEditorContent('')
+      // 1.12 : la transcription d'une vidéo arrive sans passer par la barre :
+      // ce que tu y écrivais pendant l'écoute reste en place
+      if (!options?.garderSaisie) setEditorContent('')
       // Focus l'editeur et scroll la zone d'affichage vers le bas pour voir les messages récents
       setTimeout(() => {
         editorRef.current?.focus()
@@ -539,6 +543,18 @@ function App() {
   const handleSmartCapture = () => captureIntelligente()
   const handleSmartCaptureToCurrentNote = () => captureIntelligenteDansNote()
 
+  // 1.12 : Écouter la vidéo. Le bloc part dans la note ouverte au DÉPART de
+  // l'écoute ; sans note, une note neuve, comme la capture intelligente.
+  const ecoute = useEcouteVideo({
+    noteCourante: currentNoteId,
+    ajouterBloc: async (html, noteId) => {
+      // Note supprimée pendant l'écoute : une note neuve plutôt qu'un bloc perdu
+      const existe = noteId ? !!(await storage.getNote(noteId)) : false
+      const cible = await handleAddContent(html, existe ? noteId : null, { garderSaisie: true })
+      if (!cible) throw new Error('bloc non posé')
+    },
+  })
+
   // ---- Le menu du clic droit (1.9.1) ----
   // Le service worker ouvre le panneau et lui confie la demande : le panneau
   // fait le même geste que ses boutons, dans la note ouverte s'il y en a une,
@@ -758,6 +774,12 @@ function App() {
             saisie, la double barre était illisible (retour Brice 28/08) */}
         {ecrans.ecran !== 'support' && (
           <div className="bg-background px-4 pt-3 pb-1">
+            <EcouteVideo
+              etat={ecoute.etat}
+              onConfirmer={ecoute.confirmer}
+              onAnnuler={ecoute.annuler}
+              onArreter={ecoute.arreter}
+            />
             <CaptureInput
               ref={editorRef}
               value={editorContent}
@@ -773,6 +795,9 @@ function App() {
               onStartTrade={handleStartTrade}
               hasActiveTrade={!!currentNote?.hasOpenTrade}
               currentPageInfo={currentPageInfo || undefined}
+              onMenuOpen={ecoute.verifier}
+              onListenVideo={ecoute.video ? () => { void ecoute.demander() } : undefined}
+              isListeningVideo={ecoute.etat.etape !== 'repos'}
               className="w-full"
             />
           </div>

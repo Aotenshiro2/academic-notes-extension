@@ -21,7 +21,9 @@ if (env.backends?.onnx?.wasm) {
 // anglais-centrés et taillés pour du GPU serveur, pas pour une extension.
 const MODEL_ID = 'Xenova/whisper-small'
 
-type InMessage = { type: 'transcribe'; audio: Float32Array }
+// `language` (1.12, écoute d'une vidéo) : la langue de la page écoutée.
+// Absent : français, comme la dictée l'a toujours fait.
+type InMessage = { type: 'transcribe'; audio: Float32Array; language?: 'french' | 'english' }
 type OutMessage =
   | { type: 'progress'; status: string; file?: string; progress?: number }
   | { type: 'result'; text: string }
@@ -57,7 +59,7 @@ self.onmessage = async (e: MessageEvent<InMessage>) => {
     const asr = await loadPipeline()
     post({ type: 'progress', status: 'transcribing' })
     const output = await asr(msg.audio, {
-      language: 'french',
+      language: msg.language ?? 'french',
       task: 'transcribe',
       // Dictées longues : découpage standard Whisper 30 s avec recouvrement
       chunk_length_s: 30,

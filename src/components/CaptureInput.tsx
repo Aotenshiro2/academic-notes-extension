@@ -1,5 +1,5 @@
 import React, { useRef, useState, useCallback, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react'
-import { Plus, ArrowUp, ImageIcon, Camera, Monitor, Sparkles, Loader2, Crosshair, Mic, Square, RotateCcw, X } from 'lucide-react'
+import { Plus, ArrowUp, ImageIcon, Camera, Monitor, Sparkles, Loader2, Crosshair, Mic, Square, RotateCcw, X, Headphones } from 'lucide-react'
 import { estimateImageSize, formatFileSize, prepareImageForStorage } from '@/lib/image-utils'
 import { startRecording, transcribe, micPermissionState, openMicPermissionPage, type Recorder, type DictationProgress } from '@/lib/dictation'
 import { toast } from '@/lib/toast'
@@ -40,6 +40,11 @@ interface CaptureInputProps {
    *  et la ligne sous l'image doit nommer cet onglet, pas le plein écran.
    *  Absent ou vide : `currentPageInfo`. */
   pageCapturee?: () => { url: string; title: string } | null
+  /** 1.12 : appelé à chaque ouverture du menu « + » (doit être stable) */
+  onMenuOpen?: () => void
+  /** 1.12 : présent quand l'onglet actif a une vidéo : le geste « Écouter la vidéo » */
+  onListenVideo?: () => void
+  isListeningVideo?: boolean
 }
 
 const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function CaptureInput({
@@ -57,6 +62,9 @@ const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function 
   hasActiveTrade = false,
   currentPageInfo,
   pageCapturee,
+  onMenuOpen,
+  onListenVideo,
+  isListeningVideo = false,
   className = ''
 }, ref) {
   const editorRef = useRef<HTMLDivElement>(null)
@@ -125,6 +133,12 @@ const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function 
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [isMenuOpen])
+
+  // 1.12 : à l'ouverture du menu, le parent regarde si l'onglet a une vidéo
+  // (le geste « Écouter la vidéo » n'apparaît que dans ce cas)
+  useEffect(() => {
+    if (isMenuOpen) onMenuOpen?.()
+  }, [isMenuOpen, onMenuOpen])
 
   const handleInput = useCallback(() => {
     if (editorRef.current) {
@@ -673,6 +687,21 @@ const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function 
                       <div className="text-left">
                         <div className="font-medium">{isCapturingExternal ? t('capture.enCours') : t('capture.externe')}</div>
                         <div className="text-xs text-muted-foreground">{t('capture.externeSous')}</div>
+                      </div>
+                    </button>
+                  )}
+
+                  {onListenVideo && (
+                    <button
+                      onClick={() => { onListenVideo(); setIsMenuOpen(false) }}
+                      disabled={isListeningVideo}
+                      data-ecouter-video
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+                    >
+                      <Headphones size={18} className="text-violet-500 flex-shrink-0" />
+                      <div className="text-left">
+                        <div className="font-medium">{t('ecoute.geste')}</div>
+                        <div className="text-xs text-muted-foreground">{t('ecoute.gesteSous')}</div>
                       </div>
                     </button>
                   )}

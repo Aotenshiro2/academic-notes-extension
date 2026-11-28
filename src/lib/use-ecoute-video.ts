@@ -1,0 +1,268 @@
+// Écouter la vidéo (1.12), côté panneau. Décision de Brice du 28/11/2026 :
+// on écoute la vidéo en direct, mais on PRÉVIENT d'abord que le Carnet
+// récupère le son de la vidéo pendant qu'on la regarde.
+//
+// Le son arrive de la page (content/ecoute-video-page.ts) par un port, en
+// morceaux d'une seconde à 16 kHz mono ; on le regroupe en tranches de 30 s
+// (lib/ecoute-tranches.ts) que transcrit le worker Whisper de la dictée, le
+// même modèle, sur la machine. À la fin (vidéo terminée, Arrêter, onglet
+// fermé), un bloc texte part dans la note ouverte au départ, sinon dans une
+// note neuve, comme la capture intelligente.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { transcribePcm, type DictationProgress } from './dictation'
+import { DecoupeurTranches, blocTranscription, decoderPcm16, estSilencieux, nettoyerTexte } from './ecoute-tranches'
+import { t, type CleI18n } from './i18n'
+import { toast } from './toast'
+
+/** Même valeur que dans content/ecoute-video-page.ts */
+const NOM_PORT = 'carnet-ecoute-video'
+/** L'avertissement complet n'est montré qu'au premier usage */
+const CLE_AVERTI = 'ecouteVideoAverti'
+
+type Langue = 'french' | 'english'
+
+export interface VideoOnglet {
+  tabId: number
+  sousTitres: boolean
+  dansUnCadre: boolean
+  langue: Langue
+}
+
+export type Phase = 'attente' | 'transcription' | 'telechargement' | 'finalisation'
+
+export type EtatEcoute =
+  | { etape: 'repos' }
+  | { etape: 'avertissement'; video: VideoOnglet; premiere: boolean }
+  | { etape: 'ecoute'; enLecture: boolean; phase: Phase; pct: number; texte: string }
+
+const ERREURS: Record<string, CleI18n> = {
+  'aucune-video': 'ecoute.erreurAucune',
+  'non-supporte': 'ecoute.erreurNonSupporte',
+  protegee: 'ecoute.erreurProtegee',
+  'son-illisible': 'ecoute.erreurIllisible',
+}
+
+/** Lu dans tous les cadres de l'onglet : y a-t-il une <video> qui a une source ? */
+function sonderCadre() {
+  const videos = Array.from(document.querySelectorAll('video'))
+    .filter(v => v.readyState > 0 || !!v.currentSrc || !!v.src || !!v.querySelector('source'))
+  // YouTube : la page porte ses pistes de sous-titres dans ytInitialPlayerResponse,
+  // celles que la capture intelligente reprend (smart-capture/strategies/youtube.ts)
+  const youtube = /(^|\.)youtube\.com$/.test(location.hostname) && location.pathname === '/watch'
+  const sousTitres = youtube && Array.from(document.scripts).some(s => (s.textContent ?? '').includes('"captionTracks":'))
+  return { videos: videos.length, haut: window === window.top, sousTitres, lang: document.documentElement.lang || '' }
+}
+
+export async function detecterVideoOnglet(): Promise<VideoOnglet | null> {
+  try {
+    const [onglet] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (!onglet?.id || !/^https?:|^file:/.test(onglet.url ?? '')) return null
+    const resultats = await chrome.scripting.executeScript({ target: { tabId: onglet.id, allFrames: true }, func: sonderCadre })
+    const lus = resultats.map(r => r.result).filter((r): r is ReturnType<typeof sonderCadre> => !!r)
+    const haut = lus.find(r => r.haut)
+    const enHaut = (haut?.videos ?? 0) > 0
+    const ailleurs = lus.some(r => !r.haut && r.videos > 0)
+    if (!enHaut && !ailleurs) return null
+    return {
+      tabId: onglet.id,
+      sousTitres: !!haut?.sousTitres,
+      dansUnCadre: !enHaut,
+      langue: /^en\b/i.test(haut?.lang ?? '') ? 'english' : 'french',
+    }
+  } catch {
+    return null // page interne du navigateur, onglet fermé...
+  }
+}
+
+interface MessagePage {
+  type: 'pret' | 'audio' | 'etat' | 'fin' | 'erreur'
+  pcm?: string
+  enLecture?: boolean
+  titre?: string
+  code?: string
+}
+
+/** Ouvre le port vers la page ; injecte le content script s'il manque (onglet
+ *  ouvert avant l'installation ou la mise à jour du Carnet), une seule fois. */
+async function ouvrirPort(tabId: number): Promise<{ port: chrome.runtime.Port; premier: MessagePage } | null> {
+  const essai = () => new Promise<{ port: chrome.runtime.Port; premier: MessagePage } | null>(resolve => {
+    let port: chrome.runtime.Port
+    try {
+      port = chrome.tabs.connect(tabId, { name: NOM_PORT, frameId: 0 })
+    } catch {
+      resolve(null)
+      return
+    }
+    const fin = (r: { port: chrome.runtime.Port; premier: MessagePage } | null) => {
+      clearTimeout(minuterie)
+      port.onMessage.removeListener(surMessage)
+      port.onDisconnect.removeListener(surCoupure)
+      resolve(r)
+    }
+    const surMessage = (m: MessagePage) => fin({ port, premier: m })
+    const surCoupure = () => { void chrome.runtime.lastError; fin(null) }
+    const minuterie = setTimeout(() => { try { port.disconnect() } catch { /* déjà fermé */ } fin(null) }, 3000)
+    port.onMessage.addListener(surMessage)
+    port.onDisconnect.addListener(surCoupure)
+  })
+  const premier = await essai()
+  if (premier) return premier
+  try {
+    await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: ['content/content-script.js'] })
+  } catch {
+    return null
+  }
+  return essai()
+}
+
+export interface OptionsEcoute {
+  /** Pose le bloc : dans `noteId`, ou dans une note neuve s'il est null */
+  ajouterBloc: (html: string, noteId: string | null) => Promise<void>
+  noteCourante: string | null
+}
+
+export function useEcouteVideo({ ajouterBloc, noteCourante }: OptionsEcoute) {
+  const [video, setVideo] = useState<VideoOnglet | null>(null)
+  const [etat, setEtat] = useState<EtatEcoute>({ etape: 'repos' })
+
+  const portRef = useRef<chrome.runtime.Port | null>(null)
+  const ajouterRef = useRef(ajouterBloc)
+  ajouterRef.current = ajouterBloc
+  const noteRef = useRef(noteCourante)
+  noteRef.current = noteCourante
+
+  const verifier = useCallback(async () => {
+    setVideo(await detecterVideoOnglet())
+  }, [])
+
+  const majEcoute = useCallback((maj: Partial<Extract<EtatEcoute, { etape: 'ecoute' }>>) =>
+    setEtat(e => (e.etape === 'ecoute' ? { ...e, ...maj } : e)), [])
+  const arreterRef = useRef<() => void>(() => undefined)
+
+  const demarrer = useCallback(async (v: VideoOnglet) => {
+    setEtat({ etape: 'ecoute', enLecture: false, phase: 'attente', pct: 0, texte: '' })
+    const ouvert = await ouvrirPort(v.tabId)
+    if (!ouvert) {
+      toast.error(t('ecoute.erreurPage'))
+      setEtat({ etape: 'repos' })
+      return
+    }
+    const { port, premier } = ouvert
+    portRef.current = port
+    const noteId = noteRef.current
+    const decoupeur = new DecoupeurTranches()
+    const morceaux: string[] = []
+    let titre = ''
+    let file: Promise<void> = Promise.resolve()
+    let fini = false
+    let erreurMontree = false
+    let filet: ReturnType<typeof setTimeout> | null = null
+
+    const planifier = (tranche: Float32Array) => {
+      if (estSilencieux(tranche)) return
+      file = file.then(async () => {
+        majEcoute({ phase: 'transcription' })
+        try {
+          const texte = nettoyerTexte(await transcribePcm(tranche, (p: DictationProgress) => {
+            if (p.phase === 'downloading') majEcoute({ phase: 'telechargement', pct: p.progress })
+            else majEcoute({ phase: 'transcription' })
+          }, v.langue))
+          if (texte) morceaux.push(texte)
+          majEcoute({ texte: morceaux.join(' ') })
+        } catch (e) {
+          console.error('[EcouteVideo] tranche non transcrite :', e)
+          toast.error(t('ecoute.erreurTranscription'))
+        }
+        if (!fini) majEcoute({ phase: 'attente' })
+      })
+    }
+
+    const finaliser = async () => {
+      if (fini) return
+      fini = true
+      if (filet) clearTimeout(filet)
+      majEcoute({ phase: 'finalisation' })
+      const reste = decoupeur.vider()
+      if (reste) planifier(reste)
+      try { port.disconnect() } catch { /* déjà fermé */ }
+      portRef.current = null
+      await file
+      const html = blocTranscription(titre, t('ecoute.mention'), morceaux)
+      if (html) {
+        try {
+          await ajouterRef.current(html, noteId)
+          toast.success(t('ecoute.ajoute'))
+        } catch (e) {
+          console.error('[EcouteVideo] bloc non posé :', e)
+          toast.error(t('ecoute.erreurPage'))
+        }
+      } else if (!erreurMontree) {
+        toast.info(t('ecoute.rien'))
+      }
+      setEtat({ etape: 'repos' })
+    }
+
+    const traiter = (m: MessagePage) => {
+      if (fini) return
+      switch (m.type) {
+        case 'pret':
+          titre = m.titre ?? ''
+          majEcoute({ enLecture: !!m.enLecture })
+          break
+        case 'audio':
+          if (m.pcm) for (const tranche of decoupeur.pousser(decoderPcm16(m.pcm))) planifier(tranche)
+          majEcoute({ enLecture: true })
+          break
+        case 'etat':
+          majEcoute({ enLecture: !!m.enLecture })
+          break
+        case 'fin':
+          void finaliser()
+          break
+        case 'erreur':
+          if (m.code === 'audio-bloque') { toast.info(t('ecoute.erreurBloque')); break }
+          erreurMontree = true
+          toast.error(t(ERREURS[m.code ?? ''] ?? 'ecoute.erreurPage'))
+          void finaliser()
+          break
+      }
+    }
+
+    port.onMessage.addListener(traiter)
+    // Onglet fermé ou page quittée : on finit avec ce qu'on a
+    port.onDisconnect.addListener(() => { void chrome.runtime.lastError; void finaliser() })
+    // Arrêter : la page vide son dernier morceau puis répond « fin » ; filet
+    // si elle ne répond plus
+    arreterRef.current = () => {
+      if (fini) return
+      majEcoute({ phase: 'finalisation' })
+      try { port.postMessage({ type: 'stop' }) } catch { /* déjà fermé */ }
+      filet = setTimeout(() => { void finaliser() }, 3000)
+    }
+    traiter(premier)
+  }, [majEcoute])
+
+  const demander = useCallback(async () => {
+    const v = video ?? await detecterVideoOnglet()
+    if (!v) { toast.error(t('ecoute.erreurAucune')); return }
+    if (v.dansUnCadre) { toast.error(t('ecoute.erreurCadre')); return }
+    let averti = false
+    try { averti = !!(await chrome.storage.local.get(CLE_AVERTI))[CLE_AVERTI] } catch { /* première fois */ }
+    if (!averti || v.sousTitres) setEtat({ etape: 'avertissement', video: v, premiere: !averti })
+    else void demarrer(v)
+  }, [video, demarrer])
+
+  const confirmer = useCallback(() => {
+    if (etat.etape !== 'avertissement') return
+    void chrome.storage.local.set({ [CLE_AVERTI]: true }).catch(() => undefined)
+    void demarrer(etat.video)
+  }, [etat, demarrer])
+
+  const annuler = useCallback(() => setEtat({ etape: 'repos' }), [])
+  const arreter = useCallback(() => arreterRef.current(), [])
+
+  // Panneau fermé : on lâche la page (elle arrête de capter)
+  useEffect(() => () => { try { portRef.current?.disconnect() } catch { /* déjà fermé */ } }, [])
+
+  return { video, etat, verifier, demander, confirmer, annuler, arreter }
+}
