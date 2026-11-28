@@ -46,11 +46,23 @@ async function choisirDevice(): Promise<'webgpu' | 'wasm'> {
   return 'wasm'
 }
 
+// wasm (CPU) : l'optimiseur d'onnxruntime, au niveau par défaut ('all'),
+// casse le décodeur q8 de Whisper à la création de session :
+// « TransposeDQWeightsForMatMulNBits Missing required scale:
+// model.decoder.embed_tokens.weight_merged_0_scale ». Cette réécriture QDQ
+// (qdq_actions.cc) ne gère pas le poids d'embedding partagé avec la tête de
+// sortie. Elle appartient aux niveaux 'extended' et au-delà : en 'basic', la
+// session se crée et la transcription tourne. WebGPU n'est pas touché.
+function optionsSession(device: 'webgpu' | 'wasm') {
+  return device === 'wasm' ? { session_options: { graphOptimizationLevel: 'basic' as const } } : {}
+}
+
 function loadPipeline(): Promise<AutomaticSpeechRecognitionPipeline> {
   if (!asrPromise) {
     asrPromise = choisirDevice().then(device => pipeline('automatic-speech-recognition', MODEL_ID, {
       dtype: 'q8',
       device,
+      ...optionsSession(device),
       progress_callback: (p: { status: string; file?: string; progress?: number }) => {
         post({ type: 'progress', status: p.status, file: p.file, progress: p.progress })
       },
