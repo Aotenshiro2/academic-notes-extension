@@ -232,7 +232,11 @@ function App() {
 
   // Rend l'identifiant de la note où le contenu est allé (1.9.1 : la sélection
   // du menu y pose ensuite sa ligne de source), null en cas d'échec.
-  const handleAddContent = async (content: string, noteId: string | null, options?: { garderSaisie?: boolean }): Promise<string | null> => {
+  const handleAddContent = async (
+    content: string,
+    noteId: string | null,
+    options?: { garderSaisie?: boolean; surPose?: (messageIds: string[]) => void },
+  ): Promise<string | null> => {
     try {
       // Une image collée/glissée dans la barre doit devenir son PROPRE bloc :
       // noyée dans un bloc texte, elle n'avait pas de poubelle au survol et le
@@ -281,9 +285,13 @@ function App() {
         setCurrentNoteId(newNoteId)
       }
 
+      const poses: string[] = []
       for (const block of blocks) {
-        await storage.addMessageToNote(targetNoteId, block)
+        const id = await storage.addMessageToNote(targetNoteId, block)
+        if (id) poses.push(id)
       }
+      // L'écoute d'une vidéo garde l'id de son bloc pour le réécrire ensuite
+      options?.surPose?.(poses)
 
       await loadData()
       setNoteRefreshTrigger(Date.now()) // Force CurrentNoteView à recharger
@@ -545,13 +553,30 @@ function App() {
 
   // 1.12 : Écouter la vidéo. Le bloc part dans la note ouverte au DÉPART de
   // l'écoute ; sans note, une note neuve, comme la capture intelligente.
+  // Il est posé à la première tranche transcrite puis réécrit à chaque tranche.
   const ecoute = useEcouteVideo({
     noteCourante: currentNoteId,
-    ajouterBloc: async (html, noteId) => {
+    poserBloc: async (html, noteId, cible) => {
+      if (cible) {
+        const note = await storage.getNote(cible.noteId)
+        if (note?.messages?.some(m => m.id === cible.messageId)) {
+          await storage.updateMessage(cible.noteId, cible.messageId, { content: html })
+          await loadData()
+          setNoteRefreshTrigger(Date.now())
+          return cible
+        }
+      }
       // Note supprimée pendant l'écoute : une note neuve plutôt qu'un bloc perdu
-      const existe = noteId ? !!(await storage.getNote(noteId)) : false
-      const cible = await handleAddContent(html, existe ? noteId : null, { garderSaisie: true })
-      if (!cible) throw new Error('bloc non posé')
+      const visee = cible?.noteId ?? noteId
+      const existe = visee ? !!(await storage.getNote(visee)) : false
+      let poses: string[] = []
+      const noteCible = await handleAddContent(html, existe ? visee : null, {
+        garderSaisie: true,
+        surPose: ids => { poses = ids },
+      })
+      const messageId = poses[poses.length - 1]
+      if (!noteCible || !messageId) throw new Error('bloc non posé')
+      return { noteId: noteCible, messageId }
     },
   })
 

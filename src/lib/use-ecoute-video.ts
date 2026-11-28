@@ -5,9 +5,9 @@
 // Le son arrive de la page (content/ecoute-video-page.ts) par un port, en
 // morceaux d'une seconde à 16 kHz mono ; on le regroupe en tranches de 30 s
 // (lib/ecoute-tranches.ts) que transcrit le worker Whisper de la dictée, le
-// même modèle, sur la machine. À la fin (vidéo terminée, Arrêter, onglet
-// fermé), un bloc texte part dans la note ouverte au départ, sinon dans une
-// note neuve, comme la capture intelligente.
+// même modèle, sur la machine. Dès la première tranche transcrite, un bloc
+// texte part dans la note ouverte au départ (sinon dans une note neuve,
+// comme la capture intelligente), puis CE bloc est réécrit à chaque tranche.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { transcribePcm, type DictationProgress } from './dictation'
 import { DecoupeurTranches, blocTranscription, decoderPcm16, estSilencieux, nettoyerTexte } from './ecoute-tranches'
@@ -115,19 +115,27 @@ async function ouvrirPort(tabId: number): Promise<{ port: chrome.runtime.Port; p
   return essai()
 }
 
+/** Le bloc de transcription déjà posé : on le met à jour à chaque tranche */
+export interface BlocPose { noteId: string; messageId: string }
+
 export interface OptionsEcoute {
-  /** Pose le bloc : dans `noteId`, ou dans une note neuve s'il est null */
-  ajouterBloc: (html: string, noteId: string | null) => Promise<void>
+  /**
+   * Pose le bloc ou le met à jour. `cible` null : premier passage, le bloc
+   * est ajouté dans `noteId` (note neuve s'il est null). `cible` connue :
+   * CE bloc est réécrit ; s'il a disparu entre-temps, un bloc neuf est posé.
+   * Rend le bloc tel qu'il est en base.
+   */
+  poserBloc: (html: string, noteId: string | null, cible: BlocPose | null) => Promise<BlocPose>
   noteCourante: string | null
 }
 
-export function useEcouteVideo({ ajouterBloc, noteCourante }: OptionsEcoute) {
+export function useEcouteVideo({ poserBloc, noteCourante }: OptionsEcoute) {
   const [video, setVideo] = useState<VideoOnglet | null>(null)
   const [etat, setEtat] = useState<EtatEcoute>({ etape: 'repos' })
 
   const portRef = useRef<chrome.runtime.Port | null>(null)
-  const ajouterRef = useRef(ajouterBloc)
-  ajouterRef.current = ajouterBloc
+  const poserRef = useRef(poserBloc)
+  poserRef.current = poserBloc
   const noteRef = useRef(noteCourante)
   noteRef.current = noteCourante
 
@@ -156,7 +164,24 @@ export function useEcouteVideo({ ajouterBloc, noteCourante }: OptionsEcoute) {
     let file: Promise<void> = Promise.resolve()
     let fini = false
     let erreurMontree = false
+    let erreurPoseMontree = false
     let filet: ReturnType<typeof setTimeout> | null = null
+    let bloc: BlocPose | null = null
+
+    // Écriture au fil de l'eau : le bloc est posé dès la première tranche
+    // transcrite, puis réécrit à chaque tranche. Panneau fermé en route :
+    // ce qui est déjà transcrit reste dans la note.
+    const ecrire = async () => {
+      const html = blocTranscription(titre, t('ecoute.mention'), morceaux)
+      if (!html) return
+      try {
+        bloc = await poserRef.current(html, noteId, bloc)
+      } catch (e) {
+        console.error('[EcouteVideo] bloc non posé :', e)
+        if (!erreurPoseMontree) toast.error(t('ecoute.erreurPage'))
+        erreurPoseMontree = true
+      }
+    }
 
     const planifier = (tranche: Float32Array) => {
       if (estSilencieux(tranche)) return
@@ -167,7 +192,10 @@ export function useEcouteVideo({ ajouterBloc, noteCourante }: OptionsEcoute) {
             if (p.phase === 'downloading') majEcoute({ phase: 'telechargement', pct: p.progress })
             else majEcoute({ phase: 'transcription' })
           }, v.langue))
-          if (texte) morceaux.push(texte)
+          if (texte) {
+            morceaux.push(texte)
+            await ecrire()
+          }
           majEcoute({ texte: morceaux.join(' ') })
         } catch (e) {
           console.error('[EcouteVideo] tranche non transcrite :', e)
@@ -187,16 +215,10 @@ export function useEcouteVideo({ ajouterBloc, noteCourante }: OptionsEcoute) {
       try { port.disconnect() } catch { /* déjà fermé */ }
       portRef.current = null
       await file
-      const html = blocTranscription(titre, t('ecoute.mention'), morceaux)
-      if (html) {
-        try {
-          await ajouterRef.current(html, noteId)
-          toast.success(t('ecoute.ajoute'))
-        } catch (e) {
-          console.error('[EcouteVideo] bloc non posé :', e)
-          toast.error(t('ecoute.erreurPage'))
-        }
-      } else if (!erreurMontree) {
+      // Chaque tranche a déjà écrit le bloc : il ne reste qu'à le dire
+      if (bloc) {
+        toast.success(t('ecoute.ajoute'))
+      } else if (!erreurMontree && !erreurPoseMontree) {
         toast.info(t('ecoute.rien'))
       }
       setEtat({ etape: 'repos' })
