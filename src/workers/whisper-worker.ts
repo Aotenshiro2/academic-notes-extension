@@ -33,18 +33,28 @@ const post = (m: OutMessage) => self.postMessage(m)
 
 let asrPromise: Promise<AutomaticSpeechRecognitionPipeline> | null = null
 
+// WebGPU quand la machine en a VRAIMENT un (transcription en quelques
+// secondes), sinon wasm CPU (plus lent mais fonctionnel partout).
+// `navigator.gpu` existe aussi quand aucun adaptateur n'est utilisable
+// (pilote bloqué, GPU désactivé) : on demande l'adaptateur avant de choisir,
+// sinon le chargement échouait sans repli (« Failed to get GPU adapter »).
+async function choisirDevice(): Promise<'webgpu' | 'wasm'> {
+  try {
+    const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu
+    if (gpu && await gpu.requestAdapter()) return 'webgpu'
+  } catch { /* pas de WebGPU utilisable */ }
+  return 'wasm'
+}
+
 function loadPipeline(): Promise<AutomaticSpeechRecognitionPipeline> {
   if (!asrPromise) {
-    // WebGPU quand la machine l'a (transcription en quelques secondes),
-    // sinon wasm CPU (plus lent mais fonctionnel partout)
-    const device = 'gpu' in navigator ? 'webgpu' : 'wasm'
-    asrPromise = pipeline('automatic-speech-recognition', MODEL_ID, {
+    asrPromise = choisirDevice().then(device => pipeline('automatic-speech-recognition', MODEL_ID, {
       dtype: 'q8',
       device,
       progress_callback: (p: { status: string; file?: string; progress?: number }) => {
         post({ type: 'progress', status: p.status, file: p.file, progress: p.progress })
       },
-    }).catch(err => {
+    })).catch(err => {
       asrPromise = null // permettre un nouvel essai (réseau coupé pendant le téléchargement…)
       throw err
     }) as Promise<AutomaticSpeechRecognitionPipeline>
