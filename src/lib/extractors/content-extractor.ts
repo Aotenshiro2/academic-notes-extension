@@ -1,7 +1,7 @@
 import { ArticleExtractor } from './article-extractor'
 import { VideoExtractor } from './video-extractor'
 import { PDFExtractor } from './pdf-extractor'
-import type { AcademicNote, ContentType, ContentMetadata } from '@/types/academic'
+import type { AcademicNote, ContentType } from '@/types/academic'
 
 export interface ExtractionResult {
   success: boolean

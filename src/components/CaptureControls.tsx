@@ -1,5 +1,5 @@
 import React from 'react'
-import { Sparkles, Plus, BookOpen, Camera } from 'lucide-react'
+import { Sparkles, Plus, BookOpen } from 'lucide-react'
 
 interface CaptureControlsProps {
   onNewNote?: () => void

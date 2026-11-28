@@ -1,4 +1,3 @@
-import { toast } from '../lib/toast'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   Settings,
@@ -32,7 +31,6 @@ function SettingsView({
   onChange,
   onExport,
   onImport,
-  onSyncToJournal,
   focus,
 }: SettingsViewProps) {
   const [importFileRef, setImportFileRef] = useState<HTMLInputElement | null>(null)
@@ -86,30 +84,8 @@ function SettingsView({
     onChange({ [key]: value })
   }
 
-  const handleSyncSettingChange = (key: keyof SettingsType['journalSync'], value: any) => {
-    onChange({
-      journalSync: {
-        ...settings.journalSync,
-        [key]: value
-      }
-    })
-  }
-
   const handleImportClick = () => {
     importFileRef?.click()
-  }
-
-  const testJournalConnection = async () => {
-    try {
-      const response = await fetch(settings.journalSync.journalAppUrl + '/api/health')
-      if (response.ok) {
-        toast.success('Connexion réussie avec Journal d\'Études')
-      } else {
-        toast.error('Impossible de se connecter à Journal d\'Études')
-      }
-    } catch (error) {
-      toast.error('Erreur de connexion : ' + error)
-    }
   }
 
   return (

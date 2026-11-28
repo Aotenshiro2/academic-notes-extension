@@ -1,6 +1,6 @@
 import React, { useRef, useState, useCallback, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react'
 import { Plus, ArrowUp, ImageIcon, Camera, Monitor, Sparkles, Loader2, Crosshair, Mic, Square, RotateCcw, X } from 'lucide-react'
-import { compressImage, COMPRESSION_PRESETS, estimateImageSize, formatFileSize, prepareImageForStorage } from '@/lib/image-utils'
+import { estimateImageSize, formatFileSize, prepareImageForStorage } from '@/lib/image-utils'
 import { startRecording, transcribe, micPermissionState, openMicPermissionPage, type Recorder, type DictationProgress } from '@/lib/dictation'
 import { toast } from '@/lib/toast'
 import { t, getLangueAnalyse, setLangueAnalyse, subscribeLangueAnalyse,

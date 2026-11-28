@@ -10,7 +10,6 @@ import { t } from '@/lib/i18n'
 import type { NoteMessage } from '@/types/academic'
 
 const COLLAPSE_THRESHOLD = 800 // characters of plain text
-const PREVIEW_LENGTH = 250 // characters shown in preview
 
 interface MessageBlockProps {
   message: NoteMessage
@@ -71,27 +70,6 @@ function MessageBlock({
       estimatedLines: Math.ceil(plain.length / 80)
     }
   }, [message.content, message.type])
-
-  // Extract title + body excerpt for the collapsed pill
-  const { previewTitle, previewExcerpt } = useMemo(() => {
-    if (!isLongText) return { previewTitle: '', previewExcerpt: '' }
-    const tmp = document.createElement('div')
-    tmp.innerHTML = message.content
-    // Title: first <strong> tag (the page title we inject in smart capture)
-    const title = tmp.querySelector('strong')?.textContent?.trim() || ''
-    // Excerpt: text after <hr> (the actual page body)
-    const hrEl = tmp.querySelector('hr')
-    let excerpt = ''
-    if (hrEl?.nextElementSibling) {
-      excerpt = (hrEl.nextElementSibling.textContent || '').trim().slice(0, 700)
-    }
-    // Fallback: skip past the title in plainText
-    if (!excerpt && plainText) {
-      const startIdx = title ? plainText.indexOf(title) + title.length : 0
-      excerpt = plainText.slice(startIdx).trim().slice(0, 700)
-    }
-    return { previewTitle: title.slice(0, 65), previewExcerpt: excerpt.trim() }
-  }, [message.content, isLongText, plainText])
 
   const startEditing = useCallback(() => {
     if (message.type !== 'text') return

@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
 import { X, Save, Tag } from 'lucide-react'
-import type { Screenshot } from '@/types/academic'
 import SimpleRichEditor from './SimpleRichEditor'
 
 interface NewNoteFormProps {
@@ -47,12 +46,6 @@ function NewNoteForm({ onSave, onCancel }: NewNoteFormProps) {
   const handleSave = () => {
     if (content.trim()) {
       onSave(title.trim(), content.trim(), tags)
-    }
-  }
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && e.ctrlKey) {
-      handleSave()
     }
   }
 

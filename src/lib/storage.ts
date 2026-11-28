@@ -7,12 +7,10 @@ import type {
   AcademicNote,
   NoteFolder,
   NoteMessage,
-  NoteMessageType,
   Screenshot,
   ExtractedText,
   Settings,
   SyncStatus,
-  AIConfig,
   NoteSummary,
   TradeSegment,
   Annotation

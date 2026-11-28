@@ -6,13 +6,6 @@ import { t, type CleI18n } from '@/lib/i18n'
 // Barre DOL — Draw on Liquidity (ICT / Smart Money). Épinglée en haut de la note :
 // on pose son/ses niveaux pendant l'analyse HTF, ils restent sous les yeux pendant
 // toute la séance pour ne pas perdre la direction une fois plongé dans les LTF.
-// Clic sur le statut = cycle actif → atteint → invalidé → actif.
-
-const NEXT_STATUS: Record<DolStatus, DolStatus> = {
-  actif: 'atteint',
-  atteint: 'invalide',
-  invalide: 'actif',
-}
 
 // Clés du dictionnaire, traduites au rendu. Le biais stocké (« haussier »,
 // « baissier ») est une donnée : seul son affichage passe par la traduction.

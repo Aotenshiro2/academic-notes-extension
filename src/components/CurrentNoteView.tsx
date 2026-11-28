@@ -1,7 +1,7 @@
 import { toast } from '../lib/toast'
 import { t, tp, locale, type CleI18n } from '@/lib/i18n'
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Edit3, Check, X, Plus, Crosshair, Moon, Sunrise, Sparkles, Loader2, Trash2, Link2 } from 'lucide-react'
+import { Edit3, Check, X, Plus, Crosshair, Moon, Sparkles, Loader2, Trash2, Link2 } from 'lucide-react'
 import storage from '@/lib/storage'
 import { sanitizeHtml } from '@/lib/sanitize'
 import ImageLightbox from './ImageLightbox'
@@ -101,7 +101,7 @@ function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightbox
   const [conceptDraft, setConceptDraft] = useState('')
   const [remoteUpdatePending, setRemoteUpdatePending] = useState(false)
   // Dernier warmup lancé dans cette session d'affichage → sa carte s'ouvre dépliée
-  const [freshWarmupId, setFreshWarmupId] = useState<string | null>(null)
+  const [freshWarmupId] = useState<string | null>(null)
   // Blocs 'meta' (date/titre/URL de capture) : masqués par défaut, le réglage
   // vit dans les PARAMÈTRES GLOBAUX de l'extension (décision Brice 17/07)
   const [showMeta, setShowMetaState] = useState(getShowMeta)
@@ -511,17 +511,6 @@ function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightbox
     if (!fresh) return
     const warmup: NoteWarmup = { ...(fresh.warmup ?? {}), ...patch, doneAt: fresh.warmup?.doneAt ?? Date.now() }
     await storage.saveNote({ ...fresh, warmup })
-    setRemoteUpdatePending(false)
-    await loadNote()
-    onNoteUpdate?.()
-  }, [noteId, onNoteUpdate])
-
-  const handleLaunchWarmup = useCallback(async () => {
-    const fresh = await storage.getNote(noteId)
-    if (!fresh) return
-    const entry: NoteWarmup = { id: crypto.randomUUID(), startedAt: Date.now(), doneAt: Date.now() }
-    setFreshWarmupId(entry.id!)
-    await storage.saveNote({ ...fresh, warmups: [...(fresh.warmups ?? []), entry] })
     setRemoteUpdatePending(false)
     await loadNote()
     onNoteUpdate?.()

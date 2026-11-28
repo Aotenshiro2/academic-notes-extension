@@ -1,7 +1,7 @@
 import { toast } from '../lib/toast'
 import React, { useState } from 'react'
 import { Download, Upload, RefreshCw, AlertCircle, CheckCircle, Loader2 } from 'lucide-react'
-import storage, { db } from '@/lib/storage'
+import storage from '@/lib/storage'
 import type { AcademicNote } from '@/types/academic'
 
 interface OldNote {
@@ -52,7 +52,7 @@ function DataMigration() {
       for (const dbName of possibleDbNames) {
         try {
           const request = indexedDB.open(dbName)
-          await new Promise((resolve, reject) => {
+          await new Promise((resolve) => {
             request.onerror = () => resolve(null) // DB n'existe pas
             request.onsuccess = () => {
               existingDatabases.push(dbName)
@@ -146,7 +146,7 @@ function DataMigration() {
     let domain = ''
     try {
       if (url) domain = new URL(url).hostname
-    } catch {}
+    } catch { /* adresse illisible : domaine vide */ }
 
     return {
       id: oldNote.id || crypto.randomUUID(),

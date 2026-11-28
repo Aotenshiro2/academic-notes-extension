@@ -1,5 +1,5 @@
 import React, { useRef, useState, useCallback, useEffect, forwardRef, useImperativeHandle } from 'react'
-import { Camera, ImageIcon, Bold, Italic, List, ListOrdered, Type } from 'lucide-react'
+import { Camera, ImageIcon, Bold, Italic, List, ListOrdered } from 'lucide-react'
 import { compressImage, COMPRESSION_PRESETS, estimateImageSize, formatFileSize } from '@/lib/image-utils'
 
 export interface SimpleRichEditorHandle {

@@ -23,10 +23,11 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
 async function handleContentMessage(message: ExtensionMessage, sendResponse: (response: any) => void) {
   try {
     switch (message.type) {
-      case 'EXTRACT_CONTENT':
+      case 'EXTRACT_CONTENT': {
         const contentData = extractPageContent()
         sendResponse(contentData)
         break
+      }
 
       // Le panneau demande une relecture des comptes au moment du geste (1.8.13)
       case 'RELIRE_COMPTES_PILOTAGE':
@@ -328,7 +329,7 @@ function enableContentSelection() {
     selectionBox.style.height = height + 'px'
   }
 
-  function endSelection(e: MouseEvent) {
+  function endSelection(_e: MouseEvent) {
     if (!isSelecting || !selectionBox) return
     
     const rect = selectionBox.getBoundingClientRect()

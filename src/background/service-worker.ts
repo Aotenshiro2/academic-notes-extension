@@ -381,7 +381,7 @@ async function handleMessage(
         break
       }
 
-      case 'SMART_CAPTURE':
+      case 'SMART_CAPTURE': {
         // Get current active tab if tabId not provided (sidepanel doesn't have sender.tab)
         let smartCaptureTabId = tabId
         if (!smartCaptureTabId) {
@@ -395,6 +395,7 @@ async function handleMessage(
           sendResponse({ success: false, error: 'Impossible de trouver l\'onglet actif' })
         }
         break
+      }
 
       case 'LIRE_POSITIONS_TV':
         sendResponse(await lirePositionsTV())
@@ -553,56 +554,6 @@ async function captureSelection(tabId: number, selectedText: string): Promise<Ca
   }
 }
 
-async function takeScreenshot(tabId: number): Promise<CaptureResult> {
-  try {
-    const dataUrl = await chrome.tabs.captureVisibleTab({ format: 'jpeg', quality: 85 })
-    const tab = await chrome.tabs.get(tabId)
-
-    // Créer une note avec la capture d'écran
-    const note = {
-      id: Date.now().toString(),
-      title: `Capture d'écran - ${tab.title || 'Page'}`,
-      content: `![Capture d'écran](${dataUrl})`,
-      url: tab.url || '',
-      favicon: tab.favIconUrl,
-      timestamp: Date.now(),
-      type: 'webpage' as const,
-      metadata: {
-        domain: new URL(tab.url || '').hostname,
-        title: tab.title
-      },
-      tags: ['capture'],
-      concepts: [],
-      screenshots: []
-    }
-
-    await storage.saveNote(note)
-
-    return { success: true, note }
-  } catch (error) {
-    console.error('Error taking screenshot:', error)
-    return { success: false, error: 'Erreur capture d\'écran' }
-  }
-}
-
-async function captureScreenshotForNote(tabId: number, options: any) {
-  try {
-    const dataUrl = await chrome.tabs.captureVisibleTab({ format: 'jpeg', quality: 85 })
-    
-    return { 
-      success: true, 
-      dataUrl,
-      message: 'Screenshot captured successfully'
-    }
-  } catch (error) {
-    console.error('Error capturing screenshot for note:', error)
-    return { 
-      success: false, 
-      error: error instanceof Error ? error.message : 'Erreur capture d\'écran' 
-    }
-  }
-}
-
 async function extractPageContent(tabId: number) {
   try {
     const [{ result }] = await chrome.scripting.executeScript({
@@ -627,7 +578,7 @@ function extractMainContent() {
     let publishDate = ''
     let ogImage = ''
     let siteName = ''
-    let language = document.documentElement.lang || 'fr'
+    const language = document.documentElement.lang || 'fr'
 
     // Titre de la page
     title = document.title
@@ -943,7 +894,7 @@ function extractStructuredContent() {
           '.ytd-merch-shelf-renderer'
         ]
         unwantedSelectors.forEach(sel => {
-          try { clone.querySelectorAll(sel).forEach(e => e.remove()) } catch {}
+          try { clone.querySelectorAll(sel).forEach(e => e.remove()) } catch { /* sélecteur invalide : ignoré */ }
         })
         content = clone.textContent?.trim() || ''
         if (content.length > 100) break
@@ -1360,7 +1311,7 @@ function extractYouTubeContent() {
     }
 
     // Extract key points from transcript (significant sentences)
-    let transcriptKeyPoints: string[] = []
+    const transcriptKeyPoints: string[] = []
     if (transcript && transcript.length > 200) {
       // Split into sentences, filter significant ones
       const sentences = transcript

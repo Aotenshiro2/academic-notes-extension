@@ -1,8 +1,6 @@
 import React from 'react'
 import { 
   BookOpen, 
-  Camera, 
-  FileText, 
   TrendingUp, 
   Calendar,
   PieChart,

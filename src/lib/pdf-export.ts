@@ -99,6 +99,7 @@ function sanitizeTextForPdf(text: string): string {
 
   // Supprimer les autres caractères non-Latin-1 (codes > 255)
   // en les remplaçant par un espace (plus discret que '?')
+  // eslint-disable-next-line no-control-regex -- garder Latin-1 seulement, voulu
   result = result.replace(/[^\x00-\xFF]/g, ' ')
 
   // Nettoyer les espaces multiples

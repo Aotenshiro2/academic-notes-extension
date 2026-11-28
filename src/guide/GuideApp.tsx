@@ -657,7 +657,7 @@ const CHANGELOG = [
   },
   {
     version: '1.3.3',
-    title: 'Dossiers \/ Projets',
+    title: 'Dossiers / Projets',
     items: [
       'Dossiers : regroupez vos notes dans des projets nommés (style ChatGPT/Claude)',
       'Drag & drop : faites glisser une note sur un dossier pour l\'y assigner',

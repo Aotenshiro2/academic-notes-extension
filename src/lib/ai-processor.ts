@@ -75,7 +75,7 @@ export class AIProcessor {
    */
   static async processNote(note: AcademicNote): Promise<AIProcessingResult> {
     try {
-      const session = await this.initSession()
+      await this.initSession()
       const result: AIProcessingResult = { success: true }
 
       // Traitement en parallèle des différentes tâches

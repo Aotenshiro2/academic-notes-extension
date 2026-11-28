@@ -9,7 +9,6 @@ import {
   Calendar,
   Tag,
   Hash,
-  MoreVertical,
   Trash2,
   Eye,
   CloudOff
