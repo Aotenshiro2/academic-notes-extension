@@ -802,6 +802,7 @@ const ROADMAP: { title: CleI18n; desc: CleI18n }[] = [
   { title: 'guide.route2', desc: 'guide.route2Desc' },
   { title: 'guide.route3', desc: 'guide.route3Desc' },
   { title: 'guide.route4', desc: 'guide.route4Desc' },
+  { title: 'guide.route5', desc: 'guide.route5Desc' },
 ]
 
 type GuidePage = 'pratiques' | 'versions'
