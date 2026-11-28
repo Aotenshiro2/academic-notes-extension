@@ -1,6 +1,6 @@
 # État du Carnet du trader (extension)
 
-Mis à jour : 28/11/2026, 1.11.0 publiée au Chrome Web Store ; ESLint réparé et conditions de TradingView relues (branche `carnet-outillage-lint`, pas encore fusionnée).
+Mis à jour : 28/11/2026 au soir. 1.11.0 publiée au Chrome Web Store ; ESLint réparé et conditions de TradingView relues (dans `main`, poussé) ; feuille de route du Guide rafraîchie sur la branche `carnet-sac-1128`.
 
 ## Où on en est
 
@@ -21,9 +21,9 @@ Le coupe-circuit, étape 1 « Lire » : le panneau du Carnet lit la position ouv
 
 ## Restés ouverts à la mise en ligne de la 1.11.0 (envoyée sur go de Brice malgré eux)
 
-- [x] Conditions d'utilisation de TradingView relues le 28/11/2026 : `docs/tradingview-conditions.md`. §12 (e) vise les extensions distribuées qui lisent des interfaces internes : zone grise, plutôt contre nous. **Décision de Brice attendue** (garder la lecture interne, la mettre derrière un réglage, ou revenir au tableau seul).
+- [x] Conditions d'utilisation de TradingView relues le 28/11/2026 : `docs/tradingview-conditions.md`. §12 (e) vise les extensions distribuées qui lisent des interfaces internes : zone grise, plutôt contre nous. **Brice, 28/11 : on garde la lecture interne telle quelle**, au pire derrière un réglage que le trader active. Les autres façons de lire (flux réseau du broker comme le Jarvis d'Alex, panneau rouvert comme celui de Christine, notifications, latent recalculé) sont comparées dans le même document.
 - [ ] Tester un future (NQ) et un vrai broker connecté à TradingView : seul EURUSD en Paper Trading a été testé.
-- [ ] Décider du voile : garder le bouton « Retirer le voile » ou attendre l'étape 4. Décision pas prise.
+- [ ] Voile : Brice, 28/11 : « ça attendra certainement l'étape 4 ». Rien à faire hors live.
 - [ ] Fiche du Store (Brice, tableau de bord, onglet « Pratiques de confidentialité », justification de la permission `scripting`) : remplacer le texte par « Extraire le contenu de la page que l'utilisateur capture, joindre sa note dans l'onglet de l'IA qu'il ouvre et, à sa demande, lire sa position ouverte dans la page TradingView (actif, sens, taille, résultat latent) pour l'afficher dans le panneau. Ces informations ne sont ni enregistrées ni envoyées, et l'extension ne passe aucun ordre. » L'API v2 ne lit ni n'écrit ces textes : leur contenu actuel n'a pas été vu.
 - [x] Branche fusionnée dans `main`, tag `v1.11.0`, zip envoyé au Chrome Web Store (27/11/2026).
 - [x] Revue du Store : 1.11.0 `PUBLISHED` (vu le 28/11/2026).
@@ -31,7 +31,8 @@ Le coupe-circuit, étape 1 « Lire » : le panneau du Carnet lit la position ouv
 
 ## Ensuite
 
-- **Branche `carnet-outillage-lint`** (worktree `~/Projects/_worktrees/carnet-outillage-lint`, locale, pas poussée) : à fusionner dans `main` ; aucun changement de comportement, aucune nouvelle version nécessaire. Le worktree a un lien `node_modules` vers celui du dépôt principal, non suivi.
+- **Branche `carnet-sac-1128`** (worktree `~/Projects/_worktrees/carnet-outillage-lint`, locale, pas poussée) : la feuille de route du Guide à jour au 28/11 (le coupe-circuit en live, les vidéos sans sous-titres, les trades des plateformes, le Journal, tes retours ; FR et EN) et l'analyse des façons de lire. Partira avec la prochaine version. Le worktree a un lien `node_modules` vers celui du dépôt principal, non suivi.
+- **Transcrire les vidéos sans sous-titres** (gardé par Brice le 27/08, sur la feuille de route du Guide) : fonction nouvelle, donc options présentées à Brice le 28/11, en attente de son choix. Recommandation : écouter l'audio de la vidéo pendant qu'elle joue (`captureStream` dans la page, aucune permission nouvelle) et le passer au Whisper de la dictée, déjà embarqué.
 - **Réservé aux lives, on n'y touche pas en coulisse** (décision 5 de la feuille de route) : tout le coupe-circuit, donc les mises à jour 1.11.x de l'étape 1 (préfixe de l'actif, choix de l'onglet, « Ouvre l'onglet Positions »), les étapes 2 à 7, et chaque plateforme de l'étape 5 (Tradovate, TopstepX, MT5 web, TradeLocker, SimpleFX, cTrader web).
 
 - Mises à jour 1.11.x de l'étape 1 : voir « Reste pour l'étape 1 » dans `docs/coupe-circuit-feuille-de-route.md`.

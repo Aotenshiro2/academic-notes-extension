@@ -941,7 +941,10 @@ on verra aux retours.
         l'ouverture) ; un trade lié à plus de 3 jours de lui (« Voir tout »)
         n'allume pas l'icône à la réouverture de la note.
 
-- [ ] **La pastille de survol déplacée en `bottom-full`.** Elle mordait sur la
+- [x] **La pastille de survol déplacée en `bottom-full`.** Vérifié le 28/11/2026
+      (Edge sans tête, `carnet-essais-visuels/essai-pastille-premier-bloc.mjs`) : sur le
+      premier bloc, elle n'est pas rognée (22 px de marge sous le haut du fil), elle
+      mord sur la ligne du titre de la note. Rien à changer. Elle mordait sur la
       première ligne du bloc ; elle mord maintenant sur la fin du bloc
       précédent, faute d'écart suffisant (`space-y-1.5` = 6 px pour une pastille
       de ~20 px). **Cas non vérifié : le TOUT PREMIER bloc d'une note**, qui n'a

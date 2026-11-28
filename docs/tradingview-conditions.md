@@ -31,7 +31,7 @@ Sanctions prévues (§3, §12, §18) : blocage, fermeture du compte TradingView,
 
 ## Questions pour Brice
 
-1. Garde-t-on la lecture interne (`TradingViewApi`) publiée, sachant §12 (e) ? Options : la garder ; la mettre derrière un réglage que le trader active lui-même, avec une phrase sur le risque pour son compte ; revenir au tableau seul (avec « Déplie le panneau »).
+1. ~~Garde-t-on la lecture interne publiée ?~~ Tranché par Brice le 28/11/2026 : **on la garde telle quelle** ; au pire, elle passera derrière un réglage que le trader active.
 2. Faut-il une phrase dans le Guide et la politique de confidentialité qui dise au trader que la lecture n'est pas une fonction officielle de TradingView ?
 3. Si la fonction passe un jour dans une offre payante, §3 (usage commercial) s'ajoute : à trancher avant.
 
