@@ -50,23 +50,40 @@ async function choisirDevice(): Promise<'webgpu' | 'wasm'> {
 // casse le décodeur q8 de Whisper à la création de session :
 // « TransposeDQWeightsForMatMulNBits Missing required scale:
 // model.decoder.embed_tokens.weight_merged_0_scale ». Cette réécriture QDQ
-// (qdq_actions.cc) ne gère pas le poids d'embedding partagé avec la tête de
-// sortie. Elle appartient aux niveaux 'extended' et au-delà : en 'basic', la
-// session se crée et la transcription tourne. WebGPU n'est pas touché.
-function optionsSession(device: 'webgpu' | 'wasm') {
-  return device === 'wasm' ? { session_options: { graphOptimizationLevel: 'basic' as const } } : {}
+// (qdq_actions.cc, passe QDQSelectorActionTransformer) ne gère pas le poids
+// d'embedding partagé avec la tête de sortie. On coupe cette seule passe et
+// on garde les autres optimisations : mesuré le 29/11 dans Edge sans GPU,
+// environ 10 à 25 % plus rapide que tout le niveau 'basic'. Si la passe
+// change de nom dans une future version d'onnxruntime et que la session
+// échoue encore, repli sur 'basic' (vérifié aussi le 29/11). WebGPU n'est
+// pas touché.
+type OptionsSession = { session_options?: Record<string, unknown> }
+const SANS_PASSE_QDQ: OptionsSession = {
+  session_options: { extra: { optimization: { disable_specified_optimizers: 'QDQSelectorActionTransformer' } } },
+}
+const OPTIMISATION_BASIC: OptionsSession = { session_options: { graphOptimizationLevel: 'basic' } }
+
+function charger(device: 'webgpu' | 'wasm', options: OptionsSession) {
+  return pipeline('automatic-speech-recognition', MODEL_ID, {
+    dtype: 'q8',
+    device,
+    ...options,
+    progress_callback: (p: { status: string; file?: string; progress?: number }) => {
+      post({ type: 'progress', status: p.status, file: p.file, progress: p.progress })
+    },
+  }) as Promise<AutomaticSpeechRecognitionPipeline>
 }
 
 function loadPipeline(): Promise<AutomaticSpeechRecognitionPipeline> {
   if (!asrPromise) {
-    asrPromise = choisirDevice().then(device => pipeline('automatic-speech-recognition', MODEL_ID, {
-      dtype: 'q8',
-      device,
-      ...optionsSession(device),
-      progress_callback: (p: { status: string; file?: string; progress?: number }) => {
-        post({ type: 'progress', status: p.status, file: p.file, progress: p.progress })
-      },
-    })).catch(err => {
+    asrPromise = choisirDevice().then(async device => {
+      if (device === 'webgpu') return charger(device, {})
+      try {
+        return await charger(device, SANS_PASSE_QDQ)
+      } catch {
+        return charger(device, OPTIMISATION_BASIC)
+      }
+    }).catch(err => {
       asrPromise = null // permettre un nouvel essai (réseau coupé pendant le téléchargement…)
       throw err
     }) as Promise<AutomaticSpeechRecognitionPipeline>
