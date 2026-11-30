@@ -16,6 +16,12 @@ import type {
   Annotation
 } from '@/types/academic'
 import { activiteDeLaNote } from './activite'
+import { detecterCours } from './cours-onglet'
+
+/** Une note qui porte déjà du contenu (pas seulement des métadonnées) */
+function aDuContenu(note: Pick<AcademicNote, 'content' | 'messages'>): boolean {
+  return !!note.content || (note.messages ?? []).some(m => m.type !== 'meta')
+}
 
 /**
  * Convert legacy HTML content to NoteMessage array
@@ -425,8 +431,15 @@ export const storage = {
   async saveNote(note: Omit<AcademicNote, 'id'> & { id?: string }, skipSync = false): Promise<string> {
     const isNew = !note.id
     const id = note.id || crypto.randomUUID()
+    // Note neuve qui arrive déjà remplie (sélection de zone, capture du
+    // service worker) : son cours est lu ici. Les autres gestes passent par
+    // addMessageToNote, qui fait la même chose au premier bloc.
+    const cours = isNew && note.cours === undefined && aDuContenu(note)
+      ? await detecterCours(note.url, note.metadata?.title || note.title)
+      : undefined
     const fullNote: AcademicNote = {
       ...note,
+      ...(cours ? { cours } : {}),
       id,
       timestamp: note.timestamp || Date.now(),
       lastSyncAt: note.lastSyncAt
@@ -936,6 +949,18 @@ export const storage = {
       ? await prepareImageForStorage(message.content)
       : message.content
 
+    // Premier bloc de contenu d'une note : on lit de quel cours elle vient
+    // (cours.ts). Lu AVANT de relire la note, pour la même raison que la
+    // compression : rien ne doit s'intercaler entre la relecture et l'écriture.
+    // Une note qui a déjà un bloc (ou déjà un cours) ne change jamais de cours.
+    let cours: AcademicNote['cours']
+    if (message.type !== 'meta') {
+      const avant = await this.getNote(noteId)
+      if (avant && avant.cours === undefined && !(avant.messages ?? []).some(m => m.type !== 'meta')) {
+        cours = await detecterCours(avant.url, avant.metadata?.title || avant.title)
+      }
+    }
+
     const note = await this.getNote(noteId)
     if (!note) return null
 
@@ -986,6 +1011,7 @@ export const storage = {
 
     const updatedNote: AcademicNote = {
       ...note,
+      ...(cours && note.cours === undefined ? { cours } : {}),
       messages,
       content: updatedContent,
       timestamp: Date.now()

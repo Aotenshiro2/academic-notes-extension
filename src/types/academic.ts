@@ -1,3 +1,5 @@
+import type { CoursNote } from '../lib/cours'
+
 // Message types for individual note entries
 // 'meta' = métadonnées de capture (date, titre, URL) — jamais du contenu :
 // affichable/masquable dans les visualisateurs, exclu du travail sur canvas
@@ -161,6 +163,10 @@ export interface AcademicNote {
   dols?: DolLevel[] // niveaux DOL (Draw on Liquidity) épinglés en haut de la note
   screenshots?: Screenshot[]
   mindmapStructure?: MindmapNode[]
+  /** Le cours d'où vient la note (Académie, Skool, YouTube), lu à la PREMIÈRE
+   *  capture et jamais réécrit ensuite. Absent = page qui n'est pas un cours.
+   *  Non indexé (pas de migration Dexie) ; part au journal tel quel. */
+  cours?: CoursNote
 }
 
 // ── Segments de trade ─────────────────────────────────────────────────────────

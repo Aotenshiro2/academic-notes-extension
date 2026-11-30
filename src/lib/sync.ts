@@ -206,6 +206,9 @@ async function toJournalPayload(note: AcademicNote, userId: string, accessToken:
     createdAt: new Date(note.timestamp).toISOString(),
     extensionVersion: chrome.runtime.getManifest().version,
     extensionNoteId: note.id,
+    // Journal 0.2 (cahier de cours) : le cours d'où vient la note. Absent
+    // pour une note hors cours : le corps reste alors exactement celui d'avant.
+    ...(note.cours ? { cours: note.cours } : {}),
   }
 }
 
