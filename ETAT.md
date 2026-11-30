@@ -2,6 +2,9 @@
 
 Mis à jour : 30/11/2026. 1.12.0 préparée sur la branche `carnet-sac-1128` (pas poussée, pas publiée) ; 1.11.0 en ligne au Chrome Web Store.
 
+> **30/11/2026 au soir : 1.12.0 envoyée au Chrome Web Store** sur go de Brice (état `PENDING_REVIEW`). `main` = `61243c3` (avance rapide depuis `carnet-sac-1128`), tag `v1.12.0`, les deux poussés. Le `dist/` du dépôt principal (celui que Brice charge en local) est en 1.12.0. Règle de Brice du 30/11 : la version monte dès le début d'un chantier, et ce `dist/` se reconstruit à chaque avancée.
+
+
 ## Version prête, pas en ligne : 1.12.0
 
 Sur la branche `carnet-sac-1128` (worktree `~/Projects/_worktrees/carnet-outillage-lint`), commit `chore(release): 1.12.0`. Rien n'est poussé, rien n'est envoyé au Store.
