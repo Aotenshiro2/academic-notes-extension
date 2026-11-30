@@ -1,6 +1,25 @@
 # État du Carnet du trader (extension)
 
-Mis à jour : 28/11/2026 au soir. 1.11.0 publiée au Chrome Web Store ; ESLint réparé et conditions de TradingView relues (dans `main`, poussé) ; feuille de route du Guide rafraîchie sur la branche `carnet-sac-1128`.
+Mis à jour : 30/11/2026. 1.12.0 préparée sur la branche `carnet-sac-1128` (pas poussée, pas publiée) ; 1.11.0 en ligne au Chrome Web Store.
+
+## Version prête, pas en ligne : 1.12.0
+
+Sur la branche `carnet-sac-1128` (worktree `~/Projects/_worktrees/carnet-outillage-lint`), commit `chore(release): 1.12.0`. Rien n'est poussé, rien n'est envoyé au Store.
+
+- Contenu : « Écouter la vidéo » (transcription sur la machine, avertissement au premier usage), dictée réparée sans WebGPU, champ `cours` envoyé au Journal avec la note (Académie, Skool, YouTube), feuille de route du Guide à jour au 28/11, lint réparé. Détail dans `TODO.md` (entrée 1.12.0) et dans « Ensuite » plus bas.
+- Version 1.12.0 dans `package.json` et `public/manifest.json`. Guide : entrée 1.12.0 de l'historique (en français, comme tout l'historique) et deux lignes de confidentialité nouvelles, FR et EN (`guide.confidentialite14` et `15`).
+- Politique de confidentialité (`docs/privacy-policy.html` et `privacy-policy.html`, identiques) datée du 30 novembre 2026 : écoute vidéo (section 7) et cours d'une note (section 2). À publier sur GitHub Pages avec la fusion.
+- **Permissions : identiques à la 1.11.0.** Manifeste du zip Store comparé à celui de `le-carnet-du-trader-v1.11.0.zip` champ par champ (permissions, optionnelles, hôtes, content scripts, ressources web, CSP, oauth2, fond, panneau, commandes) : seule `version` diffère.
+- Contrôles au 30/11 (Node 22 par nvm) : `type-check` OK, `npm test` 231/231, `lint` 0 erreur et 93 avertissements, `build` OK (runtime onnx copié dans `dist/ort/`, 8 fichiers).
+- Zips dans `D:\8_Developpement\` et à la racine du worktree (ignorés par git) : `le-carnet-du-trader-v1.12.0.zip` (Store, sans `key`, 41 fichiers, `ort/` présent) et `le-carnet-du-trader-v1.12.0.avec-cle.zip`.
+
+Avant de mettre en ligne :
+
+- [ ] Go de Brice.
+- [ ] Pousser la branche `carnet-sac-1128`, la fusionner dans `main`.
+- [ ] Poser et pousser le tag `v1.12.0`.
+- [ ] Envoyer `le-carnet-du-trader-v1.12.0.zip` au Chrome Web Store.
+- Pas vérifié (à savoir avant le go, pas bloquant d'office) : l'écoute dans un vrai panneau Chrome, la dictée au micro sur une machine sans WebGPU, le champ `cours` sur de vraies pages Académie, Skool et YouTube.
 
 ## Où on en est
 

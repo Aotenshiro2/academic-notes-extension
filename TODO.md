@@ -694,6 +694,32 @@ on verra aux retours.
         tête (réponse du service worker remplacée dans l'essai) ; écrans et
         travail de fond jamais essayés connectés.
 
+- [x] **1.12.0 - Écouter une vidéo et la transcrire sur la machine, la dictée
+      sans WebGPU, le cours d'origine de chaque note pour le Journal 0.2.**
+      Branche `carnet-sac-1128`, PAS poussée, PAS publiée (mise en ligne :
+      go de Brice).
+      - Fait : « Écouter la vidéo » dans le menu « + » du panneau
+        (`EcouteVideo.tsx`, `use-ecoute-video.ts`, `ecoute-tranches.ts`,
+        `ecoute-reechantillonnage.ts`) : avertissement au premier usage,
+        `captureStream` dans la page, tranches de 30 s au plus vers le
+        Whisper de la dictée, un bloc « transcrit à l'écoute » réécrit au fil
+        de l'eau. Dictée sans WebGPU réparée (`whisper-worker.ts` : repli
+        wasm, passe QDQ coupée, repli `basic`). Champ optionnel `cours` dans
+        `POST /api/notes` (`cours.ts`, `cours-onglet.ts`, `storage.ts`,
+        `sync.ts`) : Académie, Skool, YouTube ; posé une fois, jamais réécrit.
+        Feuille de route du Guide à jour au 28/11. Lint réparé (0 erreur,
+        93 avertissements au plus).
+      - Vérifié : l'écoute de bout en bout dans Edge sans tête (29/11) ; le
+        champ `cours` sur des URL et DOM d'exemple ; types, tests, lint et
+        build au moment de la release. Permissions identiques à la 1.11.0.
+      - PAS vérifié : l'essai dans un vrai panneau Chrome ; la dictée au micro
+        sur une machine sans WebGPU ; de vraies pages Académie, Skool et
+        YouTube pour le champ `cours` (Skool `__NEXT_DATA__` supposé).
+      - Limites connues : vidéo dans un iframe (Skool, Vimeo intégrés) non
+        écoutée ; pas en plein écran ; vitesse en wasm variable, pas de
+        promesse de temps réel sans carte graphique.
+      - Version : 1.12.0 parce que ce sont de nouvelles fonctions.
+
 - [x] **1.11.0 - Le coupe-circuit, étape 1 « Lire » : le panneau lit la
       position ouverte dans TradingView (feuille de route
       `docs/coupe-circuit-feuille-de-route.md`, codée en live le 27/11/2026).**

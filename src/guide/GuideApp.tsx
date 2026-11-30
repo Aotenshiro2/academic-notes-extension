@@ -102,7 +102,9 @@ const TIPS: CleI18n[] = [
 // (1.8.14) : « Lire une capture », l'image envoyée à l'IA à son geste. La 10
 // (1.8.15) : « Il me manque quelque chose » et les signaux de friction
 // (section 6 de la politique publiée). La 12 (1.10.1) : la connexion par
-// adresse (section 2 de la politique publiée).
+// adresse (section 2 de la politique publiée). La 14 (1.12.0) : écouter une
+// vidéo, transcrite sur l'appareil (section 7). La 15 (1.12.0) : le cours
+// d'origine envoyé au Journal avec la note (section 2).
 const CONFIDENTIALITE: CleI18n[] = [
   'guide.confidentialite1',
   'guide.confidentialite2',
@@ -117,9 +119,22 @@ const CONFIDENTIALITE: CleI18n[] = [
   'guide.confidentialite11',
   'guide.confidentialite12',
   'guide.confidentialite13',
+  'guide.confidentialite14',
+  'guide.confidentialite15',
 ]
 
 const CHANGELOG = [
+  {
+    version: '1.12.0',
+    title: 'Écouter une vidéo, la dictée partout, et le cours de chaque note',
+    items: [
+      "Une vidéo sans sous-titres ? Dans le menu « + » du panneau, « Écouter la vidéo » : le Carnet écoute le son pendant que tu la regardes et le transcrit sur ta machine, dans ta note. Rien n'est envoyé nulle part.",
+      "La première fois, le Carnet te prévient et télécharge le modèle de transcription, une seule fois. Ensuite, lance la vidéo et garde le panneau ouvert jusqu'au bout : l'écoute prend le temps de la vidéo, parfois plus sur une machine sans carte graphique.",
+      "La dictée marche maintenant aussi sur les ordinateurs sans carte graphique utilisable : elle ne se chargeait pas sur ces machines, c'est réparé.",
+      "Chaque note retient le cours d'où elle vient : une leçon de l'Académie AOKnowledge, un cours Skool ou une vidéo YouTube. Connecté, ton Journal d'Études sait ainsi à quelle leçon rattacher ta note.",
+      "La feuille de route du Guide est à jour : ce qui arrive ensuite, et ce qui se construit en live.",
+    ],
+  },
   {
     version: '1.11.0',
     title: 'Le coupe-circuit, premier pas : le Carnet lit ta position TradingView',
