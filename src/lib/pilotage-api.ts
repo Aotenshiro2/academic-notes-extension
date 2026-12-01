@@ -189,6 +189,17 @@ export async function lireOrdre(image: string): Promise<ResultatLectureOrdre> {
   return { ok: false, erreur, message: messageDe(r), quota }
 }
 
+/**
+ * Les trades d'une capture de la note (1.13.0) : `POST /api/carnet/extraire-trades`
+ * { extensionNoteId, messageRef, url }, une image par appel, l'url déposée par
+ * `upload-image`. Même Bearer, même compteur que `lire-ordre`. La réponse
+ * brute part à `suiteDuLot` (lib/captures-trades) qui décide : lu, à
+ * réessayer (502, 503, 504), ou arrêt du lot (429). null : pas de session.
+ */
+export async function extraireTrades(demande: { extensionNoteId: string; messageRef: string; url: string }): Promise<Reponse | null> {
+  return appeler('POST', '/api/carnet/extraire-trades', demande)
+}
+
 export type DemandeImport = {
   /** Les trades lus (avec leur `source`), ou l'export tel quel quand la lecture n'a pas eu lieu. */
   trades?: TradeNormalise[]

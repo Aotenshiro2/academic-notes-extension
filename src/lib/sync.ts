@@ -56,17 +56,22 @@ function dataUrlToBlob(dataUrl: string): { blob: Blob; ext: string } {
  * Le proxy utilise la service role Supabase côté serveur → plus de 500.
  * Déduplication automatique : même image = même hash = même fichier (upsert).
  */
-async function uploadImageToStorage(dataUrl: string, userId: string, accessToken: string): Promise<string | null> {
+async function uploadImageToStorage(
+  dataUrl: string,
+  userId: string,
+  accessToken: string,
+  reglage: { options: typeof SYNC_IMG_OPTIONS; prefixeCache: string } = { options: SYNC_IMG_OPTIONS, prefixeCache: '' }
+): Promise<string | null> {
   if (!dataUrl.startsWith('data:')) return null
   try {
     // Cache sur l'image BRUTE : évite compression ET upload si déjà envoyée
-    const origHash = await shortHash(dataUrl)
+    const origHash = reglage.prefixeCache + await shortHash(dataUrl)
     const cached = (await getUploadCache())[origHash]
     if (cached) return cached
 
     let compressed: string
     try {
-      compressed = await compressImage(dataUrl, SYNC_IMG_OPTIONS)
+      compressed = await compressImage(dataUrl, reglage.options)
     } catch {
       compressed = dataUrl
     }
@@ -107,6 +112,26 @@ async function uploadHtmlImages(html: string, userId: string, accessToken: strin
     }
   }
   return result
+}
+
+/** Le réglage des captures lues par l'IA (1.13.0) : 2000 px de large au plus, en
+ *  JPEG, bien sous les 3,7 Mo au-delà desquels `extraire-trades` répond 413. */
+const LECTURE_IMG_OPTIONS = { maxWidth: 2000, maxHeight: 2000, quality: 0.85, format: 'jpeg' as const }
+
+/**
+ * Une capture de la note déposée par `upload-image` pour la lecture des
+ * trades (1.13.0) : la route n'accepte qu'une image du bucket
+ * `extension-images/<userId>/images/`. Version plus fine que celle de la
+ * synchro (1200 px), pour que les prix restent lisibles ; même cache, clé à
+ * part. Une image déjà en ligne dans ce bucket repart telle quelle.
+ * null : pas de session, ou dépôt refusé.
+ */
+export async function deposerImagePourLecture(image: string): Promise<string | null> {
+  if (/^https:\/\/[^\s]+\/extension-images\/[^\s]+\/images\//.test(image)) return image
+  if (!image.startsWith('data:')) return null
+  const token = await getBearerToken()
+  if (!token) return null
+  return uploadImageToStorage(image, '', token, { options: LECTURE_IMG_OPTIONS, prefixeCache: 'lecture2000:' })
 }
 
 export interface SyncResult {
