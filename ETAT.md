@@ -2,6 +2,9 @@
 
 Mis à jour : 01/12/2026. 1.13.0 codée sur la branche `carnet-captures-trades` (pas poussée, pas publiée) ; 1.12.0 envoyée au Chrome Web Store.
 
+> **01/12/2026 au soir : 1.13.0 envoyée au Chrome Web Store** sur go de Brice (« post la 1.13 sur le store »), état `PENDING_REVIEW`. `main` = `e921881` (avance rapide depuis `carnet-captures-trades`), tag `v1.13.0`, les deux poussés. Permissions identiques à la 1.12.0 (seule `version` change). Zips dans `D:\8_Developpement\` (`le-carnet-du-trader-v1.13.0.zip`, sans `key`, et `.avec-cle.zip`). `dist/` local en 1.13.0. Pas essayé dans un vrai Chrome avant l'envoi.
+
+
 > **01/12/2026 : 1.13.0 « captures en trades à noter » codée** sur la branche `carnet-captures-trades` (worktree `~/Projects/_worktrees/carnet-1-13-0`, partie de `main` `af2a999`, lien `node_modules` non suivi). Rien de poussé, rien au Store. Contrôles au 01/12 (Node 22) : `type-check` OK, `npm test` 250/250, `lint` 0 erreur et 93 avertissements, `build` OK. Le `dist/` du dépôt principal est en 1.13.0 avec sa `key`. **Pas vérifié** : aucun essai dans un vrai Chrome connecté (lecture réelle par `extraire-trades`, dépôt 2000 px, aperçu, rangement, notation, passage d'un relevé à `TradesDeLaPage`). Les écarts « Pas mon trade » vivent sur la note locale et ne partent pas au Journal. Détail et cases restantes : entrée 1.13.0 de `TODO.md`.
 
 > **30/11/2026 au soir : 1.12.0 envoyée au Chrome Web Store** sur go de Brice (état `PENDING_REVIEW`). `main` = `61243c3` (avance rapide depuis `carnet-sac-1128`), tag `v1.12.0`, les deux poussés. Le `dist/` du dépôt principal (celui que Brice charge en local) est en 1.12.0. Règle de Brice du 30/11 : la version monte dès le début d'un chantier, et ce `dist/` se reconstruit à chaque avancée.
