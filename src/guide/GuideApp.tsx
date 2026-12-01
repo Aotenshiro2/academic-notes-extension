@@ -104,7 +104,8 @@ const TIPS: CleI18n[] = [
 // (section 6 de la politique publiée). La 12 (1.10.1) : la connexion par
 // adresse (section 2 de la politique publiée). La 14 (1.12.0) : écouter une
 // vidéo, transcrite sur l'appareil (section 7). La 15 (1.12.0) : le cours
-// d'origine envoyé au Journal avec la note (section 2).
+// d'origine envoyé au Journal avec la note (section 2). La 16 (1.13.0) : les
+// captures d'une note lues par l'IA du Journal à la demande (section 3).
 const CONFIDENTIALITE: CleI18n[] = [
   'guide.confidentialite1',
   'guide.confidentialite2',
@@ -121,9 +122,22 @@ const CONFIDENTIALITE: CleI18n[] = [
   'guide.confidentialite13',
   'guide.confidentialite14',
   'guide.confidentialite15',
+  'guide.confidentialite16',
 ]
 
 const CHANGELOG = [
+  {
+    version: '1.13.0',
+    title: 'Tes captures de graphiques deviennent des trades à noter',
+    items: [
+      "Pas de data, mais tes positions long et short sont encore tracées sur tes graphiques ? Colle leurs captures dans une note, de n'importe quelle plateforme (TradingView, MetaTrader, cTrader, SimpleFX, NinjaTrader, simple capture d'écran), puis clique « Trades des captures » dans la rangée d'outils de la note.",
+      "L'IA lit chaque capture : instrument, sens, entrée, stop loss, TP et date quand ils se voient. Tu vois l'aperçu, tu corriges un prix, tu décoches un trade mal lu, et rien n'entre dans ta note sans ton clic.",
+      "Une capture qui ne te concerne pas (une vidéo YouTube, le graphique d'un autre trader) ? « Pas mon trade » l'écarte, et elle ne te sera plus proposée. Quand l'IA voit elle-même qu'une capture semble venir d'ailleurs, le trade arrive décoché avec la raison.",
+      "Démo ou réel : tu réponds une fois pour tout le lot, et tu peux changer trade par trade. L'heure est celle lue sur le graphique, son fuseau n'est pas connu.",
+      "Une capture d'un relevé de trades (historique, liste de positions) part vers Pilotage comme un import, avec son aperçu, et seulement si tu le valides.",
+      "Ensuite, « Noter les trades » te les passe un par un, avec leur capture, pour leur donner une note de A+ à C− et la phrase qui va avec.",
+    ],
+  },
   {
     version: '1.12.0',
     title: 'Écouter une vidéo, la dictée partout, et le cours de chaque note',
