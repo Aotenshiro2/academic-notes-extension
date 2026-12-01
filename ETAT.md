@@ -1,6 +1,8 @@
 # État du Carnet du trader (extension)
 
-Mis à jour : 01/12/2026. 1.13.0 codée sur la branche `carnet-captures-trades` (pas poussée, pas publiée) ; 1.12.0 envoyée au Chrome Web Store.
+Mis à jour : 01/12/2026. 1.13.1 codée sur la branche `carnet-captures-approfondir` (pas poussée, pas publiée) ; 1.13.0 en examen au Chrome Web Store.
+
+> **01/12/2026, plus tard : 1.13.1 codée** sur la branche `carnet-captures-approfondir` (worktree `~/Projects/_worktrees/carnet-1-13-0`, partie de `main` `169229f`). Rien de poussé, rien au Store. La lecture des captures passe dans « Approfondir » : plus de boutons « Trades des captures » ni « Noter les trades » ; après l'étude, les images jamais lues sont lues (`capturesLues` sur la note, jamais deux lectures payées) ; une carte dans la note pose démo ou réel et « Pas mon trade », rien n'entre sans « Ajouter à la note » ; un relevé y propose l'import de Pilotage. Détail : `docs/captures-en-trades.md`. Contrôles (Node 22) : `type-check` OK, `npm test` 251/251, `lint` 0 erreur et 93 avertissements, `build` OK. `dist/` du dépôt principal en 1.13.1 avec sa `key`. **Pas vérifié** : aucun essai dans un vrai Chrome connecté (lecture réelle, carte, import d'un relevé). « Classer mes trades » passe au Journal (autre session).
 
 > **01/12/2026 au soir : 1.13.0 envoyée au Chrome Web Store** sur go de Brice (« post la 1.13 sur le store »), état `PENDING_REVIEW`. `main` = `e921881` (avance rapide depuis `carnet-captures-trades`), tag `v1.13.0`, les deux poussés. Permissions identiques à la 1.12.0 (seule `version` change). Zips dans `D:\8_Developpement\` (`le-carnet-du-trader-v1.13.0.zip`, sans `key`, et `.avec-cle.zip`). `dist/` local en 1.13.0. Pas essayé dans un vrai Chrome avant l'envoi.
 

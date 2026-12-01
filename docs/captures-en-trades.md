@@ -15,7 +15,26 @@ Version visée : **1.13.0**, montée dès le premier commit. Développement à p
 
 La brique ajoute donc une étape : l'IA lit les captures d'une note et crée des `TradeSegment`. Le reste (notation, envoi au Journal) existe.
 
-## Ce que fait le Carnet
+## Ce que fait le Carnet depuis la 1.13.1 (Brice, 01/12)
+
+Brice, le 01/12 : « J'aurais pas fait un nouveau bouton Trades des captures. J'aurais juste fait en sorte que l'analyse IA de la note qui existe déjà, quand elle fait l'analyse, elle lit les images. » Et : « il faut toujours que ça reste le plus simple possible d'usage, même si on rajoute de la complexité, nous, dans notre tuyauterie. »
+
+1. **Plus de bouton à part.** « Trades des captures » et « Noter les trades » quittent la rangée d'outils (panneau et plein écran). `TradesDesCaptures.tsx` et `NoterLesTrades.tsx` sont supprimés. Le trader note un trade comme avant, en cliquant sur trade 1, trade 2 dans la note.
+2. **« Approfondir » lit les images.** Après l'étude du texte (bloc « Étude de la note » écrit), `OutilsNoteRangee` lance `lireCapturesDeLaNote` (`src/lib/lecture-captures-note.ts`) sans l'attendre. Pas de lecture si l'étude est refusée (forfait ou pas de session). Une ligne « Lecture des captures : x/y » s'affiche sous la rangée pendant la lecture.
+3. **Seulement les images jamais lues** (`capturesALire`) : ni rattachées à un trade (`tradeRef`), ni écartées entières, ni dans `capturesLues`. La note garde `capturesLues` (par `messageRef`), réenregistrée après CHAQUE capture : une capture n'est jamais lue ni payée deux fois, même si le panneau se ferme au milieu du lot.
+   - 429 : le lot s'arrête, un toast le dit, le reste sera lu à la prochaine étude.
+   - 502, 503, 504, réseau, image pas préparée : la capture n'est pas retenue comme lue, elle repart à la prochaine étude.
+   - 413 et autres refus : retenus comme lus (la relecture échouerait pareil).
+4. **Les trades lus attendent sur la note** (`tradesEnAttente`, sans doublon ni trade déjà écarté). La carte `CarteTradesCaptures` apparaît dans la note : « J'ai trouvé N trades dans tes captures ». Une ligne par trade : miniature, instrument, sens, entrée, SL, TP, et « Pas mon trade ». Les trades signalés par `semblePasAuTrader` arrivent déjà marqués, avec la raison en petit ; un clic les reprend. Aucun prix ne se corrige sur la carte : ensuite, dans l'éditeur du trade.
+5. **Une seule question**, démo ou réel, pour tout le lot, sans réponse par défaut, puis « Ajouter à la note ». Si tous sont « Pas mon trade », le bouton devient « Aucun n'est à moi » et n'exige pas de réponse.
+6. **Fermer la carte sans répondre** ne range rien : les trades restent en attente, et la carte revient à la prochaine ouverture de la note, sans relire les images.
+7. **Le rangement** ne change pas : chaque trade gardé devient un `TradeSegment` (`origine: 'captures'`, compte, dates, lecture), sa capture s'y rattache par `tradeRef`, et la note part au Journal par la synchronisation habituelle. Les « Pas mon trade » vont dans `capturesEcartees` (`noteApresAjout`).
+8. **Les relevés.** Une capture lue comme `releve` va dans `relevesEnAttente` et a sa ligne sur la carte : « Relevé de trades détecté : l'importer dans Pilotage ». Le clic ouvre l'import existant (`TradesDeLaPage`), où le membre voit le compte avant que rien n'entre ; le relevé quitte alors la carte. `trades/import` n'est jamais appelé sans ce passage.
+9. **« Classer mes trades »** (tous les trades non classés avec leur capture) passe au Journal : une autre session s'en charge.
+
+`capturesLues`, `tradesEnAttente` et `relevesEnAttente` vivent sur la note locale : ils ne partent pas au Journal (comme `capturesEcartees`) et une restauration depuis le Journal les perd.
+
+## Ce que faisait la 1.13.0 (remplacé par la 1.13.1)
 
 1. **Le bouton.** Il s'appelle « Trades des captures » et se place dans la rangée d'outils de la note, à côté d'« Approfondir ». Il n'apparaît que si la note a au moins une image.
 2. **La lecture.** Les images de la note (déjà sur le Journal par `upload-image`) partent à une route de lecture du Journal (contrat plus bas). Elle compte dans les mêmes lectures sur 30 jours que celles de Pilotage.

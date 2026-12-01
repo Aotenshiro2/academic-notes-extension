@@ -1,6 +1,20 @@
 # TODO — Le Carnet du Trader (extension)
 <!-- ontologie: id=ch-todo-extension; statut=actif; concerne=extension,mentorat-ia,carnet-premium,ou-anthropic -->
 
+## EN COURS — 1.13.1 : la lecture des captures passe dans « Approfondir » (Brice, 01/12/2026)
+
+Codée le 01/12/2026 sur la branche `carnet-captures-approfondir` (worktree `~/Projects/_worktrees/carnet-1-13-0`, depuis `main` `169229f`), pas poussée, rien au Store. `dist/` local en 1.13.1.
+
+- [x] Version 1.13.1 au premier commit.
+- [x] Boutons « Trades des captures » et « Noter les trades » retirés ; `TradesDesCaptures.tsx` et `NoterLesTrades.tsx` supprimés, code mort de `captures-trades.ts` retiré (routage, relance, notation).
+- [x] « Approfondir » lit les images jamais lues après l'étude, sans l'attendre (`src/lib/lecture-captures-note.ts`) ; `capturesLues`, `tradesEnAttente`, `relevesEnAttente` sur la note ; 429 arrête, 502/503/504 relus à la prochaine étude.
+- [x] Carte `CarteTradesCaptures` : N trades, une ligne chacun, « Pas mon trade », démo ou réel sans défaut, « Ajouter à la note » ; relevé vers `TradesDeLaPage`.
+- [x] Tests purs : images à lire, lecture retenue, trades en attente, ajout (251/251).
+- [x] i18n FR et EN, Guide (historique 1.13.1 en FR, `guide.confidentialite16`), politiques de confidentialité (lecture par « Approfondir »).
+- [ ] Essai dans un vrai Chrome connecté : Approfondir sur une note à captures, carte, ajout, relevé vers Pilotage, relance sans relecture.
+- [ ] Go de Brice, push, fusion dans `main`, tag `v1.13.1`, envoi au Store (après la revue de la 1.13.0).
+- Hors de cette version : l'écran « Classer mes trades » (tous les trades non classés avec leur capture) passe au Journal, une autre session s'en charge.
+
 ## EN COURS — 1.13.0 : captures de graphiques en trades à noter (toute plateforme) (idée de Brice du 01/12/2026)
 
 Codée le 01/12/2026 sur la branche `carnet-captures-trades` (worktree `~/Projects/_worktrees/carnet-1-13-0`), pas poussée, rien au Store. `dist/` local en 1.13.0.
