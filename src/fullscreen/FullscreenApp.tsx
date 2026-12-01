@@ -1015,6 +1015,7 @@ function FullscreenApp() {
           {currentNote && !ecrans.ecran && (
             <OutilsNoteRangee
               noteId={currentNote.id}
+              version={noteRefreshTrigger}
               etudeOuverte={etudeOuverte}
               modeleEtude={settings?.modeleEtude ?? null}
               onChange={async () => { await loadData(); setNoteRefreshTrigger(Date.now()) }}

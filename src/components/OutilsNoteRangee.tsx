@@ -1,7 +1,10 @@
 import { toast } from '../lib/toast'
 import React, { useEffect, useState } from 'react'
-import { Loader2, Sunrise, Sparkles, Lock, X } from 'lucide-react'
+import { Loader2, Sunrise, Sparkles, Lock, X, Image as Images, Award } from 'lucide-react'
 import DolBar from '@/components/DolBar'
+import TradesDesCaptures from '@/components/TradesDesCaptures'
+import NoterLesTrades from '@/components/NoterLesTrades'
+import { noteAImages, tradesANoter } from '@/lib/captures-trades'
 import storage from '@/lib/storage'
 import { etudierNote } from '@/lib/capture-ia'
 import { blocEtude, contenuAEtudier, noteAvecDol, noteAvecWarmup, noteEnrichieParEtude } from '@/lib/outils-note'
@@ -32,13 +35,35 @@ interface OutilsNoteRangeeProps {
    *  connecté (1.8.17) : la vue ouvre l'écran mentorat, qui montre l'offre ou
    *  « Me connecter ». Le message part en toast dans tous les cas. */
   onEtudeReservee?: () => void
+  /** Monte quand la note change (bloc ajouté, trade rangé) : la rangée relit
+   *  alors si la note a des images et des trades à noter (1.13.0). */
+  version?: number
   className?: string
 }
 
 const BOUTON = 'inline-flex items-center gap-1.5 px-2.5 py-1 [@media(max-width:400px)]:px-1.5 [@media(max-width:400px)]:gap-1 rounded-md text-[11px] font-medium transition-colors'
 
-export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, onChange, onEtudeReservee, className }: OutilsNoteRangeeProps) {
+export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, onChange, onEtudeReservee, version, className }: OutilsNoteRangeeProps) {
   const [etudeEnCours, setEtudeEnCours] = useState(false)
+
+  // « Trades des captures » et « Noter les trades » (1.13.0) : le premier
+  // n'apparaît que si la note a une image, le second que si un trade venu des
+  // captures attend sa note.
+  const [aImages, setAImages] = useState(false)
+  const [aNoter, setANoter] = useState(0)
+  const [capturesOuvert, setCapturesOuvert] = useState(false)
+  const [noterOuvert, setNoterOuvert] = useState(false)
+  const [relu, setRelu] = useState(0)
+  useEffect(() => {
+    let vivant = true
+    storage.getNote(noteId).then(note => {
+      if (!vivant) return
+      setAImages(noteAImages(note))
+      setANoter(note ? tradesANoter(note).filter(tr => tr.origine === 'captures').length : 0)
+    }).catch(() => { /* boutons masqués */ })
+    return () => { vivant = false }
+  }, [noteId, version, relu])
+  const apresChangement = async () => { await onChange(); setRelu(Date.now()) }
 
   // « Poser un DOL » : ajoute le niveau à la note ouverte
   const poserDol = async (dol: Omit<DolLevel, 'id' | 'createdAt' | 'status'>) => {
@@ -204,7 +229,37 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
               : <Lock size={13} className="flex-shrink-0" />}
           {t('note.approfondirCourt')}
         </button>
+        {aImages && (
+          <button
+            onClick={() => setCapturesOuvert(true)}
+            className={`${BOUTON} text-foreground/80 hover:text-foreground hover:bg-muted`}
+            title={t('captures.aide')}
+          >
+            <Images size={13} className="flex-shrink-0" />
+            {t('captures.bouton')}
+          </button>
+        )}
+        {aNoter > 0 && (
+          <button
+            onClick={() => setNoterOuvert(true)}
+            className={`${BOUTON} text-foreground/80 hover:text-foreground hover:bg-muted`}
+          >
+            <Award size={13} className="flex-shrink-0" />
+            {t('noterTrades.bouton', { n: aNoter })}
+          </button>
+        )}
       </div>
+      {capturesOuvert && (
+        <TradesDesCaptures
+          noteId={noteId}
+          onClose={() => setCapturesOuvert(false)}
+          onChange={apresChangement}
+          onNoter={() => { setCapturesOuvert(false); setNoterOuvert(true) }}
+        />
+      )}
+      {noterOuvert && (
+        <NoterLesTrades noteId={noteId} onClose={() => setNoterOuvert(false)} onChange={apresChangement} />
+      )}
     </div>
   )
 }

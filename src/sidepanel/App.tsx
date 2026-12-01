@@ -787,6 +787,7 @@ function App() {
         {currentNoteId && !ecrans.ecran && (
           <OutilsNoteRangee
             noteId={currentNoteId}
+            version={noteRefreshTrigger}
             etudeOuverte={etudeOuverte}
             modeleEtude={settings?.modeleEtude ?? null}
             onChange={async () => { await loadData(); setNoteRefreshTrigger(Date.now()) }}
