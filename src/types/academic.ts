@@ -167,6 +167,9 @@ export interface AcademicNote {
    *  capture et jamais réécrit ensuite. Absent = page qui n'est pas un cours.
    *  Non indexé (pas de migration Dexie) ; part au journal tel quel. */
   cours?: CoursNote
+  /** « Pas mon trade » (1.13.0) : captures et trades écartés de la lecture des
+   *  captures. Non indexé (pas de migration Dexie), local au Carnet. */
+  capturesEcartees?: CaptureEcartee[]
 }
 
 // ── Segments de trade ─────────────────────────────────────────────────────────
@@ -196,6 +199,27 @@ export interface TradeSegment {
    *  sont la même famille). Absent = celui que la note dit (adresse du
    *  graphique, titre) ; chaîne vide = pas de filtre, tous les instruments. */
   instrument?: string
+  /** D'où vient le trade (1.13.0) : absent = 'seance' (lancé dans la note) ;
+   *  'captures' = lu par l'IA sur une capture de la note, validé par le membre. */
+  origine?: 'seance' | 'captures'
+  /** Démo ou réel, déclaré par le membre, jamais deviné (1.13.0). */
+  compte?: CompteTrade
+  /** Heure du marché (ms), lue sur le graphique (1.13.0) ; `startedAt` reste l'heure de création. */
+  dateEntree?: number
+  dateSortie?: number
+  /** Trace de la lecture IA (1.13.0) : sa confiance (0 à 1) et si le membre l'a corrigée. */
+  lecture?: { confiance: number; corrige: boolean }
+}
+
+export type CompteTrade = 'demo' | 'reel'
+
+/** Un écart « Pas mon trade » (1.13.0) : une capture entière (sans `trade`) ou un
+ *  trade de cette capture (`trade` : sa clé, voir lib/captures-trades). Gardé
+ *  sur la note : il n'est plus proposé si l'extraction est relancée. */
+export interface CaptureEcartee {
+  messageRef: string
+  trade?: string
+  le: number
 }
 
 /** Le sens d'un trade, CHOISI par le membre (1.8.14) : il prime sur le sens déduit du stop. */
