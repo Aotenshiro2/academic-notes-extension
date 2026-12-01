@@ -57,7 +57,7 @@ Entrée : `{ extensionNoteId, messageRef, url }`. L'url doit être dans le bucke
 
 **Compresser avant l'envoi.** L'IA plafonne vers 5 Mo par image : JPEG ou WebP, 2000 px de large au plus. Sinon, la route répond 413.
 
-Sortie : `{ nature: 'graphique' | 'releve' | 'autre', trades: TradeLu[], quota }`. `trades` est vide si la nature n'est pas `graphique`. Un `releve` est relu ensuite par `documents/lire`, ce qui fait deux lectures pour cette image : à revoir avec le Journal si le moteur peut rendre les deux d'un coup. `quota` a la même forme que dans `lire-ordre`.
+Sortie : `{ nature: 'graphique' | 'releve' | 'autre', trades: TradeLu[], quota }`. `trades` est vide si la nature n'est pas `graphique`. Seule une lecture `graphique` compte au quota du membre (poste `document`). Une lecture qui s'arrête au classement (`releve` ou `autre`) ne compte pas : elle est suivie à part, sur le poste `classement`, hors compteur (Journal, `da27ff8`). Un relevé ne compte donc qu'une fois, à `documents/lire`, qui garde ses lecteurs sans IA et son rapprochement. `quota` a la même forme que dans `lire-ordre`.
 
 Erreurs :
 - 429 `{ error, quota }` quand le palier est épuisé : le Carnet s'arrête proprement au milieu du lot et garde ce qui est déjà lu ;
