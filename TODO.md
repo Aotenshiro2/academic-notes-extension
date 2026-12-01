@@ -1,6 +1,14 @@
 # TODO — Le Carnet du Trader (extension)
 <!-- ontologie: id=ch-todo-extension; statut=actif; concerne=extension,mentorat-ia,carnet-premium,ou-anthropic -->
 
+## PROCHAIN — 1.13.0 : captures TradingView en trades à noter (idée de Brice du 01/12/2026)
+
+Un trader sans data ouvre une note, y colle des captures de ses positions long et short encore tracées sur TradingView, puis lance « Trades des captures ». L'IA lit les captures (entrée, stop, TP, date), le trader valide l'aperçu, déclare démo ou réel, et chaque trade devient un trade de la note. Un parcours « Noter les trades » les passe ensuite un par un en A, B ou C. Le Journal rassemble les doublons ; Pilotage ne reçoit rien.
+
+- Cadrage et contrat de données : `docs/captures-tradingview-en-trades.md`. Contrat à valider avec la session Journal.
+- Démarrage le jeudi 03/12/2026 après le reset de la jauge, sauf avis contraire de Brice. La version monte en 1.13.0 au premier commit, et le `dist/` local se reconstruit après chaque build vert.
+- Hors champ : tout ce qui est réservé aux lives (coupe-circuit, voile, trade locker).
+
 ## PLUS TARD — Assistant « type Tab » pour les membres (idée du 20/10/2026, gardée pour plus tard par Brice le 22/10)
 
 Source : analyse de Tab (note 6dfb5657, `python.exe D:\6_Societe\Pilotage\Data-Performance\automations\notes_tab.py --lire 6dfb5657`),
