@@ -1,7 +1,20 @@
 # TODO — Le Carnet du Trader (extension)
 <!-- ontologie: id=ch-todo-extension; statut=actif; concerne=extension,mentorat-ia,carnet-premium,ou-anthropic -->
 
-## PROCHAIN — 1.13.0 : captures de graphiques en trades à noter (toute plateforme) (idée de Brice du 01/12/2026)
+## EN COURS — 1.13.0 : captures de graphiques en trades à noter (toute plateforme) (idée de Brice du 01/12/2026)
+
+Codée le 01/12/2026 sur la branche `carnet-captures-trades` (worktree `~/Projects/_worktrees/carnet-1-13-0`), pas poussée, rien au Store. `dist/` local en 1.13.0.
+
+- [x] Version 1.13.0 au premier commit (`package.json`, `public/manifest.json`).
+- [x] Logique pure `src/lib/captures-trades.ts` (dates en UTC, lot et arrêt sur 429, écarts « Pas mon trade », routage, rangement en `TradeSegment`, notation), tests `tests/captures-trades.test.ts` (19).
+- [x] Types : `TradeSegment.origine`, `compte`, `dateEntree`, `dateSortie`, `lecture` ; `AcademicNote.capturesEcartees`. Non indexés, aucune migration Dexie. La synchro envoie déjà `trades` tels quels (`sync.ts`, `trades: note.trades ?? []`).
+- [x] Dépôt 2000 px pour la lecture (`deposerImagePourLecture`, `sync.ts`) et appel `extraireTrades` (`pilotage-api.ts`).
+- [x] Boutons « Trades des captures » (si la note a une image) et « Noter les trades (n) » dans `OutilsNoteRangee` (panneau et plein écran), composants `TradesDesCaptures.tsx` et `NoterLesTrades.tsx` (NotationPopover réutilisé).
+- [x] Relevé : la capture part au composant existant `TradesDeLaPage` (`documents/lire`, aperçu de l'import, `trades/import`), sans changement serveur.
+- [x] Guide (historique 1.13.0, `guide.confidentialite16` FR et EN), politiques de confidentialité datées du 1er décembre 2026.
+- [ ] Essai réel dans Chrome avec un compte connecté et de vraies captures (rien n'a été cliqué, seuls les tests purs et le build passent).
+- [ ] Vérifier avec la session Pilotage le compte proposé quand la capture d'un relevé venue d'une note ne le montre pas (le chemin des trades de la page le devine ou demande « Quel compte ? »).
+- [ ] Go de Brice, fusion, tag, zip Store.
 
 Un trader sans data ouvre une note, y colle des captures de ses positions long et short, de n'importe quelle plateforme (TradingView, MetaTrader, cTrader, SimpleFX, écran brut), puis lance « Trades des captures ». L'IA lit les captures (entrée, stop, TP, date), le trader valide l'aperçu, déclare démo ou réel, et chaque trade devient un trade de la note. Un parcours « Noter les trades » les passe ensuite un par un en A, B ou C. Un bouton « Pas mon trade » écarte un trade ou une capture qui ne le concerne pas (vidéo YouTube par exemple). Le Journal rassemble les doublons. Routage selon la nature (Brice, 01/12) : positions dessinées = trades à noter ; capture d un relevé factuel (liste de trades, historique) = vers Pilotage comme un import.
 

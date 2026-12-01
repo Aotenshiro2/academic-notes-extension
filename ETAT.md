@@ -1,6 +1,8 @@
 # État du Carnet du trader (extension)
 
-Mis à jour : 30/11/2026. 1.12.0 préparée sur la branche `carnet-sac-1128` (pas poussée, pas publiée) ; 1.11.0 en ligne au Chrome Web Store.
+Mis à jour : 01/12/2026. 1.13.0 codée sur la branche `carnet-captures-trades` (pas poussée, pas publiée) ; 1.12.0 envoyée au Chrome Web Store.
+
+> **01/12/2026 : 1.13.0 « captures en trades à noter » codée** sur la branche `carnet-captures-trades` (worktree `~/Projects/_worktrees/carnet-1-13-0`, partie de `main` `af2a999`, lien `node_modules` non suivi). Rien de poussé, rien au Store. Contrôles au 01/12 (Node 22) : `type-check` OK, `npm test` 250/250, `lint` 0 erreur et 93 avertissements, `build` OK. Le `dist/` du dépôt principal est en 1.13.0 avec sa `key`. **Pas vérifié** : aucun essai dans un vrai Chrome connecté (lecture réelle par `extraire-trades`, dépôt 2000 px, aperçu, rangement, notation, passage d'un relevé à `TradesDeLaPage`). Les écarts « Pas mon trade » vivent sur la note locale et ne partent pas au Journal. Détail et cases restantes : entrée 1.13.0 de `TODO.md`.
 
 > **30/11/2026 au soir : 1.12.0 envoyée au Chrome Web Store** sur go de Brice (état `PENDING_REVIEW`). `main` = `61243c3` (avance rapide depuis `carnet-sac-1128`), tag `v1.12.0`, les deux poussés. Le `dist/` du dépôt principal (celui que Brice charge en local) est en 1.12.0. Règle de Brice du 30/11 : la version monte dès le début d'un chantier, et ce `dist/` se reconstruit à chaque avancée.
 

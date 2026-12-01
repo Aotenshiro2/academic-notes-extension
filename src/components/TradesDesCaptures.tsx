@@ -76,7 +76,10 @@ export default function TradesDesCaptures({ noteId, onClose, onChange, onNoter }
   const manuels = useRef(0)
   const vivant = useRef(true)
 
-  useEffect(() => () => { vivant.current = false }, [])
+  useEffect(() => {
+    vivant.current = true
+    return () => { vivant.current = false }
+  }, [])
 
   // La lecture du lot : séquentielle, une image par appel.
   const lire = useCallback(async (depart: EtatLot, refs: Record<string, NoteMessage>) => {
