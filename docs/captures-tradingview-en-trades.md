@@ -27,16 +27,28 @@ La brique ajoute donc une étape : l'IA lit les captures d'une note et crée des
 ## Ce qui revient au Journal
 
 - La lecture des captures : une route serveur, parce que la clé de l'IA et les paliers vivent là.
-- **Le rassemblement et les doublons.** Quand un trade venu des captures arrive, le Journal cherche le même trade ailleurs : un trade d'une autre note, ou un trade de Pilotage du même compte. Il compare l'instrument (même famille, NQ = MNQ), le sens, la date d'entrée et le prix d'entrée, avec une tolérance. Il propose de rassembler, jamais d'office.
+- **Le rassemblement et les doublons.** Quand un trade venu des captures arrive, le Journal cherche le même trade ailleurs : un trade d'une autre note, ou un trade de Pilotage du même compte. Il compare l'instrument (même famille, NQ = MNQ), le sens, la date d'entrée et le prix d'entrée, avec une tolérance. Il propose de rassembler, jamais d'office. Critères de départ : même membre, même famille d'instrument (NQ = MNQ, ES = MES), même sens, entrée à 30 min près et prix d'entrée à 0,05 % près. Le Journal les ajustera sur de vrais cas.
 - L'étude : relire, comparer, synthétiser, comme pour tout trade.
 
-## Contrat de données (proposé, à valider avec la session Journal)
+## Contrat de données (validé avec la session Journal le 01/12, contrat final dans le TODO.md du Journal)
 
-### Lecture : `POST /api/notes/extraire-trades`
+### Lecture : `POST /api/carnet/extraire-trades`
 
-Entrée : `{ extensionNoteId, images: [{ messageRef, url }] }`. L'entrée prend 20 images au plus. Une lecture compte pour une image, au palier du membre.
+C'est la sœur de `/api/carnet/lire-ordre` (1.8.14). Elle a le même CORS, le même Bearer et le même moteur (`lire-ordre-serveur`). Elle compte au même compteur que `documents/lire` : `quotaDuMembre`, poste `document`. Elle n'écrit jamais dans Pilotage.
 
-Sortie : `{ trades: TradeLu[], lecturesRestantes }`, où chaque `TradeLu` vaut :
+**Une image par appel.** La fonction Vercel s'arrête à 60 s, et une lecture prend jusqu'à 45 s : c'est le Carnet qui boucle sur les images.
+
+Entrée : `{ extensionNoteId, messageRef, url }`. L'url doit être dans le bucket `extension-images`, sous `<userId>/images/` du membre connecté. Sinon, la route répond 400.
+
+**Compresser avant l'envoi.** L'IA plafonne vers 5 Mo par image : JPEG ou WebP, 2000 px de large au plus. Sinon, la route répond 413.
+
+Sortie : `{ trades: TradeLu[], quota }`. `quota` a la même forme que dans `lire-ordre`.
+
+Erreurs :
+- 429 `{ error, quota }` quand le palier est épuisé : le Carnet s'arrête proprement au milieu du lot et garde ce qui est déjà lu ;
+- 502, 503 ou 504 : rien n'est compté.
+
+Chaque `TradeLu` vaut :
 
 ```
 {
@@ -66,7 +78,7 @@ dateSortie?: number
 lecture?: { confiance: number; corrige: boolean }  // trace de la lecture IA
 ```
 
-Ces champs partent avec la note dans `POST /api/notes`, dans `trades`, sans changer la route. Les notes A/B/C partent par `POST /api/annotations`, comme aujourd'hui.
+Ces champs partent avec la note dans `POST /api/notes`, dans `trades`, sans changer la route. `nettoyerTradesCarnet` les garde déjà. Le Journal ajoute un contrôle par champ : une valeur hors liste ou hors bornes est retirée. Les notes A/B/C partent par `POST /api/annotations`, comme aujourd'hui.
 
 ### Rassemblement côté Journal
 
@@ -76,7 +88,7 @@ C'est le Journal qui décide et qui affiche. Le Carnet ne fusionne rien. Si le t
 
 - Notation dans le Carnet : les trades y sont, et `Annotation` sait déjà noter un trade.
 - Démo ou réel demandé une fois par lot, sans réponse par défaut.
-- Une route de lecture à part, pas `documents/lire` : celle-ci écrit vers Pilotage, et Brice sépare les deux.
+- Une route du Carnet, `/api/carnet/extraire-trades`, et pas `documents/lire` : cette dernière écrit vers Pilotage.
 - Les lectures comptent dans le même quota que Pilotage, au lieu d'un quota neuf.
 
 ## Hors champ
