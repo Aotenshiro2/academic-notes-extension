@@ -49,6 +49,14 @@ Le contrat d'arrivée côté Pilotage se voit avec la session Pilotage (`local_6
 
 ### Lecture : `POST /api/carnet/extraire-trades`
 
+> **Route en ligne sur le Journal depuis le 01/12** (`master`, commit `0043878`). Ce qui prime sur le détail plus bas :
+> - **Taille des images.** Au-delà d'environ 3,7 Mo, la route répond 413. Compresser sous ce seuil.
+> - **Sortie.** `{ nature, trades, remarque, quota }`. Le champ `remarque` est nouveau.
+> - **Lectures non comptées.** `releve` et `autre` vont sur le poste `capture_classement`, hors compteur.
+> - **Dates.** `dateEntree` et `dateSortie` arrivent en ISO sans fuseau. Le Carnet ajoute `Z` avant `Date.parse` (UTC, comme l'affichage du Journal). Le vrai fuseau reste inconnu : c'est une limite à montrer dans l'aperçu.
+> - **Contrôles du Journal.** Dans `POST /api/notes`, les dates doivent être des ms finies entre 2000 et 2100. Sinon, le champ est retiré.
+> - **Doublons.** Ils sont proposés par le Journal seul (`GET /api/carnet/doublons?noteId`), et rien n'est à faire côté Carnet. Un trade venu d'une capture n'est jamais lié d'office à Pilotage.
+
 C'est la sœur de `/api/carnet/lire-ordre` (1.8.14). Elle a le même CORS, le même Bearer et le même moteur (`lire-ordre-serveur`). Elle compte au même compteur que `documents/lire` : `quotaDuMembre`, poste `document`. Elle n'écrit jamais dans Pilotage.
 
 **Une image par appel.** La fonction Vercel s'arrête à 60 s, et une lecture prend jusqu'à 45 s : c'est le Carnet qui boucle sur les images.
