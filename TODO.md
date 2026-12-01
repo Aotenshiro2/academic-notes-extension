@@ -3,7 +3,7 @@
 
 ## PROCHAIN — 1.13.0 : captures TradingView en trades à noter (idée de Brice du 01/12/2026)
 
-Un trader sans data ouvre une note, y colle des captures de ses positions long et short encore tracées sur TradingView, puis lance « Trades des captures ». L'IA lit les captures (entrée, stop, TP, date), le trader valide l'aperçu, déclare démo ou réel, et chaque trade devient un trade de la note. Un parcours « Noter les trades » les passe ensuite un par un en A, B ou C. Le Journal rassemble les doublons ; Pilotage ne reçoit rien.
+Un trader sans data ouvre une note, y colle des captures de ses positions long et short encore tracées sur TradingView, puis lance « Trades des captures ». L'IA lit les captures (entrée, stop, TP, date), le trader valide l'aperçu, déclare démo ou réel, et chaque trade devient un trade de la note. Un parcours « Noter les trades » les passe ensuite un par un en A, B ou C. Le Journal rassemble les doublons. Routage selon la nature (Brice, 01/12) : positions dessinées = trades à noter ; capture d un relevé factuel (liste de trades, historique) = vers Pilotage comme un import.
 
 - Cadrage et contrat de données : `docs/captures-tradingview-en-trades.md`. Contrat validé avec la session Journal le 01/12 (route `/api/carnet/extraire-trades`, une image par appel).
 - Démarrage le jeudi 03/12/2026 après le reset de la jauge, sauf avis contraire de Brice. La version monte en 1.13.0 au premier commit, et le `dist/` local se reconstruit après chaque build vert.

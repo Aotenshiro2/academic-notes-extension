@@ -22,7 +22,22 @@ La brique ajoute donc une étape : l'IA lit les captures d'une note et crée des
 5. **Le rangement.** Chaque trade validé devient un `TradeSegment` de la note. Les captures se rattachent à leur trade par `tradeRef`.
 6. **La notation.** Un parcours « Noter les trades » passe d'un trade non noté au suivant, montre la capture et pose une note A/B/C (A+ à C−) avec sa phrase, grâce à l'`Annotation` existante. La notation se fait dans le Carnet : Brice penche pour ça, et les trades y sont déjà.
 
-**Pilotage ne reçoit rien.** Pilotage ne prend que les trades arrivés par CSV ou par document du broker. Ces trades restent dans la note, puis dans le Journal.
+**Le routage suit la nature de la donnée, pas l'outil** (précision de Brice du 01/12, relayée par Yume). Il y a deux cas :
+
+- **Positions dessinées sur un graphique.** Ce sont des niveaux choisis par le trader, qu'il peut modifier. Elles deviennent des trades à noter : dans la note, puis dans le Journal. Pilotage ne reçoit rien.
+- **Relevé factuel de la plateforme.** C'est une liste de trades, un historique, un journal de trading d'un web trader, un CSV ou un document. Ce sont des données écrites et factuelles : elles peuvent remonter vers Pilotage, comme un import. Brice : « des données écrites et factuelles, pas des données choisies et modifiables par l'utilisateur ».
+
+Pour un relevé, le chemin existe déjà depuis la 1.10.0 (« trades de la page », `src/lib/trades-page.ts`). L'image passe par la lecture de Pilotage (`/api/pilotage/documents/lire`), puis par l'aperçu de l'import : compte deviné, nouveaux trades ou déjà importés, rien n'entre sans le clic du membre. Elle se range ensuite par `trades/import`, et « Lier » la rattache aux trades des notes. La 1.13.0 réutilise ce chemin pour une capture collée dans une note, au lieu d'en écrire un deuxième.
+
+**Comment reconnaître l'un de l'autre.** L'extraction classe chaque image avant de lire les trades (champ `nature` de la sortie, plus bas) :
+
+- `graphique` : des bougies, avec une ou plusieurs positions long ou short dessinées. La route rend les `TradeLu`.
+- `releve` : un tableau de trades, avec des colonnes du type date, symbole, sens, quantité, prix, P&L. La route ne rend pas de `TradeLu`. Le Carnet envoie l'image à la lecture de Pilotage, comme un relevé de page, et montre l'aperçu de l'import.
+- `autre` : rien à lire, la route le dit.
+
+Le trader peut corriger le classement dans l'aperçu (« c'est un relevé » ou « c'est un graphique »), parce qu'une capture peut tromper. Une capture qui contient à la fois un graphique et un tableau de positions est traitée comme `releve` pour le tableau : le factuel prime. Les niveaux dessinés restent proposés comme trades à noter, et « Lier » rapproche les deux.
+
+Le contrat d'arrivée côté Pilotage se voit avec la session Pilotage (`local_662e64f0-cd43-4a51-87bc-32ea01577313`) au moment de coder, le jeudi 03/12. Il faut vérifier que `documents/lire` accepte une capture venue d'une note (et pas seulement de la page), et quel compte proposer quand la capture ne le montre pas.
 
 ## Ce qui revient au Journal
 
@@ -42,7 +57,7 @@ Entrée : `{ extensionNoteId, messageRef, url }`. L'url doit être dans le bucke
 
 **Compresser avant l'envoi.** L'IA plafonne vers 5 Mo par image : JPEG ou WebP, 2000 px de large au plus. Sinon, la route répond 413.
 
-Sortie : `{ trades: TradeLu[], quota }`. `quota` a la même forme que dans `lire-ordre`.
+Sortie : `{ nature: 'graphique' | 'releve' | 'autre', trades: TradeLu[], quota }`. `trades` est vide si la nature n'est pas `graphique`. Un `releve` est relu ensuite par `documents/lire`, ce qui fait deux lectures pour cette image : à revoir avec le Journal si le moteur peut rendre les deux d'un coup. `quota` a la même forme que dans `lire-ordre`.
 
 Erreurs :
 - 429 `{ error, quota }` quand le palier est épuisé : le Carnet s'arrête proprement au milieu du lot et garde ce qui est déjà lu ;
