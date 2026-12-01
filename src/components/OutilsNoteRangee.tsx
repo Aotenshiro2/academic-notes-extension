@@ -1,10 +1,9 @@
 import { toast } from '../lib/toast'
-import React, { useEffect, useState } from 'react'
-import { Loader2, Sunrise, Sparkles, Lock, X, Image as Images, Award } from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { Loader2, Sunrise, Sparkles, Lock, X } from 'lucide-react'
 import DolBar from '@/components/DolBar'
-import TradesDesCaptures from '@/components/TradesDesCaptures'
-import NoterLesTrades from '@/components/NoterLesTrades'
-import { noteAImages, tradesANoter } from '@/lib/captures-trades'
+import CarteTradesCaptures from '@/components/CarteTradesCaptures'
+import { lireCapturesDeLaNote } from '@/lib/lecture-captures-note'
 import storage from '@/lib/storage'
 import { etudierNote } from '@/lib/capture-ia'
 import { blocEtude, contenuAEtudier, noteAvecDol, noteAvecWarmup, noteEnrichieParEtude } from '@/lib/outils-note'
@@ -35,8 +34,8 @@ interface OutilsNoteRangeeProps {
    *  connecté (1.8.17) : la vue ouvre l'écran mentorat, qui montre l'offre ou
    *  « Me connecter ». Le message part en toast dans tous les cas. */
   onEtudeReservee?: () => void
-  /** Monte quand la note change (bloc ajouté, trade rangé) : la rangée relit
-   *  alors si la note a des images et des trades à noter (1.13.0). */
+  /** Monte quand la note change (bloc ajouté, trade rangé) : la carte des
+   *  trades lus sur les captures se relit alors (1.13.1). */
   version?: number
   className?: string
 }
@@ -46,24 +45,29 @@ const BOUTON = 'inline-flex items-center gap-1.5 px-2.5 py-1 [@media(max-width:4
 export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, onChange, onEtudeReservee, version, className }: OutilsNoteRangeeProps) {
   const [etudeEnCours, setEtudeEnCours] = useState(false)
 
-  // « Trades des captures » et « Noter les trades » (1.13.0) : le premier
-  // n'apparaît que si la note a une image, le second que si un trade venu des
-  // captures attend sa note.
-  const [aImages, setAImages] = useState(false)
-  const [aNoter, setANoter] = useState(0)
-  const [capturesOuvert, setCapturesOuvert] = useState(false)
-  const [noterOuvert, setNoterOuvert] = useState(false)
+  // La lecture des captures (1.13.1) : lancée par « Approfondir », à côté de
+  // l'étude du texte, sans la faire attendre. Plus de bouton à part (Brice,
+  // 01/12 : « le plus simple possible d'usage »). Ce qu'elle trouve arrive sur
+  // la carte de la note (CarteTradesCaptures).
+  const [lectureCaptures, setLectureCaptures] = useState<{ fait: number; total: number } | null>(null)
+  const lectureEnCours = useRef(false)
   const [relu, setRelu] = useState(0)
-  useEffect(() => {
-    let vivant = true
-    storage.getNote(noteId).then(note => {
-      if (!vivant) return
-      setAImages(noteAImages(note))
-      setANoter(note ? tradesANoter(note).filter(tr => tr.origine === 'captures').length : 0)
-    }).catch(() => { /* boutons masqués */ })
-    return () => { vivant = false }
-  }, [noteId, version, relu])
   const apresChangement = async () => { await onChange(); setRelu(Date.now()) }
+
+  const lireCaptures = async () => {
+    if (lectureEnCours.current) return
+    lectureEnCours.current = true
+    try {
+      const bilan = await lireCapturesDeLaNote(noteId, (fait, total) => setLectureCaptures({ fait, total }))
+      if (bilan?.arret === 'quota') toast.info(t('captures.arretQuota'))
+      if (bilan && bilan.lues > 0) await apresChangement()
+    } catch (e) {
+      console.error('[captures]', e)
+    } finally {
+      lectureEnCours.current = false
+      setLectureCaptures(null)
+    }
+  }
 
   // « Poser un DOL » : ajoute le niveau à la note ouverte
   const poserDol = async (dol: Omit<DolLevel, 'id' | 'createdAt' | 'status'>) => {
@@ -109,6 +113,11 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
     const full = await storage.getNote(noteId)
     if (!full) return
 
+    // Les images de la note (1.13.1) : lues APRÈS l'écriture du bloc d'étude,
+    // pour que leurs enregistrements ne se croisent pas avec le sien, et sans
+    // être attendues : l'étude du texte se termine quoi qu'il arrive aux images.
+    // Pas de lecture quand l'étude est refusée (forfait, pas de session).
+    let lireLesImages = false
     setEtudeEnCours(true)
     try {
       // Le contenu BRUT de la note, pas un résumé : au banc, la meilleure
@@ -139,6 +148,9 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
         onEtudeReservee?.()
         return
       }
+
+      // Les images de la note seront lues juste après (voir finally).
+      lireLesImages = true
       if (refus || !sortie) {
         toast.error(message || t('note.etudeIndisponible'))
         return
@@ -159,6 +171,7 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
       toast.error(t('note.etudeIndisponible'))
     } finally {
       setEtudeEnCours(false)
+      if (lireLesImages) void lireCaptures()
     }
   }
 
@@ -229,37 +242,14 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
               : <Lock size={13} className="flex-shrink-0" />}
           {t('note.approfondirCourt')}
         </button>
-        {aImages && (
-          <button
-            onClick={() => setCapturesOuvert(true)}
-            className={`${BOUTON} text-foreground/80 hover:text-foreground hover:bg-muted`}
-            title={t('captures.aide')}
-          >
-            <Images size={13} className="flex-shrink-0" />
-            {t('captures.bouton')}
-          </button>
-        )}
-        {aNoter > 0 && (
-          <button
-            onClick={() => setNoterOuvert(true)}
-            className={`${BOUTON} text-foreground/80 hover:text-foreground hover:bg-muted`}
-          >
-            <Award size={13} className="flex-shrink-0" />
-            {t('noterTrades.bouton', { n: aNoter })}
-          </button>
-        )}
       </div>
-      {capturesOuvert && (
-        <TradesDesCaptures
-          noteId={noteId}
-          onClose={() => setCapturesOuvert(false)}
-          onChange={apresChangement}
-          onNoter={() => { setCapturesOuvert(false); setNoterOuvert(true) }}
-        />
+      {lectureCaptures && lectureCaptures.total > 0 && (
+        <p className="mt-1 px-1 text-[11px] text-muted-foreground flex items-center gap-1.5" aria-live="polite">
+          <Loader2 size={11} className="animate-spin flex-shrink-0" />
+          {t('captures.lecture', { fait: lectureCaptures.fait, total: lectureCaptures.total })}
+        </p>
       )}
-      {noterOuvert && (
-        <NoterLesTrades noteId={noteId} onClose={() => setNoterOuvert(false)} onChange={apresChangement} />
-      )}
+      <CarteTradesCaptures key={noteId} noteId={noteId} version={(version ?? 0) + relu} onChange={apresChangement} />
     </div>
   )
 }

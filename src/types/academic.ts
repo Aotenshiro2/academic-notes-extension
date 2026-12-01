@@ -170,6 +170,34 @@ export interface AcademicNote {
   /** « Pas mon trade » (1.13.0) : captures et trades écartés de la lecture des
    *  captures. Non indexé (pas de migration Dexie), local au Carnet. */
   capturesEcartees?: CaptureEcartee[]
+  /** Les captures déjà lues par « Approfondir » (1.13.1), par `messageRef` :
+   *  une capture n'est jamais lue (ni payée) deux fois. Local au Carnet. */
+  capturesLues?: string[]
+  /** Les trades lus sur les captures (1.13.1) qui attendent la réponse du
+   *  membre (démo ou réel, « Pas mon trade ») sur la carte de la note. Rien
+   *  n'entre dans `trades` sans son clic. Local au Carnet. */
+  tradesEnAttente?: TradeCaptureLu[]
+  /** Les captures lues comme relevé de trades (1.13.1), pas encore ouvertes
+   *  dans l'import de Pilotage. Local au Carnet. */
+  relevesEnAttente?: string[]
+}
+
+/** Un trade lu sur une capture par `extraire-trades` (1.13.0), nettoyé
+ *  (voir lib/captures-trades, où il s'appelle `TradeLu`). */
+export interface TradeCaptureLu {
+  messageRef: string
+  instrument?: string
+  sens: SensTrade
+  entree: number
+  stop?: number
+  tp?: number
+  dateEntree?: string
+  dateSortie?: string
+  issue?: TradeOutcome
+  confiance: number
+  doutes?: string[]
+  plateforme?: string
+  semblePasAuTrader?: string
 }
 
 // ── Segments de trade ─────────────────────────────────────────────────────────

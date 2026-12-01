@@ -1,44 +1,29 @@
 import type {
-  AcademicNote, Annotation, AnnotationCause, AnnotationGrade, CaptureEcartee, CompteTrade,
-  NoteMessage, SensTrade, TradeOutcome, TradeSegment,
+  AcademicNote, CaptureEcartee, CompteTrade, NoteMessage, SensTrade, TradeCaptureLu, TradeSegment,
 } from '../types/academic'
 
-// Les captures d'une note changées en trades à noter (1.13.0, cadrage
+// Les captures d'une note changées en trades (1.13.0, revu en 1.13.1, cadrage
 // docs/captures-en-trades.md). Pur : testé par tests/captures-trades.test.ts.
 //
-// Le parcours :
-// 1. « Trades des captures » lit les images de la note, une par appel, par
-//    `POST /api/carnet/extraire-trades` du Journal (le lot boucle ici, la
-//    fonction Vercel s'arrête à 60 s).
-// 2. Chaque capture a une nature : `graphique` (positions dessinées, elles
-//    deviennent des trades à noter), `releve` (liste de trades, elle part à
-//    Pilotage par le chemin des trades de la page) ou `autre`.
-// 3. L'aperçu : rien n'entre sans le clic du membre, démo ou réel est demandé
-//    pour tout le lot, « Pas mon trade » écarte un trade ou une capture et
-//    l'écart est gardé sur la note.
-// 4. Chaque trade validé devient un `TradeSegment` (origine `captures`), sa
-//    capture s'y rattache par `tradeRef`.
-// 5. « Noter les trades » passe d'un trade non noté au suivant.
+// Le parcours depuis la 1.13.1 (Brice, 01/12 : « le plus simple possible
+// d'usage ») :
+// 1. « Approfondir » lit aussi les images jamais lues de la note, une par
+//    appel, par `POST /api/carnet/extraire-trades` du Journal (le lot boucle
+//    ici, la fonction Vercel s'arrête à 60 s). Une capture lue est retenue sur
+//    la note (`capturesLues`) : elle n'est jamais relue ni repayée.
+// 2. Chaque capture a une nature : `graphique` (ses trades vont en attente sur
+//    la note), `releve` (proposé à l'import de Pilotage) ou `autre`.
+// 3. La carte de la note pose une seule question, démo ou réel, et propose
+//    « Pas mon trade ». Rien n'entre sans le clic « Ajouter à la note ».
+// 4. Chaque trade gardé devient un `TradeSegment` (origine `captures`), sa
+//    capture s'y rattache par `tradeRef`. La note A/B/C se pose comme pour
+//    tout trade, en cliquant le trade dans la note.
 
 export type NatureCapture = 'graphique' | 'releve' | 'autre'
 export const NATURES: NatureCapture[] = ['graphique', 'releve', 'autre']
 
 /** Un trade lu sur une capture, tel que la route le rend, nettoyé. */
-export interface TradeLu {
-  messageRef: string
-  instrument?: string
-  sens: SensTrade
-  entree: number
-  stop?: number
-  tp?: number
-  dateEntree?: string
-  dateSortie?: string
-  issue?: TradeOutcome
-  confiance: number
-  doutes?: string[]
-  plateforme?: string
-  semblePasAuTrader?: string
-}
+export type TradeLu = TradeCaptureLu
 
 const objet = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null
@@ -122,31 +107,22 @@ export function normaliseExtraction(data: unknown, messageRef: string): LectureC
   return remarque ? { nature, trades, remarque } : { nature, trades }
 }
 
-/** Où va une capture selon sa nature (lue, ou corrigée par le trader). */
-export type Routage = 'apercu' | 'pilotage' | 'rien'
-export function routage(nature: NatureCapture): Routage {
-  return nature === 'graphique' ? 'apercu' : nature === 'releve' ? 'pilotage' : 'rien'
-}
-
-// ── Le lot ───────────────────────────────────────────────────────────────────
+// ── Les images à lire ────────────────────────────────────────────────────────
 
 const TYPES_IMAGE = new Set(['image', 'screenshot', 'capture'])
 
-/** La note a-t-elle au moins une image (le bouton n'apparaît que dans ce cas) ? */
-export function noteAImages(note: Pick<AcademicNote, 'messages'> | null | undefined): boolean {
-  return !!note?.messages?.some(m => TYPES_IMAGE.has(m.type) && !!m.content)
-}
-
 /**
- * Les captures à lire, dans l'ordre de la note. Sont laissées de côté : les
- * captures écartées (« Cette capture ne me concerne pas ») et celles déjà
- * rattachées à un trade (une capture de séance, ou une capture déjà changée en
- * trade : la relire créerait un doublon).
+ * Les images qu'« Approfondir » doit lire, dans l'ordre de la note : celles
+ * qui n'ont jamais été lues. Sont laissées de côté les images déjà rattachées
+ * à un trade (une capture de séance, ou une capture déjà changée en trade : la
+ * relire créerait un doublon), les captures écartées entières et celles déjà
+ * lues lors d'une étude précédente (`capturesLues`).
  */
-export function capturesALire(note: Pick<AcademicNote, 'messages' | 'capturesEcartees'>): NoteMessage[] {
+export function capturesALire(note: Pick<AcademicNote, 'messages' | 'capturesEcartees' | 'capturesLues'>): NoteMessage[] {
   const ecartees = new Set((note.capturesEcartees ?? []).filter(e => !e.trade).map(e => e.messageRef))
+  const lues = new Set(note.capturesLues ?? [])
   return (note.messages ?? []).filter(m =>
-    TYPES_IMAGE.has(m.type) && !!m.content && !m.tradeRef && !ecartees.has(m.id)
+    TYPES_IMAGE.has(m.type) && !!m.content && !m.tradeRef && !ecartees.has(m.id) && !lues.has(m.id)
   )
 }
 
@@ -180,9 +156,9 @@ export type ReponseRoute = { status: number; data: Record<string, unknown> } | n
 
 /**
  * Le lot après la réponse de la route pour la capture `ref`. Un 429 arrête le
- * lot proprement : ce qui est lu reste, ce qui ne l'est pas reste à lire.
- * Un 502, 503 ou 504 n'est pas compté : la capture est marquée à réessayer
- * et le lot continue.
+ * lot proprement : ce qui est lu reste, ce qui ne l'est pas reste à lire à la
+ * prochaine étude. Un 502, 503 ou 504 n'est pas compté : la capture est
+ * marquée en erreur (elle sera relue à la prochaine étude) et le lot continue.
  */
 export function suiteDuLot(etat: EtatLot, ref: string, reponse: ReponseRoute): EtatLot {
   const quota = reponse?.data && 'quota' in reponse.data ? reponse.data.quota : etat.quota
@@ -197,17 +173,6 @@ export function suiteDuLot(etat: EtatLot, ref: string, reponse: ReponseRoute): E
     : reponse.status === 502 || reponse.status === 503 || reponse.status === 504 || reponse.status === 404 ? 'indisponible'
     : 'refus'
   return { ...etat, reste, quota, faites: [...etat.faites, { messageRef: ref, trades: [], erreur }] }
-}
-
-/** Une capture marquée en erreur repart dans le lot (« Réessayer »). */
-export function relancerCaptures(etat: EtatLot, refs: string[]): EtatLot {
-  const a = new Set(refs)
-  return {
-    ...etat,
-    arret: null,
-    faites: etat.faites.filter(f => !a.has(f.messageRef)),
-    reste: [...etat.reste, ...refs.filter(r => !etat.reste.includes(r))],
-  }
 }
 
 // ── « Pas mon trade » ────────────────────────────────────────────────────────
@@ -238,16 +203,64 @@ export function reprendre(ecarts: CaptureEcartee[] | undefined, messageRef: stri
   return (ecarts ?? []).filter(e => !(e.messageRef === messageRef && (trade ? e.trade === trade : !e.trade)))
 }
 
-/** Les trades lus qui restent à proposer (ni écartés, ni sur une capture écartée). */
-export function tradesProposes(faites: ResultatCapture[], ecarts: CaptureEcartee[] | undefined): TradeLu[] {
-  return faites.flatMap(f => f.trades).filter(t => !tradeEcarte(ecarts, t))
+// ── Les trades en attente sur la note ────────────────────────────────────────
+
+/**
+ * Les erreurs qui ne changeront pas à la relecture : la capture est retenue
+ * comme lue. Les autres (indisponible, réseau, image pas préparée) seront
+ * retentées à la prochaine étude ; aucune n'a été comptée.
+ */
+const ERREURS_DEFINITIVES: ErreurCapture[] = ['trop-lourd', 'refus']
+
+/**
+ * La note après la lecture de captures (une ou plusieurs) : chaque capture lue
+ * est retenue dans `capturesLues`, ses trades passent en attente (sans doublon,
+ * sans ceux déjà écartés) et un relevé est mis de côté pour l'import.
+ */
+export function noteApresLecture(note: AcademicNote, faites: ResultatCapture[]): AcademicNote {
+  const lues = [...(note.capturesLues ?? [])]
+  const attente = [...(note.tradesEnAttente ?? [])]
+  const cles = new Set(attente.map(cleTrade))
+  const releves = [...(note.relevesEnAttente ?? [])]
+  for (const f of faites) {
+    if (f.erreur && !ERREURS_DEFINITIVES.includes(f.erreur)) continue
+    if (!lues.includes(f.messageRef)) lues.push(f.messageRef)
+    if (f.erreur) continue
+    if (f.nature === 'releve' && !releves.includes(f.messageRef)) releves.push(f.messageRef)
+    for (const t of f.trades) {
+      const cle = cleTrade(t)
+      if (cles.has(cle) || tradeEcarte(note.capturesEcartees, t)) continue
+      cles.add(cle)
+      attente.push(t)
+    }
+  }
+  return { ...note, capturesLues: lues, tradesEnAttente: attente, relevesEnAttente: releves }
 }
 
-// ── L'aperçu et le rangement ─────────────────────────────────────────────────
+/**
+ * Ce qui attend le membre sur la carte : les trades lus et les relevés dont la
+ * capture est encore dans la note, et pas rattachée à un trade entre-temps.
+ */
+export function enAttente(note: Pick<AcademicNote, 'messages' | 'tradesEnAttente' | 'relevesEnAttente'> | null | undefined): { trades: TradeLu[]; releves: string[] } {
+  if (!note) return { trades: [], releves: [] }
+  const libres = new Set((note.messages ?? []).filter(m => TYPES_IMAGE.has(m.type) && !m.tradeRef).map(m => m.id))
+  return {
+    trades: (note.tradesEnAttente ?? []).filter(t => libres.has(t.messageRef)),
+    releves: (note.relevesEnAttente ?? []).filter(r => libres.has(r)),
+  }
+}
 
-/** Une ligne de l'aperçu : le trade lu et ce que le trader en a fait. */
+/** Le relevé ouvert dans l'import de Pilotage quitte la carte. */
+export function noteSansReleve(note: AcademicNote, messageRef: string): AcademicNote {
+  return { ...note, relevesEnAttente: (note.relevesEnAttente ?? []).filter(r => r !== messageRef) }
+}
+
+// ── La carte et le rangement ─────────────────────────────────────────────────
+
+/** Une ligne de la carte : le trade lu et ce que le trader en a fait. */
 export interface LigneApercuCapture {
   lu: TradeLu
+  /** Gardé ; false = « Pas mon trade ». */
   coche: boolean
   sens: SensTrade
   entree: number | null
@@ -257,7 +270,7 @@ export interface LigneApercuCapture {
   compte: CompteTrade | null
 }
 
-/** La ligne de départ : décochée si la capture semble venir d'ailleurs. */
+/** La ligne de départ : marquée « Pas mon trade » si la capture semble venir d'ailleurs. */
 export function ligneDe(lu: TradeLu): LigneApercuCapture {
   return {
     lu,
@@ -270,26 +283,20 @@ export function ligneDe(lu: TradeLu): LigneApercuCapture {
   }
 }
 
-/** Un prix tapé (« 21 345,5 » ou « 1.0842 ») ; null s'il est vide ou illisible. */
-export function lirePrix(saisie: string): number | null {
-  const net = saisie.replace(/[\s  ]/g, '').replace(',', '.')
-  if (!net) return null
-  const n = Number(net)
-  return Number.isFinite(n) && n > 0 ? n : null
-}
-
-/** Le trader a-t-il changé la lecture ? */
+/** Le trader a-t-il changé la lecture ? (Les prix se corrigent ensuite dans l'éditeur du trade.) */
 export function ligneCorrigee(l: LigneApercuCapture): boolean {
   return l.sens !== l.lu.sens || l.entree !== l.lu.entree || l.stop !== (l.lu.stop ?? null) || l.tp !== (l.lu.tp ?? null)
 }
 
 /**
- * Peut-on valider ? Démo ou réel est obligatoire pour le lot (aucune réponse
- * par défaut), et chaque trade coché doit avoir une entrée.
+ * Peut-on cliquer « Ajouter à la note » ? Démo ou réel est obligatoire dès
+ * qu'un trade est gardé (aucune réponse par défaut). Si tous sont « Pas mon
+ * trade », le clic les écarte seulement, sans question.
  */
-export function peutValider(lignes: LigneApercuCapture[], compteLot: CompteTrade | null): boolean {
-  const cochees = lignes.filter(l => l.coche)
-  return compteLot !== null && cochees.length > 0 && cochees.every(l => l.entree !== null)
+export function peutAjouter(lignes: LigneApercuCapture[], compteLot: CompteTrade | null): boolean {
+  if (!lignes.length) return false
+  const gardees = lignes.filter(l => l.coche)
+  return gardees.length === 0 || (compteLot !== null && gardees.every(l => l.entree !== null))
 }
 
 /** Le trade validé, changé en segment de la note. `startedAt` reste l'heure de création. */
@@ -344,46 +351,31 @@ export function noteAvecTradesDesCaptures(
   return { note: { ...note, messages, trades: [...(note.trades ?? []), ...ajoutes] }, ajoutes }
 }
 
-// ── « Noter les trades » ─────────────────────────────────────────────────────
-
-/** Les trades de la note qui n'ont pas encore de note A/B/C, dans l'ordre (ceux des captures d'abord). */
-export function tradesANoter(note: Pick<AcademicNote, 'trades' | 'annotations'>): TradeSegment[] {
-  const notes = new Set((note.annotations ?? []).map(a => a.tradeRef).filter(Boolean))
-  const restants = (note.trades ?? []).filter(t => !notes.has(t.id))
-  return [
-    ...restants.filter(t => t.origine === 'captures'),
-    ...restants.filter(t => t.origine !== 'captures'),
-  ]
-}
-
-/** La capture d'un trade : le premier bloc image rattaché à ce trade. */
-export function captureDuTrade(note: Pick<AcademicNote, 'messages'>, tradeId: string): string | null {
-  return note.messages?.find(m => m.tradeRef === tradeId && TYPES_IMAGE.has(m.type))?.content ?? null
-}
-
-export const DELAI_RELECTURE_MS = 14 * 24 * 60 * 60 * 1000
-
-/** La note avec le jugement posé sur un trade (re-jugement : même id, comme la vue de la note). */
-export function noteAvecJugement(
+/**
+ * Le clic « Ajouter à la note » : les trades gardés deviennent des segments
+ * (comme en 1.13.0), les « Pas mon trade » sont retenus comme écartés, et tous
+ * ces trades quittent l'attente. Sans réponse démo ou réel alors qu'un trade
+ * est gardé, rien ne change.
+ */
+export function noteApresAjout(
   note: AcademicNote,
-  tradeRef: string,
-  jugement: { grade: AnnotationGrade; phrase: string; cause: AnnotationCause | null },
-  id: string,
+  lignes: LigneApercuCapture[],
+  compteLot: CompteTrade | null,
+  nouvelId: () => string,
   maintenant: number
-): AcademicNote {
-  const existant = (note.annotations ?? []).find(a => a.tradeRef === tradeRef)
-  const reste = (note.annotations ?? []).filter(a => a !== existant)
-  const annotation: Annotation = existant
-    ? { ...existant, grade: jugement.grade, phrase: jugement.phrase, causeCategory: jugement.cause ?? undefined }
-    : {
-        id,
-        noteId: note.id,
-        tradeRef,
-        grade: jugement.grade,
-        phrase: jugement.phrase,
-        causeCategory: jugement.cause ?? undefined,
-        createdAt: maintenant,
-        reviewDueAt: maintenant + DELAI_RELECTURE_MS,
-      }
-  return { ...note, annotations: [...reste, annotation] }
+): { note: AcademicNote; ajoutes: TradeSegment[] } {
+  if (!peutAjouter(lignes, compteLot)) return { note, ajoutes: [] }
+  const gardees = lignes.filter(l => l.coche)
+  const base = gardees.length && compteLot
+    ? noteAvecTradesDesCaptures(note, gardees, compteLot, nouvelId, maintenant)
+    : { note, ajoutes: [] as TradeSegment[] }
+  let ecarts = base.note.capturesEcartees
+  for (const l of lignes) if (!l.coche) ecarts = ecarter(ecarts, l.lu.messageRef, cleTrade(l.lu), maintenant)
+  const traites = new Set(lignes.map(l => cleTrade(l.lu)))
+  const suite: AcademicNote = {
+    ...base.note,
+    tradesEnAttente: (base.note.tradesEnAttente ?? []).filter(t => !traites.has(cleTrade(t))),
+    ...(ecarts ? { capturesEcartees: ecarts } : {}),
+  }
+  return { note: suite, ajoutes: base.ajoutes }
 }

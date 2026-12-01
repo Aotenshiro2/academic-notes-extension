@@ -105,7 +105,8 @@ const TIPS: CleI18n[] = [
 // adresse (section 2 de la politique publiée). La 14 (1.12.0) : écouter une
 // vidéo, transcrite sur l'appareil (section 7). La 15 (1.12.0) : le cours
 // d'origine envoyé au Journal avec la note (section 2). La 16 (1.13.0) : les
-// captures d'une note lues par l'IA du Journal à la demande (section 3).
+// captures d'une note lues par l'IA du Journal à la demande (section 3), par
+// « Approfondir » depuis la 1.13.1.
 const CONFIDENTIALITE: CleI18n[] = [
   'guide.confidentialite1',
   'guide.confidentialite2',
@@ -126,6 +127,17 @@ const CONFIDENTIALITE: CleI18n[] = [
 ]
 
 const CHANGELOG = [
+  {
+    version: '1.13.1',
+    title: 'La lecture des captures passe dans Approfondir',
+    items: [
+      "Plus de bouton à part : quand tu cliques « Approfondir » sur une note, l'IA lit aussi ses captures, en plus de l'étude de la note. Une capture n'est lue qu'une fois, même si tu relances l'étude.",
+      "Si elle trouve des trades, une petite carte apparaît dans la note : une seule question, démo ou réel, et « Pas mon trade » pour écarter ce qui ne te concerne pas. Puis « Ajouter à la note ».",
+      "Tu fermes la carte sans répondre ? Rien n'entre, et elle revient à la prochaine ouverture de la note.",
+      "Un prix mal lu se corrige ensuite dans le trade, et tu notes chaque trade comme d'habitude, en cliquant dessus dans la note.",
+      "Une capture d'un relevé de trades te propose son import dans Pilotage, avec son aperçu, comme avant.",
+    ],
+  },
   {
     version: '1.13.0',
     title: 'Tes captures de graphiques deviennent des trades à noter',

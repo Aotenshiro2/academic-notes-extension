@@ -2,10 +2,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  dateEnMs, normaliseTradeLu, normaliseExtraction, routage, noteAImages, capturesALire,
-  lotNeuf, suiteDuLot, relancerCaptures, cleTrade, ecarter, reprendre, captureEcartee, tradeEcarte, tradesProposes,
-  ligneDe, lirePrix, ligneCorrigee, peutValider, segmentDeLigne, noteAvecTradesDesCaptures,
-  tradesANoter, captureDuTrade, noteAvecJugement, DELAI_RELECTURE_MS,
+  dateEnMs, normaliseTradeLu, normaliseExtraction, capturesALire,
+  lotNeuf, suiteDuLot, cleTrade, ecarter, reprendre, captureEcartee, tradeEcarte,
+  ligneDe, ligneCorrigee, peutAjouter, segmentDeLigne, noteAvecTradesDesCaptures,
+  noteApresLecture, enAttente, noteSansReleve, noteApresAjout,
 } from '../src/lib/captures-trades.ts'
 import type { AcademicNote } from '../src/types/academic.ts'
 
@@ -64,21 +64,15 @@ test('normaliseExtraction : les trades ne valent que pour un graphique', () => {
   assert.equal(normaliseExtraction({ nature: 'bizarre' }, 'i1').nature, 'autre')
 })
 
-// ── Routage ──
-test('routage selon la nature', () => {
-  assert.equal(routage('graphique'), 'apercu')
-  assert.equal(routage('releve'), 'pilotage')
-  assert.equal(routage('autre'), 'rien')
-})
-
-// ── Lot ──
-test('noteAImages et capturesALire', () => {
-  assert.equal(noteAImages(note()), true)
-  assert.equal(noteAImages(note({ messages: [{ id: 'm', type: 'text', content: 'x', timestamp: 0 }] })), false)
-  assert.equal(noteAImages(null), false)
+// ── Images à lire ──
+test('capturesALire : ni rattachées à un trade, ni écartées, ni déjà lues', () => {
   assert.deepEqual(capturesALire(note()).map(m => m.id), ['i1', 'i2'])
   const ecartee = note({ capturesEcartees: [{ messageRef: 'i1', le: 0 }, { messageRef: 'i2', trade: 'i2|achat|5', le: 0 }] })
   assert.deepEqual(capturesALire(ecartee).map(m => m.id), ['i2'])
+  assert.deepEqual(capturesALire(note({ capturesLues: ['i1'] })).map(m => m.id), ['i2'])
+  assert.deepEqual(capturesALire(note({ capturesLues: ['i1', 'i2'] })), [])
+  assert.deepEqual(capturesALire(note({ messages: [{ id: 'm', type: 'text', content: 'x', timestamp: 0 }] })), [])
+  assert.deepEqual(capturesALire(note({ messages: [{ id: 'v', type: 'image', content: '', timestamp: 0 }] })), [])
 })
 test('suiteDuLot : lecture, erreurs sans arrêt, arrêt sur 429', () => {
   let lot = lotNeuf(['i1', 'i2', 'i3', 'i4'])
@@ -103,12 +97,6 @@ test('suiteDuLot : 413, 400, réseau et connexion', () => {
   assert.equal(suiteDuLot(lotNeuf(['a']), 'a', null).arret, 'connexion')
   assert.equal(suiteDuLot(lotNeuf(['a']), 'a', { status: 401, data: {} }).arret, 'connexion')
 })
-test('relancerCaptures : une capture en erreur repart', () => {
-  let lot = suiteDuLot(lotNeuf(['a', 'b']), 'a', { status: 502, data: {} })
-  lot = relancerCaptures(lot, ['a'])
-  assert.deepEqual(lot.reste, ['b', 'a'])
-  assert.equal(lot.faites.length, 0)
-})
 
 // ── Pas mon trade ──
 test('écarts : capture entière et trade seul, gardés et repris', () => {
@@ -125,33 +113,86 @@ test('écarts : capture entière et trade seul, gardés et repris', () => {
   assert.equal(tradeEcarte(e, t), false)
   assert.equal(e.length, 1)
 })
-test('tradesProposes : sans les écartés', () => {
-  const faites = [{ messageRef: 'i1', trades: [
-    { messageRef: 'i1', sens: 'achat' as const, entree: 5, confiance: 1 },
-    { messageRef: 'i1', sens: 'vente' as const, entree: 6, confiance: 1 },
-  ] }]
-  const e = ecarter(undefined, 'i1', 'i1|achat|5', 0)
-  assert.deepEqual(tradesProposes(faites, e).map(t => t.entree), [6])
+// ── Trades en attente ──
+const lu = (messageRef: string, entree: number, extra = {}) => ({ messageRef, sens: 'achat' as const, entree, confiance: 1, ...extra })
+test('noteApresLecture : lues retenues, trades et relevés en attente, sans doublon', () => {
+  const n = note({ capturesEcartees: [{ messageRef: 'i1', trade: 'i1|achat|6', le: 0 }] })
+  const apres = noteApresLecture(n, [
+    { messageRef: 'i1', nature: 'graphique', trades: [lu('i1', 5), lu('i1', 6)] },
+    { messageRef: 'i2', nature: 'releve', trades: [] },
+  ])
+  assert.deepEqual(apres.capturesLues, ['i1', 'i2'])
+  assert.deepEqual(apres.tradesEnAttente?.map(t => t.entree), [5])
+  assert.deepEqual(apres.relevesEnAttente, ['i2'])
+  // Relire la même chose n'ajoute rien.
+  const encore = noteApresLecture(apres, [{ messageRef: 'i1', nature: 'graphique', trades: [lu('i1', 5)] }])
+  assert.equal(encore.tradesEnAttente?.length, 1)
+  assert.deepEqual(encore.capturesLues, ['i1', 'i2'])
+})
+test('noteApresLecture : 502/503/504 et réseau à relire, 413 et refus retenus comme lus', () => {
+  const apres = noteApresLecture(note(), [
+    { messageRef: 'a', trades: [], erreur: 'indisponible' },
+    { messageRef: 'b', trades: [], erreur: 'reseau' },
+    { messageRef: 'c', trades: [], erreur: 'illisible' },
+    { messageRef: 'd', trades: [], erreur: 'trop-lourd' },
+    { messageRef: 'e', trades: [], erreur: 'refus' },
+  ])
+  assert.deepEqual(apres.capturesLues, ['d', 'e'])
+  assert.deepEqual(apres.tradesEnAttente, [])
+})
+test('lot arrêté sur 429 : seules les captures lues sont retenues', () => {
+  let lot = lotNeuf(['i1', 'i2'])
+  lot = suiteDuLot(lot, 'i1', { status: 200, data: { nature: 'graphique', trades: [{ sens: 'achat', entree: 5 }] } })
+  lot = suiteDuLot(lot, 'i2', { status: 429, data: {} })
+  const apres = noteApresLecture(note(), lot.faites)
+  assert.deepEqual(capturesALire(apres).map(m => m.id), ['i2'])
+})
+test('enAttente : seulement les captures encore dans la note et libres', () => {
+  const n = note({
+    tradesEnAttente: [lu('i1', 5), lu('i3', 7), lu('disparue', 8)],
+    relevesEnAttente: ['i2', 'disparue'],
+  })
+  const a = enAttente(n)
+  assert.deepEqual(a.trades.map(t => t.entree), [5])
+  assert.deepEqual(a.releves, ['i2'])
+  assert.deepEqual(enAttente(null), { trades: [], releves: [] })
+  assert.deepEqual(noteSansReleve(n, 'i2').relevesEnAttente, ['disparue'])
+})
+test('noteApresAjout : gardés en segments, « Pas mon trade » écartés, attente vidée', () => {
+  const n = note({ tradesEnAttente: [lu('i1', 5), lu('i2', 6, { semblePasAuTrader: 'YouTube' }), lu('i2', 9)] })
+  const lignes = enAttente(n).trades.slice(0, 2).map(ligneDe)
+  assert.equal(lignes[1].coche, false)
+  // Sans réponse démo ou réel : rien ne change.
+  assert.equal(noteApresAjout(n, lignes, null, () => 'x', 1).note, n)
+  const { note: apres, ajoutes } = noteApresAjout(n, lignes, 'reel', () => 'x1', 10)
+  assert.deepEqual(ajoutes.map(s => [s.id, s.compte, s.origine]), [['x1', 'reel', 'captures']])
+  assert.equal(apres.messages?.find(m => m.id === 'i1')?.tradeRef, 'x1')
+  assert.equal(tradeEcarte(apres.capturesEcartees, lu('i2', 6)), true)
+  assert.deepEqual(apres.tradesEnAttente?.map(t => t.entree), [9])
+})
+test('noteApresAjout : tous « Pas mon trade », sans question', () => {
+  const n = note({ tradesEnAttente: [lu('i1', 5)] })
+  const lignes = [{ ...ligneDe(lu('i1', 5)), coche: false }]
+  assert.equal(peutAjouter(lignes, null), true)
+  const { note: apres, ajoutes } = noteApresAjout(n, lignes, null, () => 'x', 1)
+  assert.equal(ajoutes.length, 0)
+  assert.deepEqual(apres.tradesEnAttente, [])
+  assert.equal(apres.trades, undefined)
+  assert.equal(tradeEcarte(apres.capturesEcartees, lu('i1', 5)), true)
 })
 
-// ── Aperçu et rangement ──
-test('ligneDe : décochée quand la capture semble venir d ailleurs', () => {
+// ── Carte et rangement ──
+test('ligneDe : marquée « Pas mon trade » quand la capture semble venir d ailleurs', () => {
   assert.equal(ligneDe({ messageRef: 'a', sens: 'achat', entree: 1, confiance: 1 }).coche, true)
   assert.equal(ligneDe({ messageRef: 'a', sens: 'achat', entree: 1, confiance: 1, semblePasAuTrader: 'YouTube' }).coche, false)
 })
-test('lirePrix', () => {
-  assert.equal(lirePrix('21 345,5'), 21345.5)
-  assert.equal(lirePrix('1.0842'), 1.0842)
-  assert.equal(lirePrix(''), null)
-  assert.equal(lirePrix('abc'), null)
-  assert.equal(lirePrix('-3'), null)
-})
-test('peutValider : démo ou réel obligatoire, sans défaut', () => {
+test('peutAjouter : démo ou réel obligatoire dès qu un trade est gardé, sans défaut', () => {
   const l = ligneDe({ messageRef: 'a', sens: 'achat', entree: 1, confiance: 1 })
-  assert.equal(peutValider([l], null), false)
-  assert.equal(peutValider([l], 'demo'), true)
-  assert.equal(peutValider([{ ...l, coche: false }], 'demo'), false)
-  assert.equal(peutValider([{ ...l, entree: null }], 'reel'), false)
+  assert.equal(peutAjouter([], 'demo'), false)
+  assert.equal(peutAjouter([l], null), false)
+  assert.equal(peutAjouter([l], 'demo'), true)
+  assert.equal(peutAjouter([{ ...l, coche: false }], null), true)
+  assert.equal(peutAjouter([{ ...l, entree: null }], 'reel'), false)
 })
 test('segmentDeLigne : TradeLu vers TradeSegment', () => {
   const lu = { messageRef: 'a', sens: 'vente' as const, entree: 100, stop: 110, tp: 80, confiance: 0.8, instrument: 'NQ1!', issue: 'gain' as const, dateEntree: '2026-11-30T14:35:00', dateSortie: 'illisible' }
@@ -180,23 +221,4 @@ test('noteAvecTradesDesCaptures : ajoute les cochés et rattache la capture', ()
   assert.equal(apres.messages?.find(m => m.id === 'i1')?.tradeRef, 'x1')
   assert.equal(apres.messages?.find(m => m.id === 'i2')?.tradeRef, undefined)
   assert.equal(apres.messages?.find(m => m.id === 'i3')?.tradeRef, 't0')
-})
-
-// ── Noter les trades ──
-test('tradesANoter, captureDuTrade et noteAvecJugement', () => {
-  const n = note({
-    trades: [{ id: 't0', startedAt: 0 }, { id: 'x1', startedAt: 1, origine: 'captures' }, { id: 'x2', startedAt: 2, origine: 'captures' }],
-    annotations: [{ id: 'a1', tradeRef: 'x1', grade: 'A', phrase: 'propre', createdAt: 0 }],
-  })
-  assert.deepEqual(tradesANoter(n).map(t => t.id), ['x2', 't0'])
-  assert.equal(captureDuTrade(n, 't0'), 'data:image/png;base64,BBB')
-  assert.equal(captureDuTrade(n, 'x2'), null)
-  const jugee = noteAvecJugement(n, 'x2', { grade: 'B+', phrase: 'entrée tardive', cause: 'emotionnel' }, 'a2', 100)
-  const a2 = jugee.annotations?.find(a => a.tradeRef === 'x2')
-  assert.equal(a2?.grade, 'B+')
-  assert.equal(a2?.reviewDueAt, 100 + DELAI_RELECTURE_MS)
-  assert.equal(a2?.noteId, 'n1')
-  const rejugee = noteAvecJugement(jugee, 'x1', { grade: 'C-', phrase: 'non', cause: null }, 'zz', 200)
-  assert.equal(rejugee.annotations?.find(a => a.tradeRef === 'x1')?.id, 'a1')
-  assert.equal(rejugee.annotations?.length, 2)
 })
