@@ -1,6 +1,8 @@
-# Captures TradingView en trades à noter (cadrage du 01/12/2026)
+# Captures de graphiques en trades à noter (cadrage du 01/12/2026)
 
-Idée de Brice du 01/12/2026, née d'un échange avec un élève qui n'avait pas de data, mais dont les positions short et long étaient encore tracées sur son TradingView. Le geste qu'il lui a donné : ouvrir une note, y mettre des captures de ces positions, puis faire analyser la note par l'IA. Le Carnet en extrait les trades (entrée, stop loss, TP, date), les range comme des trades à noter, et le trader les passe un par un pour leur donner une note A, B ou C.
+> **Portée élargie par Brice le 01/12** : TradingView n'était que l'exemple donné à un élève. La brique vaut pour **toute capture où l'on peut lire ou déduire des positions** : capture d'écran brute, MetaTrader 4/5, cTrader, SimpleFX, NinjaTrader, TradingView, ou tout autre graphique ou plateforme. Brice : « à partir du moment où il t'envoie de la data où tu peux lire ou déterminer des positions, il faut les aspirer ». Seule exception : une capture qui ne concerne pas le trader, par exemple une image tirée d'une vidéo YouTube. D'où le geste **« Pas mon trade »**, décrit plus bas.
+
+Idée de Brice du 01/12/2026, née d'un échange avec un élève qui n'avait pas de data, mais dont les positions short et long étaient encore tracées sur son TradingView. Le geste qu'il lui a donné (valable sur n'importe quelle plateforme) : ouvrir une note, y mettre des captures de ces positions, puis faire analyser la note par l'IA. Le Carnet en extrait les trades (entrée, stop loss, TP, date), les range comme des trades à noter, et le trader les passe un par un pour leur donner une note A, B ou C.
 
 Version visée : **1.13.0**, montée dès le premier commit. Développement à partir du jeudi 03/12/2026, après le reset de la jauge, sauf si Brice dit de partir avant.
 
@@ -18,6 +20,8 @@ La brique ajoute donc une étape : l'IA lit les captures d'une note et crée des
 1. **Le bouton.** Il s'appelle « Trades des captures » et se place dans la rangée d'outils de la note, à côté d'« Approfondir ». Il n'apparaît que si la note a au moins une image.
 2. **La lecture.** Les images de la note (déjà sur le Journal par `upload-image`) partent à une route de lecture du Journal (contrat plus bas). Elle compte dans les mêmes lectures sur 30 jours que celles de Pilotage.
 3. **L'aperçu.** La liste des trades lus, chacun avec sa capture. Le trader corrige un prix, décoche un trade mal lu ou en retire un. Rien n'entre sans son clic.
+   - **« Pas mon trade »** est un bouton sur chaque trade proposé, et un autre sur la capture entière (« Cette capture ne me concerne pas »). Le trade ou la capture est écarté et ne sera plus proposé dans cette note, même si l'on relance l'extraction : l'écart est gardé sur la note par `messageRef`.
+   - Quand l'IA voit des signes qu'une capture n'appartient pas au trader (lecteur vidéo, YouTube, filigrane ou pseudo d'un autre trader, diapositive de cours), elle le signale par `semblePasAuTrader`. L'aperçu affiche alors ces trades décochés, avec la raison, et le trader peut les reprendre d'un clic.
 4. **Démo ou réel.** Une question unique pour tout le lot, sans réponse par défaut, à laquelle il faut répondre pour valider. Une réponse par trade reste possible dans l'aperçu.
 5. **Le rangement.** Chaque trade validé devient un `TradeSegment` de la note. Les captures se rattachent à leur trade par `tradeRef`.
 6. **La notation.** Un parcours « Noter les trades » passe d'un trade non noté au suivant, montre la capture et pose une note A/B/C (A+ à C−) avec sa phrase, grâce à l'`Annotation` existante. La notation se fait dans le Carnet : Brice penche pour ça, et les trades y sont déjà.
@@ -31,7 +35,7 @@ Pour un relevé, le chemin existe déjà depuis la 1.10.0 (« trades de la page 
 
 **Comment reconnaître l'un de l'autre.** L'extraction classe chaque image avant de lire les trades (champ `nature` de la sortie, plus bas) :
 
-- `graphique` : des bougies, avec une ou plusieurs positions long ou short dessinées. La route rend les `TradeLu`.
+- `graphique` : un graphique de n'importe quelle plateforme (TradingView, MetaTrader, cTrader, SimpleFX, NinjaTrader, écran brut) où l'on lit ou déduit une position : outil long ou short, lignes d'entrée, de stop et de TP, flèches d'exécution, ordre en attente. La route rend les `TradeLu`.
 - `releve` : un tableau de trades, avec des colonnes du type date, symbole, sens, quantité, prix, P&L. La route ne rend pas de `TradeLu`. Le Carnet envoie l'image à la lecture de Pilotage, comme un relevé de page, et montre l'aperçu de l'import.
 - `autre` : rien à lire, la route le dit.
 
@@ -85,7 +89,9 @@ Chaque `TradeLu` vaut :
   dateSortie?: string,
   issue?: 'gain' | 'perte' | 'be',  // seulement si la capture le montre
   confiance: number,             // de 0 à 1
-  doutes?: string[]              // ce que l'IA n'a pas pu lire
+  doutes?: string[],             // ce que l'IA n'a pas pu lire
+  plateforme?: string,           // reconnue sur la capture (« MetaTrader 5 », « cTrader »…)
+  semblePasAuTrader?: string     // raison, si la capture semble venir d'ailleurs (vidéo, autre trader)
 }
 ```
 
@@ -116,5 +122,5 @@ C'est le Journal qui décide et qui affiche. Le Carnet ne fusionne rien. Si le t
 
 ## Hors champ
 
-- Les features réservées aux lives : coupe-circuit, lecture de TradingView en direct, voile, trade locker. Cette brique lit des images déjà dans la note, pas la page.
+- Les features réservées aux lives : coupe-circuit, lecture de TradingView en direct, voile, trade locker. Cette brique lit des images déjà dans la note, pas la page en direct, quelle que soit la plateforme.
 - Aucune permission nouvelle au manifeste.
