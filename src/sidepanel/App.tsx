@@ -35,6 +35,10 @@ import { useTradesDeLaPage } from '@/lib/use-trades-page'
 import TradesDeLaPage from '@/components/TradesDeLaPage'
 import PositionsTradingView from '@/components/PositionsTradingView'
 import { selectionEnHtml, ligneSource, type DemandePanneau } from '@/lib/demandes-panneau'
+import {
+  estDetache, ongletCible, fenetreCible, idOngletSiDetache, capturerFenetreCible,
+  suivreFenetreNormale, garderGeometrie, detacher, rattacher,
+} from '@/lib/fenetre-detachee'
 import type { AcademicNote, NoteSummary, NoteFolder, Settings as SettingsType } from '@/types/academic'
 
 // L'onglet visé par une demande du menu du clic droit (1.9.1) ; sans elle,
@@ -133,6 +137,10 @@ function App() {
 
     chrome.tabs.onActivated.addListener(handleTabActivated)
     chrome.tabs.onUpdated.addListener(handleTabUpdated)
+    // 1.13.7 : fenêtre détachée, elle suit la fenêtre du navigateur qui prend
+    // le focus et garde sa taille et sa position (sans effet dans le panneau)
+    const arreterSuivi = suivreFenetreNormale(() => { loadCurrentPageInfo() })
+    const arreterGeometrie = garderGeometrie()
 
     // Listen to sync events from other views (fullscreen, other sidepanel windows, etc.)
     const unsubscribeSync = stateSync.subscribe((message) => {
@@ -164,6 +172,8 @@ function App() {
       chrome.runtime.onMessage.removeListener(handleMessage)
       chrome.tabs.onActivated.removeListener(handleTabActivated)
       chrome.tabs.onUpdated.removeListener(handleTabUpdated)
+      arreterSuivi()
+      arreterGeometrie()
       window.removeEventListener('beforeunload', handleBeforeUnload)
       unsubscribeSync()
       chrome.storage.session.set({ sidePanelOpen: false })
@@ -173,8 +183,9 @@ function App() {
   // Charger les informations de la page courante
   async function loadCurrentPageInfo() {
     try {
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-      const currentTab = tabs[0]
+      // Panneau : l'onglet actif de sa fenêtre ; fenêtre détachée : celui de la
+      // fenêtre du navigateur (lib/fenetre-detachee, 1.13.7)
+      const currentTab = await ongletCible()
       if (currentTab) {
         setCurrentPageInfo({
           url: currentTab.url || '',
@@ -246,8 +257,7 @@ function App() {
       const blocks = splitHtmlIntoMessages(content)
       if (blocks.length === 0) return null
 
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-      const currentTab = tabs[0]
+      const currentTab = await ongletCible()
 
       let domain = ''
       try {
@@ -352,8 +362,7 @@ function App() {
   const handleCapturePage = async () => {
     setIsCapturing(true)
     try {
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-      const currentTab = tabs[0]
+      const currentTab = await ongletCible()
 
       if (!currentTab) {
         toast.error(t('panneau.infosPageImpossible'))
@@ -363,7 +372,7 @@ function App() {
       // Capturer le screenshot de la page (la note se fait sans s'il échoue)
       let screenshotDataUrl: string | null = null
       try {
-        screenshotDataUrl = await chrome.tabs.captureVisibleTab({ format: 'jpeg', quality: 85 })
+        screenshotDataUrl = await capturerFenetreCible({ format: 'jpeg', quality: 85 })
       } catch (screenshotError) {
         console.warn('Screenshot capture failed:', screenshotError)
       }
@@ -384,9 +393,12 @@ function App() {
   // Fonction pour prendre une capture d'écran
   const handleScreenshot = async (): Promise<string | null> => {
     try {
-      const response = await chrome.runtime.sendMessage({
-        type: 'CAPTURE_SCREENSHOT'
-      })
+      // Fenêtre détachée : le service worker capture la fenêtre du navigateur,
+      // pas celle du Carnet (1.13.7). Panneau : message inchangé.
+      const fenetre = await fenetreCible()
+      const response = await chrome.runtime.sendMessage(fenetre === undefined
+        ? { type: 'CAPTURE_SCREENSHOT' }
+        : { type: 'CAPTURE_SCREENSHOT', payload: { windowId: fenetre } })
       return response?.dataUrl || null
     } catch (error) {
       console.error('Error taking screenshot:', error)
@@ -420,7 +432,7 @@ function App() {
 
     try {
       // Extraction du contenu structuré via service worker (heuristiques)
-      const result = await chrome.runtime.sendMessage({ type: 'SMART_CAPTURE', tabId: cible?.tabId })
+      const result = await chrome.runtime.sendMessage({ type: 'SMART_CAPTURE', tabId: cible?.tabId ?? await idOngletSiDetache() })
 
       if (!result?.success) {
         throw new Error(result?.error || t('pleinEcran.extractionEchouee'))
@@ -431,7 +443,7 @@ function App() {
       try {
         screenshotDataUrl = cible
           ? await chrome.tabs.captureVisibleTab(cible.windowId, { format: 'jpeg', quality: 85 })
-          : await chrome.tabs.captureVisibleTab({ format: 'jpeg', quality: 85 })
+          : await capturerFenetreCible({ format: 'jpeg', quality: 85 })
       } catch (screenshotError) {
         console.warn('Screenshot capture failed:', screenshotError)
       }
@@ -496,7 +508,7 @@ function App() {
     setSmartCaptureError(null)
 
     try {
-      const result = await chrome.runtime.sendMessage({ type: 'SMART_CAPTURE', tabId: cible?.tabId })
+      const result = await chrome.runtime.sendMessage({ type: 'SMART_CAPTURE', tabId: cible?.tabId ?? await idOngletSiDetache() })
       if (!result?.success) {
         throw new Error(result?.error || t('pleinEcran.extractionEchouee'))
       }
@@ -507,7 +519,7 @@ function App() {
       try {
         screenshotDataUrl = cible
           ? await chrome.tabs.captureVisibleTab(cible.windowId, { format: 'jpeg', quality: 85 })
-          : await chrome.tabs.captureVisibleTab({ format: 'jpeg', quality: 85 })
+          : await capturerFenetreCible({ format: 'jpeg', quality: 85 })
       } catch (e) {
         console.warn('Screenshot capture failed:', e)
       }
@@ -734,6 +746,9 @@ function App() {
         onShowHistory={() => setShowHistoryDropdown(!showHistoryDropdown)}
         onHome={handleGoHome}
         onFullscreen={handleFullscreen}
+        detache={estDetache()}
+        onDetacher={() => { void detacher().catch(error => console.error('[Carnet] Fenêtre non détachée :', error)) }}
+        onRattacher={() => { void rattacher() }}
         onExportPDF={currentNote ? handleExportPDF : undefined}
         onExportDocx={currentNote ? handleExportDocx : undefined}
         onExportDrive={currentNote ? handleExportDrive : undefined}

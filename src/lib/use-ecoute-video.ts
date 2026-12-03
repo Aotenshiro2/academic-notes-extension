@@ -13,6 +13,7 @@ import { transcribePcm, type DictationProgress } from './dictation'
 import { DecoupeurTranches, blocTranscription, decoderPcm16, estSilencieux, nettoyerTexte } from './ecoute-tranches'
 import { t, type CleI18n } from './i18n'
 import { toast } from './toast'
+import { ongletCible } from './fenetre-detachee'
 
 /** Même valeur que dans content/ecoute-video-page.ts */
 const NOM_PORT = 'carnet-ecoute-video'
@@ -76,7 +77,7 @@ function sonderCadre() {
 
 export async function detecterVideoOnglet(): Promise<VideoOnglet | null> {
   try {
-    const [onglet] = await chrome.tabs.query({ active: true, currentWindow: true })
+    const onglet = await ongletCible()
     if (!onglet?.id || !/^https?:|^file:/.test(onglet.url ?? '')) return null
     const resultats = await chrome.scripting.executeScript({ target: { tabId: onglet.id, allFrames: true }, func: sonderCadre })
     const lus = resultats.map(r => r.result).filter((r): r is ReturnType<typeof sonderCadre> => !!r)

@@ -1,6 +1,16 @@
 # TODO — Le Carnet du Trader (extension)
 <!-- ontologie: id=ch-todo-extension; statut=actif; concerne=extension,mentorat-ia,carnet-premium,ou-anthropic -->
 
+## EN COURS, 1.13.7 : « Détacher » le Carnet dans une fenêtre à part (option A validée par Brice, 03/12/2026)
+
+Branche `carnet-detacher` (worktree `~/Projects/_worktrees/carnet-detacher`), partie de `carnet-captures-lot` (1.13.5). La 1.13.6 est prise par la branche de l'écoute : numérotation à refaire à la fusion.
+
+- [x] **#294729 à #294731, apparence du panneau** : par défaut rien ne change (panneau latéral). Bouton « Détacher » dans l'en-tête : le Carnet s'ouvre dans une fenêtre popup (`chrome.windows.create`), qui garde sa taille et sa position (`chrome.storage.local`) ; le panneau latéral se ferme. Dans la fenêtre, « Rattacher » rouvre le panneau latéral (`sidePanel.open` pendant le clic) et ferme la fenêtre. Fait sur la branche `carnet-detacher`.
+- [x] Dans la fenêtre détachée, tout ce qui visait « l'onglet actif de la fenêtre courante » vise la dernière fenêtre normale du navigateur et suit ses changements d'onglet et de fenêtre (`lib/fenetre-detachee.ts` : `ongletCible`, `fenetreCible`, `capturerFenetreCible`). Dans le panneau latéral, les appels restent ceux d'avant.
+- [x] Tant que la fenêtre détachée est ouverte, l'icône, le raccourci, le menu du clic droit et la bulle la ramènent au premier plan au lieu d'ouvrir un second Carnet.
+- [ ] Essai réel dans Chrome (avec tête) : réouverture du panneau latéral par « Rattacher », capture d'une page TradingView depuis la fenêtre détachée sur un second écran.
+- Limite assumée : Chrome ne permet pas à une extension de garder sa fenêtre au-dessus de la page.
+
 ## EN COURS — 1.13.5 : la lecture des anciens trades sur captures ne perd plus rien (03/12/2026)
 
 Branche `carnet-captures-lot` (worktree `~/Projects/_worktrees/carnet-captures-lot`), partie de la 1.13.4 du live. Diagnostic de départ : notes partagées, `carnet-captures-anciens-trades-diagnostic.md` (test de Brice : 5 captures, 2 lues, 5 trades rendus par le serveur, 2 dans la note).
@@ -46,7 +56,6 @@ Rangé pour plus tard (rien de codé) :
 - **#294642, écoute automatique** : « pourquoi ça ne se propose pas automatique quand je lance une vidéo ? par un pop-up ». Piste : la bulle propose « Écouter la vidéo » sur une page vidéo, comme elle propose le Carnet sur une plateforme. Question en suspens : où lire la transcription (aujourd'hui dans la note de la page, panneau ouvert).
 - **#294646, captures des TF et captures automatiques** (Carnet et Aoka) : les captures des unités de temps qui accompagnent le graphique ; une capture automatique quand une action arrive sur un trade (lié à l'étape 2 « Noter » du live) ; un mode avancé façon journal Notion d'Adrien. Le fichier 294646.jpg est une illustration sans rapport : la bonne capture manque. Aussi transmis à la session Aoka.
 - **#294726 à #294728, référencement** : sur Google, « le carnet du trader » et « le carnet du trader app » ne montrent pas le Carnet ; « le carnet du trader extension » le montre (Chrome Web Store, fiche éditeur Ao Knowledge, post Skool 1.8.4). Il manque une page à nous qui porte le nom : une page du Carnet sur aoknowledge.com, titre « Le Carnet du Trader », lien vers le Store. Chantier site, pas extension.
-- **#294729 à #294731, apparence du panneau** : choisir entre panneau latéral, fenêtre flottante et panneau sur le côté, comme Phantom ou Glasp. Une fenêtre flottante dans la page passerait par le content script (le panneau latéral de Chrome ne flotte pas).
 - **#294736, confidentialité de la lecture** : pouvoir cacher le total en cours de trade (partage d'écran), et choisir ce qui s'affiche : un compte, un groupe de comptes, tous, ou rien, même après « Lire ma position ». À poser dans l'étape 3 « Compter » du live, avant d'élargir à d'autres sites.
 
 ## EN COURS — 1.13.1 : la lecture des captures passe dans « Approfondir » (Brice, 01/12/2026)

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { t } from '@/lib/i18n'
-import { Upload, Maximize2, Clock, Plus, Loader2, Sparkles, FileText, FileDown } from 'lucide-react'
+import { Upload, Maximize2, Clock, Plus, Loader2, Sparkles, FileText, FileDown, PictureInPicture2, PanelRightOpen } from 'lucide-react'
 
 function GoogleDriveIcon({ size = 14 }: { size?: number }) {
   return (
@@ -24,9 +24,14 @@ interface HeaderProps {
   onExportDrive?: () => void
   onAnalyze?: () => void
   isExporting?: boolean
+  // 1.13.7 : le Carnet dans une fenêtre à part. `detache` : on est dans cette
+  // fenêtre, le bouton devient « Rattacher ». Sans les rappels, pas de bouton.
+  detache?: boolean
+  onDetacher?: () => void
+  onRattacher?: () => void
 }
 
-function Header({ onShowHistory, onHome, onFullscreen, onExportPDF, onExportDocx, onExportDrive, onAnalyze, isExporting = false }: HeaderProps) {
+function Header({ onShowHistory, onHome, onFullscreen, onExportPDF, onExportDocx, onExportDrive, onAnalyze, isExporting = false, detache = false, onDetacher, onRattacher }: HeaderProps) {
   const [showExportMenu, setShowExportMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const canExport = !!(onExportPDF || onExportDocx)
@@ -157,6 +162,32 @@ function Header({ onShowHistory, onHome, onFullscreen, onExportPDF, onExportDocx
           >
             <Maximize2 size={18} />
           </button>
+
+          {detache ? (
+            onRattacher && (
+              <button
+                onClick={onRattacher}
+                className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors"
+                title={`${t('entete.rattacher')}\n${t('entete.rattacherAide')}`}
+                aria-label={t('entete.rattacher')}
+                data-carnet="rattacher"
+              >
+                <PanelRightOpen size={18} />
+              </button>
+            )
+          ) : (
+            onDetacher && (
+              <button
+                onClick={onDetacher}
+                className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors"
+                title={`${t('entete.detacher')}\n${t('entete.detacherAide')}`}
+                aria-label={t('entete.detacher')}
+                data-carnet="detacher"
+              >
+                <PictureInPicture2 size={18} />
+              </button>
+            )
+          )}
 
           <button
             onClick={onShowHistory}

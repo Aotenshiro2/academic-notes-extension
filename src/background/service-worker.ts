@@ -4,6 +4,7 @@ import { releverTradesDeLaPage } from '@/lib/smart-capture/trades-page'
 import { storage, runFullBackup } from '@/lib/storage'
 import { installerCaptureErreurs } from '@/lib/diagnostic-traces'
 import { CLE_DEMANDE_PANNEAU, type DemandePanneau } from '@/lib/demandes-panneau'
+import { CLE_FENETRE_DETACHEE } from '@/lib/fenetre-detachee'
 import {
   CLE_BULLE, CLE_BULLE_ONGLETS, hoteDansListe, lireReglagesBulle, marquerOnglet,
   ongletDejaPropose, reglagesBulleDefaut, retirerSite, ajouterSite, type TextesBulle,
@@ -34,6 +35,38 @@ async function openSidePanel(tabId: number): Promise<void> {
       height: 700,
     })
   }
+}
+
+// 1.13.7 : le Carnet détaché dans sa fenêtre (lib/fenetre-detachee). Tant
+// qu'elle est ouverte, l'icône, le raccourci, le menu et la bulle la ramènent
+// au premier plan au lieu d'ouvrir un second Carnet dans le panneau latéral.
+// L'id est gardé en mémoire pour répondre pendant le geste, sans attente.
+let fenetreDetachee: number | null = null
+chrome.storage.session.get(CLE_FENETRE_DETACHEE)
+  .then(lu => { if (typeof lu[CLE_FENETRE_DETACHEE] === 'number') fenetreDetachee = lu[CLE_FENETRE_DETACHEE] })
+  .catch(() => {})
+chrome.storage.onChanged.addListener((changes, zone) => {
+  if (zone !== 'session' || !(CLE_FENETRE_DETACHEE in changes)) return
+  const v = changes[CLE_FENETRE_DETACHEE].newValue
+  fenetreDetachee = typeof v === 'number' ? v : null
+})
+chrome.windows.onRemoved.addListener(id => {
+  if (id !== fenetreDetachee) return
+  fenetreDetachee = null
+  chrome.storage.session.remove(CLE_FENETRE_DETACHEE).catch(() => {})
+})
+
+// Ouvre le Carnet : la fenêtre détachée si elle existe, sinon le panneau.
+async function ouvrirCarnet(tabId: number): Promise<void> {
+  if (fenetreDetachee !== null) {
+    try {
+      await chrome.windows.update(fenetreDetachee, { focused: true })
+      return
+    } catch {
+      fenetreDetachee = null // fermée entre-temps : le panneau, si le geste tient encore
+    }
+  }
+  await openSidePanel(tabId)
 }
 
 // Guard : évite d'empiler plusieurs setIntervals à chaque réveil du SW
@@ -219,7 +252,7 @@ function setupContextMenus() {
 // Ouvre le panneau sur un geste (clic dans le menu, raccourci). sidePanel.open
 // n'est accepté que pendant le geste : l'appel part AVANT toute attente.
 function ouvrirPanneauSurGeste(tabId: number): void {
-  openSidePanel(tabId).catch(error => console.warn('[SW] Panneau non ouvert :', error))
+  ouvrirCarnet(tabId).catch(error => console.warn('[SW] Panneau non ouvert :', error))
 }
 
 // 1.9.1 : la demande est confiée au panneau (lib/demandes-panneau), qui fait
@@ -294,7 +327,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
 chrome.action.onClicked.addListener(async (tab) => {
   if (tab.id) {
     try {
-      await openSidePanel(tab.id)
+      await ouvrirCarnet(tab.id)
     } catch (error) {
       console.error('Error opening sidepanel:', error)
     }
@@ -323,7 +356,7 @@ async function handleMessage(
       case 'BULLE_CARNET_OUVRIR':
         if (!sender.tab?.id) { sendResponse({ ok: false }); break }
         try {
-          await openSidePanel(sender.tab.id)
+          await ouvrirCarnet(sender.tab.id)
           sendResponse({ ok: true })
         } catch (error) {
           console.warn('[SW] Panneau non ouvert depuis la bulle :', error)
@@ -396,7 +429,12 @@ async function handleMessage(
           }
           if (screenshotTabId) {
             try {
-              const dataUrl = await chrome.tabs.captureVisibleTab({ format: 'jpeg', quality: 85 })
+              // 1.13.7 : la fenêtre détachée donne la fenêtre du navigateur
+              // à capturer (sinon : la fenêtre courante, comme avant)
+              const fenetreDemandee = message.payload?.windowId
+              const dataUrl = typeof fenetreDemandee === 'number'
+                ? await chrome.tabs.captureVisibleTab(fenetreDemandee, { format: 'jpeg', quality: 85 })
+                : await chrome.tabs.captureVisibleTab({ format: 'jpeg', quality: 85 })
               sendResponse({ success: true, dataUrl })
             } catch (error) {
               sendResponse({ success: false, error: 'Erreur capture d\'écran' })

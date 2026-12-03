@@ -8,6 +8,7 @@ import type { Settings as SettingsType, AnalysisProvider } from '@/types/academi
 import { PROVIDER_LIST } from '@/lib/analysis-providers'
 import { fetchAccesCaptureIA, type ModeleEtudeAffiche, type NiveauIA } from '@/lib/sync'
 import { t, tp, getLangue, type CleI18n } from '@/lib/i18n'
+import { ongletCible } from '@/lib/fenetre-detachee'
 
 /** Ce qu'on écrit sur le cadenas d'un modèle hors palier. */
 const LIBELLE_PALIER: Record<'libre' | 'premium' | 'club', CleI18n> = {
@@ -65,7 +66,7 @@ function AiConfigView({ settings, onChange, onBack }: AiConfigViewProps) {
 
   const setThreadUrlFromCurrentTab = async (providerId: AnalysisProvider, baseUrl: string) => {
     try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      const tab = await ongletCible()
       const domain = new URL(baseUrl).hostname
       if (tab?.url?.includes(domain)) {
         onChange({ providerThreadUrls: { ...settings.providerThreadUrls, [providerId]: tab.url } })
