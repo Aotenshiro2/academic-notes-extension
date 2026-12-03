@@ -220,7 +220,9 @@ const ERREURS_DEFINITIVES: ErreurCapture[] = ['trop-lourd', 'refus']
 export function noteApresLecture(note: AcademicNote, faites: ResultatCapture[]): AcademicNote {
   const lues = [...(note.capturesLues ?? [])]
   const attente = [...(note.tradesEnAttente ?? [])]
-  const cles = new Set(attente.map(cleTrade))
+  // 1.13.5 : un trade déjà ajouté à la note ne revient pas en attente (la
+  // réconciliation de fin de lot réapplique tout le lot).
+  const cles = new Set([...attente.map(cleTrade), ...clesDejaAjoutees(note)])
   const releves = [...(note.relevesEnAttente ?? [])]
   for (const f of faites) {
     if (f.erreur && !ERREURS_DEFINITIVES.includes(f.erreur)) continue
@@ -237,15 +239,28 @@ export function noteApresLecture(note: AcademicNote, faites: ResultatCapture[]):
   return { ...note, capturesLues: lues, tradesEnAttente: attente, relevesEnAttente: releves }
 }
 
+/** Les clés des trades lus déjà devenus des trades de la note (1.13.5). */
+function clesDejaAjoutees(note: Pick<AcademicNote, 'trades'>): Set<string> {
+  return new Set((note.trades ?? []).map(t => t.lecture?.cle).filter((c): c is string => !!c))
+}
+
 /**
  * Ce qui attend le membre sur la carte : les trades lus et les relevés dont la
- * capture est encore dans la note, et pas rattachée à un trade entre-temps.
+ * capture est encore dans la note, et pas rattachée à un trade d'ailleurs.
+ *
+ * 1.13.5 : une capture rattachée à un trade QU'ELLE A DONNÉ (`captureRef`)
+ * garde ses autres trades en attente. Avant, garder le premier trade d'une
+ * image qui en porte trois faisait disparaître les deux autres.
  */
-export function enAttente(note: Pick<AcademicNote, 'messages' | 'tradesEnAttente' | 'relevesEnAttente'> | null | undefined): { trades: TradeLu[]; releves: string[] } {
+export function enAttente(note: Pick<AcademicNote, 'messages' | 'tradesEnAttente' | 'relevesEnAttente' | 'trades'> | null | undefined): { trades: TradeLu[]; releves: string[] } {
   if (!note) return { trades: [], releves: [] }
-  const libres = new Set((note.messages ?? []).filter(m => TYPES_IMAGE.has(m.type) && !m.tradeRef).map(m => m.id))
+  const issusDeCaptures = new Map((note.trades ?? []).filter(t => t.captureRef).map(t => [t.id, t.captureRef]))
+  const images = (note.messages ?? []).filter(m => TYPES_IMAGE.has(m.type))
+  const libres = new Set(images.filter(m => !m.tradeRef).map(m => m.id))
+  const lisibles = new Set(images.filter(m => !m.tradeRef || issusDeCaptures.get(m.tradeRef) === m.id).map(m => m.id))
+  const deja = clesDejaAjoutees(note)
   return {
-    trades: (note.tradesEnAttente ?? []).filter(t => libres.has(t.messageRef)),
+    trades: (note.tradesEnAttente ?? []).filter(t => lisibles.has(t.messageRef) && !deja.has(cleTrade(t))),
     releves: (note.relevesEnAttente ?? []).filter(r => libres.has(r)),
   }
 }
@@ -313,7 +328,8 @@ export function segmentDeLigne(l: LigneApercuCapture, compteLot: CompteTrade, id
     origine: 'captures',
     compte: l.compte ?? compteLot,
     prix,
-    lecture: { confiance: l.lu.confiance, corrige: ligneCorrigee(l) },
+    lecture: { confiance: l.lu.confiance, corrige: ligneCorrigee(l), cle: cleTrade(l.lu) },
+    captureRef: l.lu.messageRef,
   }
   if (l.lu.instrument) segment.instrument = l.lu.instrument
   if (l.lu.issue) segment.outcome = l.lu.issue
@@ -326,7 +342,8 @@ export function segmentDeLigne(l: LigneApercuCapture, compteLot: CompteTrade, id
 
 /**
  * La note avec les trades validés. Chaque capture se rattache par `tradeRef`
- * au premier trade qu'elle porte (un bloc n'a qu'un `tradeRef`).
+ * au premier trade qu'elle porte (un bloc n'a qu'un `tradeRef`) ; chaque trade
+ * garde sa capture dans `captureRef` (1.13.5).
  */
 export function noteAvecTradesDesCaptures(
   note: AcademicNote,

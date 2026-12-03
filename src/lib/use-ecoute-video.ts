@@ -60,7 +60,10 @@ function sonderCadre() {
   if (youtube) {
     const id = new URLSearchParams(location.search).get('v') ?? ''
     const donnees = Array.from(document.scripts).map(s => s.textContent ?? '').find(t => t.includes('"captionTracks":'))
-    if (donnees && id && donnees.includes('"videoId":"' + id + '"')) {
+    // 1.13.5 : l'id lu dans « videoDetails », celui de la vidéo que ces données
+    // décrivent. Un simple « "videoId" » se trouve aussi dans les suggestions
+    // et l'écran de fin : la langue d'une autre vidéo aurait pu être prise.
+    if (donnees && id && donnees.includes('"videoDetails":{"videoId":"' + id + '"')) {
       const piste = /"vssId":"a\.([A-Za-z-]+)"/.exec(donnees) ?? /"vssId":"\.([A-Za-z-]+)"/.exec(donnees)
       langueVideo = piste?.[1] ?? ''
     }

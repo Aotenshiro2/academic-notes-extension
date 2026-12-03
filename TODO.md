@@ -1,6 +1,23 @@
 # TODO — Le Carnet du Trader (extension)
 <!-- ontologie: id=ch-todo-extension; statut=actif; concerne=extension,mentorat-ia,carnet-premium,ou-anthropic -->
 
+## EN COURS — 1.13.5 : la lecture des anciens trades sur captures ne perd plus rien (03/12/2026)
+
+Branche `carnet-captures-lot` (worktree `~/Projects/_worktrees/carnet-captures-lot`), partie de la 1.13.4 du live. Diagnostic de départ : notes partagées, `carnet-captures-anciens-trades-diagnostic.md` (test de Brice : 5 captures, 2 lues, 5 trades rendus par le serveur, 2 dans la note).
+
+- [x] Les écritures de la note passent en file (`storage.modifierNote`) pour le lot et la carte « Ajouter à la note » : elles ne repartent plus d'une note lue avant l'autre.
+- [x] À la fin du lot, tout le lot est réappliqué sur la note fraîche (sans doublon, sans remettre en attente un trade déjà ajouté) : une écriture faite ailleurs depuis une copie périmée ne perd plus de trades.
+- [x] Chaque trade lu garde sa capture (`captureRef`) et la clé de sa lecture (`lecture.cle`). Garder le premier trade d'une image ne cache plus ses autres trades sur la carte.
+- [x] Le lot ne se tait plus : bilan « lues N sur M, pas lues : raisons » ; session expirée et lot interrompu le disent aussi. Une session absente un instant est attendue une fois (1,5 s) avant d'arrêter le lot.
+- [ ] Journal (aok-base) : « Classer mes trades » et la synthèse doivent retrouver la capture d'un trade par `captureRef` (= `Message.extensionMessageId`), pas seulement par le `tradeRef` de l'image.
+- [ ] Pas établi : pourquoi les captures 3 à 5 du test n'ont pas été envoyées (dépôt refusé, session, panneau fermé). Le bilan le dira au prochain essai.
+- [x] Essai sans tête (Edge, CDP, réseau simulé) des 1.13.1 à 1.13.3 le 03/12 : tout passe (Mon forfait pour 8 forfaits, Passer au Max avec `retour: '/'`, refus 401/deja/ferme, quota avec bouton Max et captures lues quand même, « J'ai trouvé N trades » et « Pas mon trade », langue de l'écoute, bulle injectée dans un onglet ouvert avant l'installation, clic droit simulé). Rapport : notes partagées `carnet-essais-1131-1133.md`, scripts `D:\8_Developpement\carnet-essais-visuels\carnet-1135\`.
+- [x] Suite de l'essai : la langue de l'écoute ne se fie plus qu'à `"videoDetails":{"videoId":"…"` (un `"videoId"` des suggestions pouvait faire prendre la langue d'une autre vidéo).
+- [x] Essai sans tête du lot (03/12, `carnet-essais-visuels\carnet-1135\essai-captures-lot.mjs`, 1.13.4 contre 1.13.5) : avec des écritures concurrentes, les deux versions gardent les 11 trades, seule la 1.13.5 pose `captureRef`. Le symptôme du test de Brice (2 captures lues sur 5, sans un mot) se reproduit par des dépôts `upload-image` ratés : la 1.13.4 se tait, la 1.13.5 le dit. Le dépôt raté est maintenant réessayé une fois après 1,5 s (`deposerAvecUnEssaiDePlus`).
+- [ ] Hors lot, code du live : `noterPositionOuverte`, `noterPositionFermee` et `noterTaillePosition` (storage.ts) relisent puis réécrivent la note hors de `modifierNote` ; une écriture du lot entre les deux peut effacer une fiche de position, ou l'inverse. À passer par `storage.modifierNote`.
+- [ ] Vu à l'essai, pas corrigé : le toast du quota (12 s, cliquable pour le fermer) recouvre un moment les boutons Démo, Réel et Ajouter de la carte ; un visiteur non connecté, ou un membre dont `/api/capture/acces` échoue, voit la ligne Max.
+- [ ] Qualité de lecture : deux entrées presque identiques sur l'image 1 (étiquettes de prix serrées). À mesurer sur d'autres captures.
+
 ## EN COURS — 1.13.4 : le coupe-circuit, étape 2 « Noter » (live du 03/12/2026)
 
 Branche `feat/coupe-circuit-noter` (dépôt principal), partie de la 1.13.3. Codée et testée par Brice en live sur le Paper Trading. Détail et journal : `docs/coupe-circuit-feuille-de-route.md`.

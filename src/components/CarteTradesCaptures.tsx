@@ -86,10 +86,13 @@ export default function CarteTradesCaptures({ noteId, version, onChange }: Props
     if (enCours || !peutAjouter(lignes, compte)) return
     setEnCours(true)
     try {
-      const fresh = await storage.getNote(noteId)
-      if (!fresh) return
-      const { note, ajoutes } = noteApresAjout(fresh, lignes, compte, () => crypto.randomUUID(), Date.now())
-      await storage.saveNote(note)
+      // En file avec la lecture des captures qui écrit peut-être au même moment (1.13.5).
+      let ajoutes: ReturnType<typeof noteApresAjout>['ajoutes'] = []
+      await storage.modifierNote(noteId, fresh => {
+        const suite = noteApresAjout(fresh, lignes, compte, () => crypto.randomUUID(), Date.now())
+        ajoutes = suite.ajoutes
+        return suite.note
+      })
       setLignes([])
       await onChange()
       if (ajoutes.length) toast.success(t('captures.ajoutes', { n: ajoutes.length }))
@@ -102,8 +105,7 @@ export default function CarteTradesCaptures({ noteId, version, onChange }: Props
     const image = images[messageRef]?.content
     const data = image ? await enDataUrl(image) : null
     if (!data) { toast.error(t('captures.erreurIllisible')); return }
-    const fresh = await storage.getNote(noteId)
-    if (fresh) await storage.saveNote(noteSansReleve(fresh, messageRef))
+    await storage.modifierNote(noteId, fresh => noteSansReleve(fresh, messageRef))
     setReleves(avant => avant.filter(r => r !== messageRef))
     setPilotage({
       id: Date.now(),

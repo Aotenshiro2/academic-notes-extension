@@ -236,7 +236,11 @@ export interface TradeSegment {
   dateEntree?: number
   dateSortie?: number
   /** Trace de la lecture IA (1.13.0) : sa confiance (0 à 1) et si le membre l'a corrigée. */
-  lecture?: { confiance: number; corrige: boolean }
+  lecture?: { confiance: number; corrige: boolean; cle?: string }
+  /** La capture de la note sur laquelle ce trade a été lu (1.13.5). Une image
+   *  peut porter plusieurs trades : chacun garde ici le lien vers SA capture,
+   *  le `tradeRef` de l'image ne pointe que vers le premier. */
+  captureRef?: string
   /** Coupe-circuit, étape 2 (1.13.x) : la position lue dans la plateforme qui a
    *  ouvert ou complété cette fiche. `cle` = actif + sens (voir
    *  lib/coupe-circuit/suivi-positions). Lecture seule : jamais un ordre.

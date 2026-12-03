@@ -138,6 +138,9 @@ class AcademicNotesDB extends Dexie {
 
 const db = new AcademicNotesDB()
 
+/** La file des écritures par note (storage.modifierNote). */
+const filesDesNotes = new Map<string, Promise<unknown>>()
+
 // Handle versionchange events (another tab/connection opened with newer version)
 db.on('versionchange', () => {
   console.warn('[Storage] Database version changed by another connection, closing...')
@@ -507,6 +510,31 @@ export const storage = {
 
   async getNote(id: string): Promise<AcademicNote | undefined> {
     return await db.notes.get(id)
+  },
+
+  /**
+   * Relit la note, la change et l'enregistre, une modification à la fois par
+   * note (1.13.5). La lecture des captures écrit après chaque image pendant
+   * que le membre clique « Ajouter à la note » : sans file, la deuxième
+   * écriture repartait d'une note lue avant la première et l'effaçait.
+   * `changer` rend null pour ne rien écrire.
+   */
+  async modifierNote(id: string, changer: (note: AcademicNote) => AcademicNote | null): Promise<AcademicNote | null> {
+    const avant = filesDesNotes.get(id) ?? Promise.resolve()
+    const tour = avant.catch(() => undefined).then(async () => {
+      const note = await db.notes.get(id)
+      if (!note) return null
+      const suite = changer(note)
+      if (!suite) return null
+      await storage.saveNote(suite)
+      return suite
+    })
+    filesDesNotes.set(id, tour)
+    try {
+      return await tour
+    } finally {
+      if (filesDesNotes.get(id) === tour) filesDesNotes.delete(id)
+    }
   },
 
   async updateNote(id: string, changes: Partial<AcademicNote>): Promise<void> {

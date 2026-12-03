@@ -9,7 +9,7 @@ import { etudierNote } from '@/lib/capture-ia'
 import { direQuotaEtude } from '@/lib/max-api'
 import { blocEtude, contenuAEtudier, noteAvecDol, noteAvecWarmup, noteEnrichieParEtude } from '@/lib/outils-note'
 import { rappelWarmupAMontrer, ajouterNoteVue } from '@/lib/point-attention'
-import { t } from '@/lib/i18n'
+import { t, type CleI18n } from '@/lib/i18n'
 import type { DolLevel } from '@/types/academic'
 
 // La rangée d'outils de la note : « Poser un DOL », « Lancer un warmup »,
@@ -61,7 +61,17 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
     try {
       const bilan = await lireCapturesDeLaNote(noteId, (fait, total) => setLectureCaptures({ fait, total }))
       if (bilan?.arret === 'quota') toast.info(t('captures.arretQuota'))
-      if (bilan && bilan.lues > 0) await apresChangement()
+      // 1.13.5 : le lot ne se tait plus. Les captures non lues le disent, et
+      // seront relues à la prochaine étude (sauf trop lourde ou refusée).
+      const enEchec = bilan ? Object.values(bilan.echecs).reduce((a, b) => a + (b ?? 0), 0) : 0
+      if (bilan && bilan.arret === 'connexion') toast.info(t('captures.arretConnexion', { lues: bilan.lues, total: bilan.total }))
+      else if (bilan && bilan.arret === 'exception') toast.error(t('captures.arretException', { lues: bilan.lues, total: bilan.total }))
+      else if (bilan && enEchec > 0) {
+        const raisons = (Object.keys(bilan.echecs) as Array<keyof typeof bilan.echecs>)
+          .map(r => t(`captures.raison.${r}` as CleI18n, { n: bilan.echecs[r] ?? 0 })).join(', ')
+        toast.info(t('captures.bilanEchecs', { lues: bilan.lues, total: bilan.total, raisons }))
+      }
+      if (bilan && (bilan.lues > 0 || bilan.arret === 'exception')) await apresChangement()
     } catch (e) {
       console.error('[captures]', e)
     } finally {
