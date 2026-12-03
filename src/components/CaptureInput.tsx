@@ -1,5 +1,5 @@
 import React, { useRef, useState, useCallback, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react'
-import { Plus, ArrowUp, ImageIcon, Camera, Monitor, Sparkles, Loader2, Crosshair, Mic, Square, RotateCcw, X, Headphones } from 'lucide-react'
+import { Plus, ArrowUp, ImageIcon, Camera, Monitor, Sparkles, Loader2, Crosshair, Mic, Square, RotateCcw, X, Headphones, Layers } from 'lucide-react'
 import { estimateImageSize, formatFileSize, prepareImageForStorage } from '@/lib/image-utils'
 import { startRecording, transcribe, micPermissionState, openMicPermissionPage, type Recorder, type DictationProgress } from '@/lib/dictation'
 import { toast } from '@/lib/toast'
@@ -45,6 +45,9 @@ interface CaptureInputProps {
   /** 1.12 : présent quand l'onglet actif a une vidéo : le geste « Écouter la vidéo » */
   onListenVideo?: () => void
   isListeningVideo?: boolean
+  /** 1.14.1 : présent quand une note est ouverte : le geste « Capturer mes UT » */
+  onCaptureUT?: () => void
+  isCapturingUT?: boolean
 }
 
 const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function CaptureInput({
@@ -65,6 +68,8 @@ const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function 
   onMenuOpen,
   onListenVideo,
   isListeningVideo = false,
+  onCaptureUT,
+  isCapturingUT = false,
   className = ''
 }, ref) {
   const editorRef = useRef<HTMLDivElement>(null)
@@ -702,6 +707,21 @@ const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function 
                       <div className="text-left">
                         <div className="font-medium">{t('ecoute.geste')}</div>
                         <div className="text-xs text-muted-foreground">{t('ecoute.gesteSous')}</div>
+                      </div>
+                    </button>
+                  )}
+
+                  {onCaptureUT && (
+                    <button
+                      onClick={() => { onCaptureUT(); setIsMenuOpen(false) }}
+                      disabled={isCapturingUT}
+                      data-capturer-ut
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+                    >
+                      <Layers size={18} className="text-sky-500 flex-shrink-0" />
+                      <div className="text-left">
+                        <div className="font-medium">{t('capturesUT.geste')}</div>
+                        <div className="text-xs text-muted-foreground">{t('capturesUT.gesteSous')}</div>
                       </div>
                     </button>
                   )}

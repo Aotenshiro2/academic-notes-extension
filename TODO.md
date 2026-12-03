@@ -1,6 +1,18 @@
 # TODO — Le Carnet du Trader (extension)
 <!-- ontologie: id=ch-todo-extension; statut=actif; concerne=extension,mentorat-ia,carnet-premium,ou-anthropic -->
 
+## EN COURS, 1.14.1 : « Capturer mes UT » (#294646, la partie UT, option A choisie par Brice, 04/12/2026)
+
+Branche locale `carnet-captures-ut` (worktree `~/Projects/_worktrees/carnet-captures-ut`), partie de `carnet-1.14.0` (`0b0cbb4`). Ni poussée ni fusionnée.
+
+- [x] Menu « + » du panneau : « Capturer mes UT » (note ouverte). Pendant 2 minutes, chaque UT que le membre affiche lui-même sur TradingView est capturée une fois, au changement d'intervalle lu dans la page (port `carnet-suivre-ut`, MutationObserver sur la barre d'intervalles, le symbole et le titre ; aucune minuterie périodique). Une UT doit rester affichée 700 ms (graphique redessiné). Règles pures : `src/lib/captures-ut.ts` (tests `tests/captures-ut.test.ts`) ; câblage : `captures-ut-chrome.ts`, `use-captures-ut.ts`, `content/suivre-ut-page.ts`, `components/CapturesUT.tsx`.
+- [x] Captures rangées ensemble et dans l'ordre (chacune insérée après la précédente), rattachées au trade en cours par le stockage, légende « UT H4, NQ1!, 09:40 », champ `captureUT: true` et `uniteTemps` sur le bloc (le champ `auto` n'est pas touché).
+- [x] Indicateur au-dessus de la barre de saisie (« H4, H1 capturées », « Arrêter ») ; bilan en message à la fin.
+- [x] Proposition au lancement d'un trade (panneau latéral), seulement si un graphique TradingView est à l'écran. Capture automatique du lancement et de la clôture inchangée.
+- [x] Le Carnet ne touche jamais au graphique (aucun clic, aucun événement envoyé à la page). Aucune permission nouvelle.
+- [ ] Essai réel sur le vrai TradingView (gratuit et payant, avec favoris d'intervalles), plein écran du Carnet (pas branché), fenêtre détachée.
+- Reste de #294646 (capture automatique sur une action du trade, mode avancé façon Notion d'Adrien) : pas fait.
+
 ## EN COURS, 1.14.0 : « Détacher » le Carnet dans une fenêtre à part (option A validée par Brice, 03/12/2026)
 
 Branche `carnet-detacher` (worktree `~/Projects/_worktrees/carnet-detacher`), partie de `carnet-captures-lot` (1.13.5). La 1.14.0 est prise par la branche de l'écoute : numérotation à refaire à la fusion.

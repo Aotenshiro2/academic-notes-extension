@@ -137,6 +137,17 @@ const CONFIDENTIALITE: CleI18n[] = [
 
 const CHANGELOG = [
   {
+    version: '1.14.1',
+    title: 'Capturer mes UT : chaque unité de temps que tu regardes, rangée dans ta note',
+    items: [
+      "Nouveau dans le menu « + » : « Capturer mes UT ». Pendant 2 minutes, chaque unité de temps que tu affiches sur TradingView (H4, H1, M15...) est capturée une fois, avec son nom sous l'image.",
+      "Les captures se rangent ensemble dans ta note, dans l'ordre où tu as regardé tes UT, et rejoignent le trade en cours s'il y en a un. Revenir sur une UT déjà prise ne la capture pas une deuxième fois.",
+      "Au lancement d'un trade, si ton graphique TradingView est à l'écran, le Carnet te propose la même chose. La capture automatique du lancement et de la clôture reste comme avant.",
+      "Au-dessus de la barre de saisie, une ligne discrète dit ce qui est déjà capturé (« H4, H1 capturées ») et un bouton « Arrêter » coupe avant les 2 minutes.",
+      "Le Carnet ne touche jamais à ton graphique : c'est toi qui changes d'UT, il regarde seulement ce que tu affiches. Ça marche aussi avec le TradingView gratuit, un seul graphique suffit.",
+    ],
+  },
+  {
     version: '1.14.0',
     title: 'Le Carnet écoute tes vidéos et se détache du panneau',
     items: [

@@ -11,6 +11,9 @@ import { noterConsultation } from '@/lib/consultations'
 import CaptureInput, { type CaptureInputHandle } from '@/components/CaptureInput'
 import EcouteVideo from '@/components/EcouteVideo'
 import { useEcouteVideo } from '@/lib/use-ecoute-video'
+import CapturesUT from '@/components/CapturesUT'
+import { useCapturesUT } from '@/lib/use-captures-ut'
+import { trouverGraphique } from '@/lib/captures-ut-chrome'
 import HistoryDropdown from '@/components/HistoryDropdown'
 import AnalyzeNoteDialog from '@/components/AnalyzeNoteDialog'
 
@@ -338,9 +341,24 @@ function App() {
   // ---- Trades ---- (1.8.15 : partagé avec le plein écran, voir lib/use-trade-note)
   // Quitter la note clôt silencieusement son trade actif ; « Lancer un trade »
   // démarre dans la note ouverte, ou dans une note de séance créée à la volée.
+  // « Capturer mes UT » (1.14.1) : 2 minutes, chaque UT affichée capturée une fois.
+  const capturesUT = useCapturesUT({
+    onCapture: () => { void loadData(); setNoteRefreshTrigger(Date.now()) },
+  })
   const { lancer: lancerTradeNote } = useTradeNote(currentNoteId, {
     ouvrirNote: setCurrentNoteId,
     rafraichir: async () => { await loadData(); setNoteRefreshTrigger(Date.now()) },
+    // Au lancement d'un trade : la même proposition, seulement si un graphique TradingView est à l'écran.
+    proposerCapturesUT: (noteId) => {
+      if (capturesUT.etat.actif) return
+      void trouverGraphique().then(onglet => {
+        if (!onglet) return
+        toast.avecAction('info', t('capturesUT.proposition'), {
+          label: t('capturesUT.geste'),
+          onClick: () => { void capturesUT.demarrer(noteId) },
+        })
+      })
+    },
   })
   const handleStartTrade = async () => {
     if (!(await lancerTradeNote())) return
@@ -836,6 +854,7 @@ function App() {
               onAnnuler={ecoute.annuler}
               onArreter={ecoute.arreter}
             />
+            <CapturesUT etat={capturesUT.etat} onArreter={capturesUT.arreter} />
             <CaptureInput
               ref={editorRef}
               value={editorContent}
@@ -854,6 +873,8 @@ function App() {
               onMenuOpen={ecoute.verifier}
               onListenVideo={ecoute.video ? () => { void ecoute.demander() } : undefined}
               isListeningVideo={ecoute.etat.etape !== 'repos'}
+              onCaptureUT={currentNoteId ? () => { void capturesUT.demarrer(currentNoteId) } : undefined}
+              isCapturingUT={capturesUT.etat.actif}
               className="w-full"
             />
           </div>

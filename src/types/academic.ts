@@ -16,6 +16,10 @@ export interface NoteMessage {
    *  trade (1.8.13), pas par le membre. Un bloc image ordinaire pour le reste
    *  (supprimer, remplacer, déplacer) ; le champ part au journal avec le bloc. */
   auto?: 'lancement' | 'cloture'
+  /** Capture prise par « Capturer mes UT » (1.14.1) : une UT que le membre a
+   *  affichée, son nom dans la légende. Champ à part plutôt qu'une valeur de
+   *  plus dans `auto`, pour ne rien changer à ce que le Journal lit déjà. */
+  captureUT?: boolean
   /** L'unité de temps du graphique capturé, normalisée ('1m', '5m', '1h',
    *  '4h', 'D', 'W', 'M', '3M'), null si elle n'a pas pu être lue. Le Journal
    *  s'en servira pour choisir un HTF et un LTF. */

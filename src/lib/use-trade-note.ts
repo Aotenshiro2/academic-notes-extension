@@ -19,6 +19,8 @@ export function useTradeNote(
     ouvrirNote: (id: string) => void
     /** Relire les notes et rafraîchir la vue de la note. */
     rafraichir: () => void | Promise<void>
+    /** 1.14.1 : proposer « Capturer mes UT » une fois le trade lancé (panneau seulement). */
+    proposerCapturesUT?: (noteId: string) => void
   }
 ) {
   const precedente = useRef<string | null>(null)
@@ -42,6 +44,8 @@ export function useTradeNote(
             if (resultat.message) toast.info(resultat.message)
             if (resultat.faites > 0) void options.rafraichir()
           })
+          // La capture du lancement reste telle quelle ; la proposition vient en plus.
+          options.proposerCapturesUT?.(id)
         },
       })
       if (creee) options.ouvrirNote(noteId)
