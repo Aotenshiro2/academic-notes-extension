@@ -3,6 +3,7 @@ import { stateSync } from './state-sync'
 import { getSession } from './auth'
 import { syncNoteToJournal } from './sync'
 import { compressImage, estimateImageSize, prepareImageForStorage, COMPRESSION_PRESETS } from './image-utils'
+import { noterFermeture, noterOuverture, noterTaille } from './coupe-circuit/suivi-positions'
 import type {
   AcademicNote,
   NoteFolder,
@@ -1031,6 +1032,55 @@ export const storage = {
     const newTrade = { id: crypto.randomUUID(), startedAt: now }
     await this.saveNote({ ...note, trades: [...trades, newTrade] })
     return newTrade.id
+  },
+
+  /**
+   * Coupe-circuit, étape 2 : une position est apparue dans la plateforme, sa
+   * fiche s'ouvre dans la note (ou complète le trade déjà lancé à la main).
+   * Rend l'id du trade et s'il a fallu écrire. Règle : lib/coupe-circuit/suivi-positions.
+   */
+  async noterPositionOuverte(
+    noteId: string,
+    position: import('./coupe-circuit/tradingview-positions').PositionLue,
+  ): Promise<{ tradeId: string; cree: boolean } | null> {
+    const note = await this.getNote(noteId)
+    if (!note) return null
+    const r = noterOuverture(note.trades ?? [], position, Date.now(), crypto.randomUUID())
+    if (r.cree) await this.saveNote({ ...note, trades: r.trades })
+    return { tradeId: r.tradeId, cree: r.cree }
+  },
+
+  /**
+   * Coupe-circuit, étape 2 : la position a disparu de la plateforme, sa fiche
+   * se clôt avec le dernier résultat lu. Rend l'id du trade clos, ou null si
+   * aucune fiche de la note ne portait cette position.
+   */
+  async noterPositionFermee(
+    noteId: string,
+    position: import('./coupe-circuit/tradingview-positions').PositionLue,
+  ): Promise<string | null> {
+    const note = await this.getNote(noteId)
+    if (!note) return null
+    const r = noterFermeture(note.trades ?? [], position, Date.now())
+    if (r.tradeId) await this.saveNote({ ...note, trades: r.trades })
+    return r.tradeId
+  },
+
+  /**
+   * Coupe-circuit, étape 2 : la taille de la position a changé sans qu'elle se
+   * ferme (clôture partielle ou renfort), sa fiche suit. Rend l'id du trade
+   * modifié, ou null si rien n'a été écrit.
+   */
+  async noterTaillePosition(
+    noteId: string,
+    avant: import('./coupe-circuit/tradingview-positions').PositionLue,
+    maintenant: import('./coupe-circuit/tradingview-positions').PositionLue,
+  ): Promise<string | null> {
+    const note = await this.getNote(noteId)
+    if (!note) return null
+    const r = noterTaille(note.trades ?? [], avant, maintenant)
+    if (r.tradeId) await this.saveNote({ ...note, trades: r.trades })
+    return r.tradeId
   },
 
   /** Clôt un segment (outcome optionnel : gain/perte/be). */

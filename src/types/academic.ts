@@ -237,6 +237,22 @@ export interface TradeSegment {
   dateSortie?: number
   /** Trace de la lecture IA (1.13.0) : sa confiance (0 à 1) et si le membre l'a corrigée. */
   lecture?: { confiance: number; corrige: boolean }
+  /** Coupe-circuit, étape 2 (1.13.x) : la position lue dans la plateforme qui a
+   *  ouvert ou complété cette fiche. `cle` = actif + sens (voir
+   *  lib/coupe-circuit/suivi-positions). Lecture seule : jamais un ordre.
+   *  Non indexé (pas de migration Dexie). */
+  positionLue?: PositionDuTrade
+}
+
+export interface PositionDuTrade {
+  cle: string
+  /** L'actif tel que la plateforme l'affiche (ex. « FX:EURUSD »). */
+  symbole: string
+  vueA: number
+  /** Posés à la disparition de la position : l'heure et le dernier résultat lu. */
+  fermeeA?: number
+  resultat?: number | null
+  devise?: string
 }
 
 export type CompteTrade = 'demo' | 'reel'

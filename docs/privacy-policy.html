@@ -60,7 +60,7 @@
     <div class="header">
         <h1>Politique de confidentialité</h1>
         <p><strong>Le Carnet du Trader</strong> (anciennement Trading Notes by AOKnowledge), extension Chrome éditée par AOKnowledge</p>
-        <p><em>Dernière mise à jour : 1er décembre 2026</em></p>
+        <p><em>Dernière mise à jour : 3 décembre 2026</em></p>
     </div>
 
     <div class="highlight">
@@ -69,7 +69,7 @@
 
     <h2>1. Sans compte : tout reste sur votre appareil</h2>
     <p>Vos notes, captures d'écran, trades, jugements, warmups, cooldowns et réglages sont stockés dans le stockage local de votre navigateur (IndexedDB et <code>chrome.storage</code>). L'extension garde aussi localement la liste des notes que vous ouvrez chaque jour, pour afficher votre panneau d'activité. Rien de tout cela n'est envoyé à nos serveurs tant que vous n'êtes pas connecté.</p>
-    <p><strong>Lecture de votre position TradingView (depuis la version 1.11.0) :</strong> quand vous cliquez « Lire ma position », l'extension lit dans la page TradingView ouverte l'actif, le sens, la taille et le résultat latent de vos positions, puis les relit toutes les 2 secondes tant que son panneau est ouvert. Ces informations sont seulement affichées dans le panneau : elles ne sont ni enregistrées, ni envoyées à nos serveurs. L'extension ne clique sur rien dans TradingView et ne passe aucun ordre. Si la lecture cesse de fonctionner, elle peut afficher un message par-dessus la page TradingView, que vous pouvez retirer.</p>
+    <p><strong>Lecture de votre position TradingView (depuis la version 1.11.0) :</strong> quand vous cliquez « Lire ma position », l'extension lit dans la page TradingView ouverte l'actif, le sens, la taille et le résultat latent de vos positions, puis les relit toutes les 2 secondes tant que son panneau est ouvert. Sans note ouverte, ces informations sont seulement affichées dans le panneau : elles ne sont ni enregistrées, ni envoyées à nos serveurs. Avec une note ouverte (depuis la version 1.13.4), l'extension range dans cette note une fiche pour chaque position : actif, sens, taille, prix d'entrée et de sortie, clôtures partielles, heure de fermeture et dernier résultat lu. Cette fiche fait partie de la note : elle reste sur votre appareil et, si vous êtes connecté et que la synchronisation est active, elle est copiée dans votre Journal d'Études avec la note (section 2). L'extension ne clique sur rien dans TradingView et ne passe aucun ordre. Si la lecture cesse de fonctionner, elle peut afficher un message par-dessus la page TradingView, que vous pouvez retirer.</p>
 
     <h2>2. Avec un compte AOKnowledge</h2>
     <p>Vous pouvez vous connecter avec Google, avec un lien (ou un code à 6 chiffres) reçu par email, ou avec une adresse email et un mot de passe. Pour vous montrer le bon moyen (depuis la version 1.10.1), l'adresse que vous tapez est d'abord envoyée à nos serveurs (Journal d'Études), qui répondent seulement par où entrer ; pour limiter les abus, cette étape ne garde qu'une empreinte chiffrée de l'adresse et de votre adresse IP. L'email de connexion vous est envoyé par notre prestataire Resend ; son lien s'ouvre sur une page du Journal d'Études, qui le transmet à l'extension sans s'en servir. Nous recevons alors :</p>

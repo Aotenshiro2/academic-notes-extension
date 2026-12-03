@@ -14,6 +14,10 @@ export interface PositionLue {
   resultat: number | null
   /** Devise du résultat (ex. « USD »), vide si absente */
   devise: string
+  /** Prix moyen d'entrée et dernier prix (étape 2). Lus dans les données
+   *  internes seulement : absents quand la lecture retombe sur le tableau. */
+  prixEntree?: number
+  prixActuel?: number
 }
 
 export type LecturePositions =

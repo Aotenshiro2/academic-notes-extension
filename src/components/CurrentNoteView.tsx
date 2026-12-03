@@ -74,9 +74,12 @@ interface CurrentNoteViewProps {
   onNoteUpdate?: () => void
   refreshTrigger?: number
   initialLightboxIndex?: number
+  /** Coupe-circuit, étape 2 : la position d'un trade vient de se fermer dans la
+   *  plateforme, le cooldown de ce trade est proposé (`le` distingue deux demandes). */
+  cooldownDemande?: { tradeId: string; le: number } | null
 }
 
-function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightboxIndex }: CurrentNoteViewProps) {
+function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightboxIndex, cooldownDemande }: CurrentNoteViewProps) {
   const [note, setNote] = useState<AcademicNote | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(initialLightboxIndex ?? null)
@@ -148,14 +151,37 @@ function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightbox
   // Le mode sélection compte comme une édition : recharger sous les doigts
   // pourrait faire disparaître ou déplacer un bloc déjà coché.
   const enEdition = editingTitle || panelMessage !== null || tagPickerOpen || notationTarget !== null || cooldownTradeId !== null || prixTradeId !== null || lienTradeId !== null || selection !== null
+  // Heure de la dernière ouverture automatique du cooldown (coupe-circuit).
+  const cooldownAutoA = useRef(0)
   useEffect(() => {
     if (!refreshTrigger) return
-    if (enEdition) {
+    // Le rafraîchissement qui suit la clôture automatique d'une fiche arrive
+    // juste après l'ouverture du cooldown : relire en silence, sans bandeau.
+    const suiteDeCloture = Date.now() - cooldownAutoA.current < 3000
+    if (enEdition && !suiteDeCloture) {
       setRemoteUpdatePending(true)
     } else {
       loadNote()
     }
   }, [refreshTrigger])
+
+  // Coupe-circuit, étape 2 : la position s'est fermée, le cooldown du trade est
+  // proposé. La note est relue d'abord (la fiche vient d'être close), puis le
+  // popover s'ouvre en haut du panneau. Il se ferme comme d'habitude (Échap,
+  // clic à côté) : c'est une proposition, jamais une obligation.
+  useEffect(() => {
+    if (!cooldownDemande) return
+    let vivant = true
+    void loadNote().then(() => {
+      if (!vivant) return
+      cooldownAutoA.current = Date.now()
+      setCooldownPos({ top: 96, bottom: 96, left: window.innerWidth / 2 })
+      setCooldownTradeId(cooldownDemande.tradeId)
+    })
+    return () => { vivant = false }
+    // Une demande = un `le` nouveau : relire à chaque rendu rouvrirait le popover.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cooldownDemande?.le])
 
   // La capture automatique du graphique arrive après la clôture (1.8.13) :
   // même règle qu'un rafraîchissement distant, et seulement si la note est

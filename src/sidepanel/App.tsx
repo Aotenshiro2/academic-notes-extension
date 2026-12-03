@@ -77,6 +77,8 @@ function App() {
   const [isSmartCapturing, setIsSmartCapturing] = useState(false)
   const [smartCaptureError, setSmartCaptureError] = useState<string | null>(null)
   const [noteRefreshTrigger, setNoteRefreshTrigger] = useState(0)
+  // Coupe-circuit, étape 2 : la position s'est fermée, la note propose le cooldown de ce trade.
+  const [cooldownDemande, setCooldownDemande] = useState<{ tradeId: string; le: number } | null>(null)
   const [isExporting, setIsExporting] = useState(false)
   const [isCapturing, setIsCapturing] = useState(false)
   const [showAnalyzeDialog, setShowAnalyzeDialog] = useState(false)
@@ -740,7 +742,11 @@ function App() {
       />
 
       {/* Coupe-circuit, étape 1 : la position ouverte dans TradingView */}
-      <PositionsTradingView />
+      <PositionsTradingView
+        noteId={currentNoteId}
+        onNoteChange={() => { void loadData(); setNoteRefreshTrigger(Date.now()) }}
+        onPositionFermee={(tradeId) => setCooldownDemande({ tradeId, le: Date.now() })}
+      />
 
       {/* Zone principale - Note courante (style Claude) */}
       <main className="content-section flex flex-col">
@@ -767,6 +773,7 @@ function App() {
               noteId={currentNoteId}
               onNoteUpdate={loadData}
               refreshTrigger={noteRefreshTrigger}
+              cooldownDemande={cooldownDemande}
             />
           ) : (
             <EmptyNoteView

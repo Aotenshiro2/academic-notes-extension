@@ -1,6 +1,20 @@
 # TODO — Le Carnet du Trader (extension)
 <!-- ontologie: id=ch-todo-extension; statut=actif; concerne=extension,mentorat-ia,carnet-premium,ou-anthropic -->
 
+## EN COURS — 1.13.4 : le coupe-circuit, étape 2 « Noter » (live du 03/12/2026)
+
+Branche `feat/coupe-circuit-noter` (dépôt principal), partie de la 1.13.3. Codée et testée par Brice en live sur le Paper Trading. Détail et journal : `docs/coupe-circuit-feuille-de-route.md`.
+
+- [x] Voir une position s'ouvrir, changer de taille et se fermer (`src/lib/coupe-circuit/suivi-positions.ts`, tests `tests/suivi-positions.test.ts`).
+- [x] La fiche s'ouvre dans la note ouverte : actif, sens, taille, prix d'entrée. Une fiche par position.
+- [x] Une clôture partielle s'ajoute à la fiche ; un renfort met la taille et l'entrée à jour.
+- [x] À la fermeture : la fiche se clôt (sortie, gain ou perte) et le cooldown s'ouvre.
+- [x] Guide (1.13.4, confidentialité 13) et politique de confidentialité du 3 décembre 2026.
+- [ ] Le même branchement dans le plein écran.
+- [ ] Tester un future, un vrai broker, un renfort, un retournement.
+- [ ] Justification de `scripting` sur la fiche du Store : dire que la position lue est enregistrée dans la note (Brice, tableau de bord).
+- [ ] Hors coupe-circuit, pour la conversation du Carnet : la lecture des anciens trades sur captures perd des trades (5 rendus par le serveur, 2 dans la note sur le test du 03/12). Diagnostic : notes partagées, `carnet-captures-anciens-trades-diagnostic.md`.
+
 ## EN COURS — 1.13.2 : retours de Brice du 01/12 au 03/12 (canal Telegram AOK - Sites)
 
 Relayés par Yume le 03/12/2026, captures dans `D:\6_Societe\Pilotage\Data-Performance\automations\aok-sites\` (numéro du message = nom du fichier). Même branche `carnet-captures-approfondir`, commit `d777b5a`, version 1.13.2, `dist/` local en 1.13.2. Contrôles : tsc OK, 251/251, lint 0 erreur, build OK.

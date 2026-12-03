@@ -128,6 +128,17 @@ const CONFIDENTIALITE: CleI18n[] = [
 
 const CHANGELOG = [
   {
+    version: '1.13.4',
+    title: 'Le coupe-circuit, étape 2 : tes positions se notent toutes seules',
+    items: [
+      "Tu ouvres une position dans TradingView : sa fiche s'ouvre dans ta note, avec l'actif, le sens, la taille et le prix d'entrée. C'est une fiche, jamais un ordre.",
+      "Deux positions en même temps, deux fiches. Une clôture partielle s'ajoute à la fiche, au dernier prix lu.",
+      "Tu fermes la position : la fiche se clôt avec le prix de sortie, gain ou perte, et le cooldown s'ouvre.",
+      "Ce que tu saisis à la main n'est jamais écrasé. Sans note ouverte, rien n'est enregistré : le Carnet te demande d'en ouvrir une.",
+      "Le suivi démarre au clic sur « Lire ma position », et tourne tant que le panneau du Carnet est ouvert.",
+    ],
+  },
+  {
     version: '1.13.3',
     title: 'Mon forfait à jour, et le Max',
     items: [

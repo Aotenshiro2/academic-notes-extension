@@ -4,7 +4,9 @@
 
 > Posée le 20/11/2026 après la démo du live. Brice développe cette fonction en live, devant les élèves, une étape par live. Ce document sert de fil : on le met à jour à la fin de chaque live.
 >
-> **Où on en est (27/11/2026) : étape 1 « Lire » faite**, livrée en 1.11.0 : fusionnée dans `main`, tag `v1.11.0`, envoyée au Chrome Web Store le 27/11/2026 (en examen, `PENDING_REVIEW` ; la 1.10.1 reste en ligne jusqu'à l'accord). Prochaine : étape 2 « Noter ». Détail dans « Journal des lives », en bas.
+> **Où on en est (03/12/2026) : étape 2 « Noter » faite**, codée et testée par Brice en live sur le Paper Trading, en 1.13.4 sur la branche `feat/coupe-circuit-noter` (partie de la 1.13.3 de `carnet-captures-approfondir`). Prochaine : étape 3 « Compter ». Détail dans « Journal des lives », en bas ; l'état de la livraison est dans `ETAT.md`.
+>
+> **Avant (27/11/2026) : étape 1 « Lire » faite**, livrée en 1.11.0 : fusionnée dans `main`, tag `v1.11.0`, envoyée au Chrome Web Store le 27/11/2026 (en examen, `PENDING_REVIEW` ; la 1.10.1 reste en ligne jusqu'à l'accord). Prochaine : étape 2 « Noter ». Détail dans « Journal des lives », en bas.
 
 ## L'idée en une phrase
 
@@ -113,7 +115,7 @@ Conséquence pour le blocage : une coupure décidée pendant que l'onglet est ca
 Chaque étape se montre à l'écran et sert seule, même si la suivante n'arrive jamais.
 
 1. **Lire.** ✅ Fait le 27/11/2026 (1.11.0). Le panneau du Carnet affiche la position ouverte dans TradingView (actif, sens, taille, résultat latent). Rien d'autre.
-2. **Noter.** Une position apparaît : sa fiche s'ouvre dans la note. Elle disparaît : le cooldown est proposé.
+2. **Noter.** ✅ Fait le 03/12/2026 (1.13.4). Une position apparaît : sa fiche s'ouvre dans la note. Elle disparaît : la fiche se clôt et le cooldown est proposé. Une fiche par position, clôtures partielles notées.
 3. **Compter.** Les limites du jour se posent dans le warmup. Le panneau compte les trades et le résultat du jour. Mode témoin : il prévient, il ne bloque pas.
 4. **Bloquer.** Une limite saute : voile sur la plateforme, minuterie, reprise par le cooldown rempli.
 5. **Élargir.** Une plateforme par live, dans l'ordre ci-dessus.
@@ -155,7 +157,42 @@ Chaque étape se montre à l'écran et sert seule, même si la suivante n'arrive
     - Vérifier les conditions d'utilisation de TradingView avant de publier.
   - Cas voisin : panneau déplié mais onglet « Orders » ouvert au lieu de « Positions ». Tableau caché aussi : prévoir le message « Ouvre l'onglet Positions » tant que la piste 3 n'est pas là.
 
+- **Captures automatiques** (idée de Brice, rangée avec l'étape 2, pas codée le 03/12) : une capture du graphique à chaque action sur le trade (ouverture, partielle, fermeture), plus les unités de temps qui l'accompagnent. Le lancement à la main d'un trade capture déjà le graphique (`capturerGraphiqueDuTrade`) : la fiche automatique ne le fait pas encore.
+- **Hors coupe-circuit, signalé pendant le live du 03/12** : la lecture des anciens trades sur captures par « Approfondir » (1.13.0, 1.13.1) ne ressort pas tout. Sur le test de Brice : 5 captures, environ 11 positions, 5 trades rendus par le serveur, 2 dans la note. Ce n'est pas une idée mais un défaut d'une fonction livrée : il se traite dans la conversation dédiée au Carnet, pas en live. Diagnostic écrit dans les notes partagées des sessions (`carnet-captures-anciens-trades-diagnostic.md`).
+
 ## Journal des lives
+
+### Live du 03/12/2026 : étape 2 « Noter »
+
+**Fait**
+
+- Les règles pures dans `src/lib/coupe-circuit/suivi-positions.ts`, avec leurs tests (`tests/suivi-positions.test.ts`) : comparer deux lectures (ouvertes, fermées, tailles changées), ouvrir la fiche, suivre la taille, clore la fiche.
+- `storage.noterPositionOuverte()`, `noterTaillePosition()` et `noterPositionFermee()`. La fiche est un `TradeSegment` de la note, avec un champ `positionLue` (actif, heure vue, heure fermée, dernier résultat lu).
+- Le branchement dans `PositionsTradingView.tsx` (panneau latéral seulement) : une file d'écritures, une fiche par position, la note de chaque fiche retenue.
+- `CurrentNoteView` reçoit `cooldownDemande` : le cooldown du trade s'ouvre à la fermeture de la position.
+- La lecture interne rend aussi le prix moyen d'entrée et le dernier prix (`prixEntree`, `prixActuel`).
+- Guide (historique 1.13.4, confidentialité 13) et politique de confidentialité (3 décembre 2026) : la position lue est maintenant enregistrée dans la note, et part au Journal avec elle.
+
+**Testé par Brice sur le Paper Trading (EURUSD et or)** : fiche à l'ouverture, deux positions, clôture partielle, fermeture, cooldown. « Tout est bon » après la correction des trois retours du premier essai (une seule fiche pour deux positions, partielle ignorée, fiche pas complétée à la fermeture).
+
+**Pas testé** : un future, un vrai broker, le renfort d'une position, le retournement long vers short, le repli sur le tableau (sans prix), une fiche lancée à la main puis complétée, le changement de note position ouverte.
+
+**Ce qu'on a appris**
+
+- La fiche de trade et le cooldown existaient : l'étape 2 est surtout un branchement.
+- Une lecture en panne ne doit jamais fermer une fiche : seules deux lectures réussies se comparent.
+- « Une position à la fois » était un mauvais choix : Brice a ouvert deux positions dès le premier essai.
+- Deux fiches ouvertes en même temps : la note n'en prévoyait qu'une. Les blocs ajoutés vont sous la première fiche ouverte, et quitter la note ne clôt que celle-là.
+- Le suivi ne démarre qu'au clic sur « Lire ma position » : après un rechargement de l'extension, sans ce clic, rien n'est noté.
+- Deux sessions sur le même dépôt : la branche du live est repartie de la 1.13.3 de l'autre session, pour ne pas écraser le `dist` que Brice charge.
+
+**Reste pour l'étape 2 (mises à jour suivantes)**
+
+- Le même branchement dans le plein écran du Carnet.
+- Le prix de sortie est le dernier prix lu (2 s au plus), pas le prix d'exécution.
+- Le résultat lu est stocké dans la note (`positionLue.resultat`) et part au Journal : à revoir avec « Cacher les montants » de l'étape 3.
+- Démarrer le suivi tout seul quand le panneau s'ouvre sur un onglet TradingView.
+- Les captures automatiques (voir les idées plus haut).
 
 ### Live du 27/11/2026 : étape 1 « Lire »
 

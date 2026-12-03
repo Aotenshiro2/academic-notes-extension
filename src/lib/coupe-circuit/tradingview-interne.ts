@@ -77,6 +77,8 @@ export async function lirePositionsInternesTradingView(): Promise<LecturePositio
         taille: Math.abs(p.qty),
         resultat: typeof resultat === 'number' ? Math.round(resultat * 100) / 100 : null,
         devise,
+        ...(typeof p.avgPrice === 'number' && p.avgPrice > 0 ? { prixEntree: p.avgPrice } : {}),
+        ...(typeof p.lastPrice === 'number' && p.lastPrice > 0 ? { prixActuel: p.lastPrice } : {}),
       }
     })
     return { ok: true, positions }

@@ -2,7 +2,9 @@
 // Actif, sens, taille, résultat latent. Rien d'autre : pas de règle, pas d'ordre.
 import { useEffect, useRef, useState } from 'react'
 import { t } from '@/lib/i18n'
+import storage from '@/lib/storage'
 import type { LecturePositions } from '@/lib/coupe-circuit/tradingview-positions'
+import { clePosition, creerSuiviPositions } from '@/lib/coupe-circuit/suivi-positions'
 
 // Le message affiché pour chaque raison d'échec de lecture.
 const MESSAGES = {
@@ -11,7 +13,16 @@ const MESSAGES = {
   format: 'positionsTV.format',
 } as const
 
-export default function PositionsTradingView() {
+interface PositionsTradingViewProps {
+  /** La note ouverte dans le panneau : c'est là que la fiche du trade s'ouvre. */
+  noteId?: string | null
+  /** La note a changé (fiche ouverte) : la vue se recharge. */
+  onNoteChange?: () => void
+  /** La position s'est fermée et sa fiche est close : la note propose le cooldown. */
+  onPositionFermee?: (tradeId: string) => void
+}
+
+export default function PositionsTradingView({ noteId = null, onNoteChange, onPositionFermee }: PositionsTradingViewProps) {
   const [visible, setVisible] = useState(false)
   const [lecture, setLecture] = useState<LecturePositions | null>(null)
   const [enCours, setEnCours] = useState(false)
@@ -85,6 +96,72 @@ export default function PositionsTradingView() {
     }
   }, [lecture])
 
+  // Étape 2 « Noter » : une position apparaît, sa fiche s'ouvre dans la note ;
+  // elle disparaît, la fiche se clôt et le cooldown est proposé.
+  // `fiches` retient, pour chaque position suivie (actif + sens), la note qui
+  // porte sa fiche : une fiche supprimée à la main n'est pas recréée tant que
+  // la position reste la même, et la fermeture retrouve la bonne note.
+  const suiviPositions = useRef(creerSuiviPositions())
+  const fiches = useRef(new Map<string, string>())
+  const [ficheOuverte, setFicheOuverte] = useState(false)
+  // Les rappels du parent, lus au moment de l'appel (ils changent à chaque rendu).
+  const rappels = useRef({ onNoteChange, onPositionFermee })
+  rappels.current = { onNoteChange, onPositionFermee }
+
+  // Les écritures dans la note passent une par une : deux positions lues en
+  // même temps ne doivent pas s'écraser l'une l'autre.
+  const file = useRef<Promise<unknown>>(Promise.resolve())
+  const enFile = (ecriture: () => Promise<void>) => {
+    file.current = file.current.then(ecriture).catch(() => {})
+  }
+
+  useEffect(() => {
+    if (!lecture || !lecture.ok) return
+    const { fermees, tailles } = suiviPositions.current.observer(lecture)
+
+    // Clôture partielle ou renfort : la fiche suit.
+    for (const { avant, maintenant } of tailles) {
+      const noteDeLaFiche = fiches.current.get(clePosition(maintenant))
+      if (!noteDeLaFiche) continue
+      enFile(async () => {
+        if (await storage.noterTaillePosition(noteDeLaFiche, avant, maintenant)) rappels.current.onNoteChange?.()
+      })
+    }
+
+    for (const p of fermees) {
+      const cle = clePosition(p)
+      const noteDeLaFiche = fiches.current.get(cle)
+      fiches.current.delete(cle) // elle peut se rouvrir plus tard
+      if (!noteDeLaFiche) continue
+      enFile(async () => {
+        const tradeId = await storage.noterPositionFermee(noteDeLaFiche, p)
+        if (!tradeId) return
+        rappels.current.onNoteChange?.()
+        // Le cooldown ne s'ouvre que si la note de la fiche est encore à l'écran.
+        if (noteDeLaFiche === noteId) rappels.current.onPositionFermee?.(tradeId)
+      })
+    }
+    if (lecture.positions.length === 0) setFicheOuverte(false)
+
+    // Une fiche par position ouverte : deux positions, deux fiches.
+    if (!noteId) return
+    for (const position of lecture.positions) {
+      const cle = clePosition(position)
+      if (fiches.current.has(cle)) continue
+      fiches.current.set(cle, noteId)
+      enFile(async () => {
+        try {
+          const r = await storage.noterPositionOuverte(noteId, position)
+          if (!r) return
+          setFicheOuverte(true)
+          if (r.cree) rappels.current.onNoteChange?.()
+        } catch {
+          fiches.current.delete(cle) // on réessaiera à la prochaine lecture
+        }
+      })
+    }
+  }, [lecture, noteId])
+
   // Panneau du Carnet fermé : plus de lecture, donc on ne laisse pas un voile orphelin.
   useEffect(() => () => voile(false), [])
 
@@ -137,6 +214,13 @@ export default function PositionsTradingView() {
             </li>
           ))}
         </ul>
+      )}
+
+      {lecture?.ok && lecture.positions.length > 0 && !noteId && (
+        <p className="mt-2 text-xs text-amber-600">{t('positionsTV.ouvreNote')}</p>
+      )}
+      {lecture?.ok && lecture.positions.length > 0 && noteId && ficheOuverte && (
+        <p className="mt-2 text-xs text-muted-foreground">{t('positionsTV.ficheOuverte')}</p>
       )}
     </section>
   )
