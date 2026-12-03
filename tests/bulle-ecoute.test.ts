@@ -102,7 +102,9 @@ test('câblage : service worker, content script, panneau, réglages, guide', () 
   const sw = lire('src/background/service-worker.ts')
   // L'ouverture part avant toute attente, pendant le geste
   const ouvrir = sw.slice(sw.indexOf("case 'BULLE_ECOUTE_OUVRIR'"), sw.indexOf("case 'BULLE_ECOUTE_DEMANDE'"))
-  assert.ok(ouvrir.indexOf('openSidePanel(') > 0 && ouvrir.indexOf('openSidePanel(') < ouvrir.indexOf('await'), 'openSidePanel avant le premier await')
+  // ouvrirCarnet : la fenêtre détachée si elle est ouverte, sinon le panneau
+  assert.ok(ouvrir.indexOf('ouvrirCarnet(') > 0 && ouvrir.indexOf('ouvrirCarnet(') < ouvrir.indexOf('await'), 'ouvrirCarnet avant le premier await')
+  assert.doesNotMatch(ouvrir, /openSidePanel\(/, 'pas de panneau latéral en plus de la fenêtre détachée')
   assert.match(ouvrir, /confierAuPanneau\(\{ type: 'ecoute'/)
   const ui = lire('src/content/bulle-carnet-ui.ts')
   assert.doesNotMatch(ui, /^import (?!type )/m, 'content script : seulement des import type')

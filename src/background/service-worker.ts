@@ -421,10 +421,12 @@ async function handleMessage(
       // 1.14.0 : « Écouter » dans la bulle. Le panneau s'ouvre pendant le
       // geste (sidePanel.open part avant toute attente), puis il reçoit la
       // demande d'écoute pour cet onglet et montre l'avertissement habituel.
+      // Carnet détaché : ouvrirCarnet ramène sa fenêtre, qui prend la demande,
+      // au lieu d'ouvrir un second Carnet dans le panneau latéral.
       case 'BULLE_ECOUTE_OUVRIR': {
         const onglet = sender.tab
         if (!onglet?.id || (sender.frameId ?? 0) !== 0) { sendResponse({ ok: false }); break }
-        const ouverture = openSidePanel(onglet.id)
+        const ouverture = ouvrirCarnet(onglet.id)
         confierAuPanneau({ type: 'ecoute', tabId: onglet.id, windowId: onglet.windowId, at: Date.now() })
         try {
           await ouverture
