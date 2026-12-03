@@ -1,6 +1,23 @@
 # TODO — Le Carnet du Trader (extension)
 <!-- ontologie: id=ch-todo-extension; statut=actif; concerne=extension,mentorat-ia,carnet-premium,ou-anthropic -->
 
+## EN COURS — 1.13.2 : retours de Brice du 01/12 au 03/12 (canal Telegram AOK - Sites)
+
+Relayés par Yume le 03/12/2026, captures dans `D:\6_Societe\Pilotage\Data-Performance\automations\aok-sites\` (numéro du message = nom du fichier). Même branche `carnet-captures-approfondir`, commit `d777b5a`, version 1.13.2, `dist/` local en 1.13.2. Contrôles : tsc OK, 251/251, lint 0 erreur, build OK.
+
+Corrigé en 1.13.2 :
+- [x] **#294643, défaut** : vidéo en français transcrite en anglais. Cause : la langue venait de `<html lang>`, qui sur YouTube est la langue de l'interface du membre (anglais chez Brice). Maintenant : la piste de sous-titres automatiques (`vssId` « a.xx ») si elle correspond à la vidéo de l'adresse, sinon français. Ailleurs que YouTube, `<html lang>` reste utilisé. Whisper ne détecte pas la langue seul : sans langue, transformers.js 4.2 force l'anglais.
+- [x] **#294732, défaut** : pas de bulle sur fr.tradingview.com dans Aside. Cause la plus probable : l'onglet était ouvert avant l'installation du Carnet dans Aside (la capture montre l'onglet « Ao Knowledge - Chrome Web Store » ouvert à côté), et Chrome n'injecte le content script qu'au chargement d'une page. Maintenant : à la première installation, le content script est posé dans les onglets déjà ouverts sur un site de la liste. Pas vérifié dans Aside.
+- [x] **#294733** : clic droit « Proposer le Carnet sur ce site » ajoute le site de la page à la liste de la bulle (et rallume la bulle si elle était coupée), sans ouvrir le panneau.
+- [ ] Essai réel : écoute d'une vidéo française sur un YouTube en anglais ; installation neuve avec TradingView déjà ouvert (Aside) ; ajout d'un site par le clic droit.
+
+Rangé pour plus tard (rien de codé) :
+- **#294642, écoute automatique** : « pourquoi ça ne se propose pas automatique quand je lance une vidéo ? par un pop-up ». Piste : la bulle propose « Écouter la vidéo » sur une page vidéo, comme elle propose le Carnet sur une plateforme. Question en suspens : où lire la transcription (aujourd'hui dans la note de la page, panneau ouvert).
+- **#294646, captures des TF et captures automatiques** (Carnet et Aoka) : les captures des unités de temps qui accompagnent le graphique ; une capture automatique quand une action arrive sur un trade (lié à l'étape 2 « Noter » du live) ; un mode avancé façon journal Notion d'Adrien. Le fichier 294646.jpg est une illustration sans rapport : la bonne capture manque. Aussi transmis à la session Aoka.
+- **#294726 à #294728, référencement** : sur Google, « le carnet du trader » et « le carnet du trader app » ne montrent pas le Carnet ; « le carnet du trader extension » le montre (Chrome Web Store, fiche éditeur Ao Knowledge, post Skool 1.8.4). Il manque une page à nous qui porte le nom : une page du Carnet sur aoknowledge.com, titre « Le Carnet du Trader », lien vers le Store. Chantier site, pas extension.
+- **#294729 à #294731, apparence du panneau** : choisir entre panneau latéral, fenêtre flottante et panneau sur le côté, comme Phantom ou Glasp. Une fenêtre flottante dans la page passerait par le content script (le panneau latéral de Chrome ne flotte pas).
+- **#294736, confidentialité de la lecture** : pouvoir cacher le total en cours de trade (partage d'écran), et choisir ce qui s'affiche : un compte, un groupe de comptes, tous, ou rien, même après « Lire ma position ». À poser dans l'étape 3 « Compter » du live, avant d'élargir à d'autres sites.
+
 ## EN COURS — 1.13.1 : la lecture des captures passe dans « Approfondir » (Brice, 01/12/2026)
 
 Codée le 01/12/2026 sur la branche `carnet-captures-approfondir` (worktree `~/Projects/_worktrees/carnet-1-13-0`, depuis `main` `169229f`), pas poussée, rien au Store. `dist/` local en 1.13.1.
