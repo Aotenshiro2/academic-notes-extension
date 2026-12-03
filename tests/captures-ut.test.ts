@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   DUREE_CAPTURES_UT_MS, STABILITE_UT_MS, nouvelleSession, sessionOuverte, arreterSession, cleUT, changementUT,
-  noterLecture, deciderUT, reserverUT, confirmerUT, libererUT, nomUT, resumeUT, legendeUT,
+  noterLecture, deciderUT, reserverUT, confirmerUT, libererUT, nomUT, resumeUT, legendeUT, marquerPriseAuLancement,
   type LectureUT, type SessionUT,
 } from '../src/lib/captures-ut.ts'
 
@@ -120,4 +120,22 @@ test('le suivi de l\'UT ne touche jamais au graphique ni ne lance de minuterie p
     assert.doesNotMatch(source, /\bsetInterval\s*\(/, `${chemin} relance une minuterie`)
     assert.doesNotMatch(source, /\.click\s*\(|dispatchEvent\s*\(|executeScript/, `${chemin} agit sur la page`)
   }
+})
+
+test('depuis la proposition au lancement : l UT du lancement compte comme prise, pas de seconde capture', () => {
+  let s = marquerPriseAuLancement(nouvelleSession(0), H4)
+  assert.equal(deciderUT(noterLecture(s, H4, 0), H4, 5000), 'deja-prise')
+  const prises: boolean[] = []
+  for (const [l, t] of [[H4, 1000], [H1, 5000], [M15, 9000]] as const) {
+    const r = afficher(s, l, t)
+    s = r.s
+    prises.push(r.capturee)
+  }
+  assert.deepEqual(prises, [false, true, true])
+  assert.equal(resumeUT(s), 'H4 (lancement), H1, M15')
+  assert.equal(resumeUT(s, 'start'), 'H4 (start), H1, M15')
+  // Sans UT lisible au lancement : rien n est marque.
+  assert.equal(marquerPriseAuLancement(nouvelleSession(0), { symbole: 'NQ1!', uniteTemps: null }).prises.length, 0)
+  // Le bouton du menu ne marque rien : l UT de depart se capture.
+  assert.equal(afficher(nouvelleSession(0), H4, 0).capturee, true)
 })

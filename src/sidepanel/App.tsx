@@ -349,13 +349,13 @@ function App() {
     ouvrirNote: setCurrentNoteId,
     rafraichir: async () => { await loadData(); setNoteRefreshTrigger(Date.now()) },
     // Au lancement d'un trade : la même proposition, seulement si un graphique TradingView est à l'écran.
-    proposerCapturesUT: (noteId) => {
+    proposerCapturesUT: (noteId, tradeId) => {
       if (capturesUT.etat.actif) return
       void trouverGraphique().then(onglet => {
         if (!onglet) return
         toast.avecAction('info', t('capturesUT.proposition'), {
           label: t('capturesUT.geste'),
-          onClick: () => { void capturesUT.demarrer(noteId) },
+          onClick: () => { void capturesUT.demarrer(noteId, tradeId) },
         })
       })
     },

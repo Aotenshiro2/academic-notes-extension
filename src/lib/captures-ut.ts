@@ -30,6 +30,8 @@ export interface PriseUT {
   uniteTemps: string
   /** Le nom montré au membre : « H4 », « M15 », « D1 ». */
   nom: string
+  /** Déjà prise par la capture automatique du lancement du trade : comptée, pas recapturée. */
+  lancement?: boolean
 }
 
 export interface SessionUT {
@@ -136,9 +138,20 @@ export function nomUT(norme: string | null | undefined): string | null {
   }
 }
 
-/** Ce que dit l'indicateur : « H4, H1 » (les UT prises, dans l'ordre). */
-export function resumeUT(s: SessionUT | null | undefined): string {
-  return (s?.prises ?? []).map(p => p.nom).join(', ')
+/**
+ * Captures parties de la proposition au lancement d'un trade : l'UT affichée
+ * à ce moment est déjà dans la capture du lancement. Elle compte comme prise
+ * (pas de seconde image), et l'indicateur la nomme « H4 (lancement) ».
+ */
+export function marquerPriseAuLancement(s: SessionUT, l: LectureUT | null | undefined): SessionUT {
+  const cle = cleUT(l)
+  if (!cle || !l?.uniteTemps || s.prises.some(p => p.cle === cle)) return s
+  return { ...s, prises: [...s.prises, { cle, symbole: l.symbole, uniteTemps: l.uniteTemps, nom: nomUT(l.uniteTemps) ?? l.uniteTemps, lancement: true }] }
+}
+
+/** Ce que dit l'indicateur : « H4 (lancement), H1 » (les UT prises, dans l'ordre). */
+export function resumeUT(s: SessionUT | null | undefined, motLancement = 'lancement'): string {
+  return (s?.prises ?? []).map(p => (p.lancement ? `${p.nom} (${motLancement})` : p.nom)).join(', ')
 }
 
 /** Le texte sous l'image : « UT H4, NQ1!, 09:40 ». */

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from './toast'
 import { t, locale } from './i18n'
+import storage from './storage'
 import { lireGraphique, type GraphiqueLu, type PageLue } from './capture-graphique.ts'
 import {
   DUREE_CAPTURES_UT_MS, STABILITE_UT_MS, arreterSession, cleUT, confirmerUT, deciderUT, legendeUT, libererUT,
-  nomUT, noterLecture, nouvelleSession, reserverUT, resumeUT, type LectureUT, type SessionUT,
+  marquerPriseAuLancement, nomUT, noterLecture, nouvelleSession, reserverUT, resumeUT, type LectureUT, type SessionUT,
 } from './captures-ut.ts'
 import { capturerUT, trouverGraphique, type OngletSuivi } from './captures-ut-chrome'
 
@@ -53,7 +54,7 @@ export function useCapturesUT(options: { onCapture?: (noteId: string) => void } 
   onCapture.current = options.onCapture
 
   const publier = (s: Suivi | null) => {
-    setEtat(s ? { actif: true, jusqua: s.session.fin, prises: resumeUT(s.session) } : { actif: false, jusqua: null, prises: '' })
+    setEtat(s ? { actif: true, jusqua: s.session.fin, prises: resumeUT(s.session, t('capturesUT.lancement')) } : { actif: false, jusqua: null, prises: '' })
   }
 
   const terminer = useCallback((dire: boolean) => {
@@ -67,7 +68,7 @@ export function useCapturesUT(options: { onCapture?: (noteId: string) => void } 
     if (dire) {
       // Attendre la capture en cours avant de dire ce qui a été pris.
       void s.file.then(() => {
-        const prises = resumeUT(s.session)
+        const prises = resumeUT(s.session, t('capturesUT.lancement'))
         toast.info(prises ? t('capturesUT.fini', { uts: prises }) : t('capturesUT.finiVide'))
       })
     }
@@ -108,8 +109,20 @@ export function useCapturesUT(options: { onCapture?: (noteId: string) => void } 
   const essayerRef = useRef(essayer)
   essayerRef.current = essayer
 
-  const demarrer = useCallback(async (noteId: string | null) => {
+  /**
+   * `depuisLancement` : l'id du trade quand les captures partent de la
+   * proposition au lancement. L'UT de la capture du lancement compte alors
+   * comme déjà prise. Le bouton du menu n'en passe pas : l'UT de départ se capture.
+   */
+  const demarrer = useCallback(async (noteId: string | null, depuisLancement?: string) => {
     if (!noteId || suivi.current) return
+    let dejaPrise: LectureUT | null = null
+    if (depuisLancement) {
+      const note = await storage.getNote(noteId).catch(() => undefined)
+      const bloc = note?.messages?.find(m => m.auto === 'lancement' && m.tradeRef === depuisLancement)
+      const g = bloc ? lireGraphique({ tabId: 0, windowId: 0, url: bloc.metadata?.sourceUrl, titre: bloc.metadata?.sourceTitle }) : null
+      if (g && bloc?.uniteTemps) dejaPrise = { symbole: g.symbole, uniteTemps: bloc.uniteTemps }
+    }
     const onglet = await trouverGraphique()
     if (!onglet) {
       toast.info(t('capturesUT.pasDeGraphique'))
@@ -127,7 +140,7 @@ export function useCapturesUT(options: { onCapture?: (noteId: string) => void } 
       noteId,
       onglet,
       port,
-      session: nouvelleSession(maintenant),
+      session: marquerPriseAuLancement(nouvelleSession(maintenant), dejaPrise),
       derniere: { lecture: null, g: null },
       dernierBloc: null,
       file: Promise.resolve(),
