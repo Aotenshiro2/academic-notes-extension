@@ -41,6 +41,25 @@ export interface BilanLectureCaptures {
 
 const pause = (ms: number) => new Promise(r => setTimeout(r, ms))
 
+/**
+ * 1.13.5 : le dépôt de l'image, avec un essai de plus après 1,5 s. L'essai
+ * sans tête du 03/12 a montré qu'un dépôt raté suffit à reproduire le test
+ * de Brice (2 captures lues sur 5) : on ne laisse plus filer une capture sur
+ * un raté passager.
+ */
+async function deposerAvecUnEssaiDePlus(ref: string, image: string): Promise<string | null> {
+  for (let essai = 0; essai < 2; essai++) {
+    if (essai) await new Promise(r => setTimeout(r, 1500))
+    try {
+      const url = await deposerImagePourLecture(image)
+      if (url) return url
+    } catch (e) {
+      console.warn('[captures] dépôt de l image refusé', ref, e)
+    }
+  }
+  return null
+}
+
 async function lireUneCapture(noteId: string, ref: string, url: string): Promise<ReponseRoute> {
   const demande = { extensionNoteId: noteId, messageRef: ref, url }
   try {
@@ -76,11 +95,7 @@ export async function lireCapturesDeLaNote(
     while (!etat.arret && etat.reste.length) {
       const ref = etat.reste[0]
       const avant = etat.faites.length
-      let url: string | null = null
-      try { url = await deposerImagePourLecture(parRef.get(ref)?.content ?? '') } catch (e) {
-        console.warn('[captures] dépôt de l image refusé', ref, e)
-        url = null
-      }
+      const url = await deposerAvecUnEssaiDePlus(ref, parRef.get(ref)?.content ?? '')
       if (!url) {
         etat = { ...etat, reste: etat.reste.slice(1), faites: [...etat.faites, { messageRef: ref, trades: [], erreur: 'illisible' }] }
       } else {
