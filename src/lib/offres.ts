@@ -32,7 +32,8 @@ export const OFFRES = {
     lien: 'https://buy.stripe.com/7sY00jaWK6Ev5Q96MF7ok01',
     // 57,50 € par an ramenés au mois
     prix: 4.79,
-    barre: 5.99 as number | null,
+    // (03/12/2026) Plus de prix barré : fin du Black Friday, ni « -20 % » ni « lancement ».
+    barre: null as number | null,
     totalAn: 57.5 as number | null,
     // 12 x 5,99 € = 71,88 €, moins 57,50 €
     economie: 14.38 as number | null,

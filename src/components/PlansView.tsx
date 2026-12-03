@@ -215,20 +215,12 @@ function PlansView({ onBack }: { onBack: () => void }) {
               }`}
             >
               {p === 'mois' ? t('forfait.mensuel') : t('forfait.annuel')}
-              {p === 'an' && (
-                <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
-                  {t('forfait.remise')}
-                </span>
-              )}
             </button>
           ))}
         </div>
 
         <div className="flex items-center justify-between mb-1">
           <span className="text-xs font-medium text-muted-foreground">Carnet Premium</span>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">
-            {t('forfait.lancement')}
-          </span>
         </div>
 
         {/* Le prix domine. Le cadenas ouvert à sa hauteur dit ce que ça fait. */}

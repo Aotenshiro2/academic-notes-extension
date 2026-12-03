@@ -423,9 +423,6 @@ function MentoratView({ onBack, onOpenAccount, onOpenSupport, onOpenPlans }: Men
           <div className="p-4 border border-border bg-card rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">Carnet Premium</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">
-                {t('forfait.lancement')}
-              </span>
             </div>
 
             {/* Le prix domine, le cadenas ouvert dit ce que ça fait. Même
