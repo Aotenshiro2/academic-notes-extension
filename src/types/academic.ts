@@ -495,7 +495,7 @@ export type MessageType =
   | 'BULLE_CARNET_DEMANDE'
   | 'BULLE_CARNET_OUVRIR'
   | 'BULLE_CARNET_RETIRER'
-  // 1.13.6 : la bulle propose « Écouter » au démarrage d'une vidéo
+  // 1.14.0 : la bulle propose « Écouter » au démarrage d'une vidéo
   | 'BULLE_ECOUTE_DEMANDE'
   | 'BULLE_ECOUTE_OUVRIR'
   | 'BULLE_ECOUTE_RETIRER'

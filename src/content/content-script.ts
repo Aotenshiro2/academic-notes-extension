@@ -422,7 +422,7 @@ function init() {
   // 1.9.2 : la bulle « Ouvrir le Carnet », sur les sites de la liste
   // (document_idle : la page est chargée)
   proposerLaBulle().catch(() => { /* rien à proposer */ })
-  // 1.13.6 : au démarrage d'une vidéo, la bulle propose « Écouter »
+  // 1.14.0 : au démarrage d'une vidéo, la bulle propose « Écouter »
   surveillerLesVideos()
 }
 

@@ -13,6 +13,7 @@ import { transcribePcm, type DictationProgress } from './dictation'
 import { DecoupeurTranches, blocTranscription, decoderPcm16, estSilencieux, nettoyerTexte } from './ecoute-tranches'
 import { t, type CleI18n } from './i18n'
 import { toast } from './toast'
+import { ongletCible } from './fenetre-detachee'
 
 /** Même valeur que dans content/ecoute-video-page.ts */
 const NOM_PORT = 'carnet-ecoute-video'
@@ -74,12 +75,12 @@ function sonderCadre() {
   }
 }
 
-/** `tabId` : l'onglet de la bulle « Écouter » (1.13.6) ; sans lui, l'onglet actif de la fenêtre. */
+/** `tabId` : l'onglet de la bulle « Écouter » (1.14.0) ; sans lui, l'onglet actif de la fenêtre. */
 export async function detecterVideoOnglet(tabId?: number): Promise<VideoOnglet | null> {
   try {
     const onglet = typeof tabId === 'number'
       ? await chrome.tabs.get(tabId)
-      : (await chrome.tabs.query({ active: true, currentWindow: true }))[0]
+      : await ongletCible()
     if (!onglet?.id || !/^https?:|^file:/.test(onglet.url ?? '')) return null
     const resultats = await chrome.scripting.executeScript({ target: { tabId: onglet.id, allFrames: true }, func: sonderCadre })
     const lus = resultats.map(r => r.result).filter((r): r is ReturnType<typeof sonderCadre> => !!r)
@@ -288,7 +289,7 @@ export function useEcouteVideo({ poserBloc, noteCourante }: OptionsEcoute) {
     traiter(premier)
   }, [majEcoute])
 
-  // `tabId` : la demande vient de la bulle « Écouter » de cet onglet (1.13.6) ;
+  // `tabId` : la demande vient de la bulle « Écouter » de cet onglet (1.14.0) ;
   // on relit sa vidéo plutôt que celle vue à l'ouverture du menu.
   const demander = useCallback(async (tabId?: number) => {
     const v = typeof tabId === 'number' ? await detecterVideoOnglet(tabId) : (video ?? await detecterVideoOnglet())

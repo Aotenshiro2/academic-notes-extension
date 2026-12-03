@@ -11,6 +11,7 @@ import { getShowMeta } from './show-meta'
 import { getAffichageSecours } from './affichage-secours'
 import { lireDernierEnvoi, lireErreurs } from './diagnostic-traces'
 import { bornerDiagnostic, cadenceLocale, construireDiagnostic, type Diagnostic } from './diagnostic-pur'
+import { ongletCible } from './fenetre-detachee'
 
 const CLE_ENVOIS = 'carnetDiagnosticEnvois'
 
@@ -64,7 +65,7 @@ async function lireNavigateur() {
 
 async function lireZoomOnglet(): Promise<number | null> {
   try {
-    const [onglet] = await chrome.tabs.query({ active: true, currentWindow: true })
+    const onglet = await ongletCible()
     return onglet?.id ? await chrome.tabs.getZoom(onglet.id) : null
   } catch {
     return null

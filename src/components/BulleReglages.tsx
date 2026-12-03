@@ -9,6 +9,7 @@ import {
   CLE_BULLE, ajouterSite, departComplet, hoteDansListe, lireReglagesBulle, nomSite,
   normaliserHote, reglagesBulleDefaut, remettreDepart, retirerSite, type ReglagesBulle,
 } from '@/lib/bulle-carnet'
+import { ongletCible } from '@/lib/fenetre-detachee'
 
 // La bulle « Ouvrir le Carnet » (1.9.2) : l'interrupteur, la liste des sites
 // et « Ajouter ce site ». Lu à l'ouverture des réglages, écrit au geste.
@@ -38,7 +39,7 @@ export default function BulleReglages() {
   const ajouterCeSite = async () => {
     let hote: string | null = null
     try {
-      const [onglet] = await chrome.tabs.query({ active: true, currentWindow: true })
+      const onglet = await ongletCible()
       hote = onglet?.url ? normaliserHote(onglet.url) : null
     } catch { /* onglet illisible */ }
     if (!hote) { toast.info(t('reglages.bullePasDePage')); return }
@@ -118,7 +119,7 @@ export default function BulleReglages() {
   )
 }
 
-// 1.13.6 : « Proposer l'écoute des vidéos » (lib/bulle-ecoute.ts). Allumé par
+// 1.14.0 : « Proposer l'écoute des vidéos » (lib/bulle-ecoute.ts). Allumé par
 // défaut ; la liste des sites retirés par « Ne plus proposer ici », chacun
 // remis d'un clic.
 function EcouteReglages() {

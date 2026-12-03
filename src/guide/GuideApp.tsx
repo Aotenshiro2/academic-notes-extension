@@ -68,6 +68,15 @@ const WORKFLOWS: { title: CleI18n; steps: CleI18n[] }[] = [
     ],
   },
   {
+    title: 'guide.flowDetacher',
+    steps: [
+      'guide.flowDetacher1',
+      'guide.flowDetacher2',
+      'guide.flowDetacher3',
+      'guide.flowDetacher4',
+    ],
+  },
+  {
     title: 'guide.flowAnalyse',
     steps: [
       'guide.flowAnalyse1',
@@ -128,12 +137,16 @@ const CONFIDENTIALITE: CleI18n[] = [
 
 const CHANGELOG = [
   {
-    version: '1.13.6',
-    title: 'Le Carnet te propose d’écouter tes vidéos',
+    version: '1.14.0',
+    title: 'Le Carnet écoute tes vidéos et se détache du panneau',
     items: [
       "Tu lances une vidéo d'au moins une minute : la bulle, en bas à droite, te propose « Écouter cette vidéo avec le Carnet ? ». Un clic sur « Écouter », et le panneau s'ouvre directement sur l'écoute de cette vidéo, avec l'avertissement habituel.",
       "Elle vient une fois par vidéo, pas si le Carnet est déjà ouvert, jamais sur tes plateformes de trading ni sur une pub ou une vidéo sans le son. La croix la ferme, « Ne plus proposer ici » la retire de ce site.",
       "Dans les réglages, sous la bulle : « Proposer l'écoute des vidéos » pour l'arrêter partout, et la liste des sites retirés, chacun se remet d'un clic.",
+      "Nouveau bouton « Détacher » en haut du panneau : le Carnet s'ouvre dans une petite fenêtre que tu places où tu veux, sur un second écran par exemple. Par défaut, rien ne change : le Carnet reste dans le panneau latéral.",
+      "La fenêtre suit l'onglet que tu regardes dans ton navigateur : la note de la page, « Capturer cette page », la capture intelligente, la capture d'écran et l'écoute visent ta page, pas la fenêtre du Carnet.",
+      "Elle garde sa taille et sa place d'une fois sur l'autre. « Rattacher » la ferme et remet le Carnet dans le panneau latéral.",
+      "Une limite de Chrome : une extension ne peut pas garder sa fenêtre au-dessus de la page. Un second écran, ou un coin de ton écran, fait très bien l'affaire.",
     ],
   },
   {

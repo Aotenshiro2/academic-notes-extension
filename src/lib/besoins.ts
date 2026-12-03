@@ -18,6 +18,7 @@ import {
 import {
   envoyerSignal, lireLivres, plateformeDe, type BesoinLivre, type CleSignal, type IssueSignal,
 } from './besoins-decouverte'
+import { ongletCible } from './fenetre-detachee'
 
 export type ReponsePrevus =
   | { etat: 'ok'; besoins: BesoinPrevu[] }
@@ -108,7 +109,7 @@ export function signalerFriction(cle: CleSignal, contexte?: Record<string, unkno
 export async function plateformeOnglet(tabId?: number): Promise<string> {
   try {
     const onglet = tabId === undefined
-      ? (await chrome.tabs.query({ active: true, currentWindow: true }))[0]
+      ? await ongletCible()
       : await chrome.tabs.get(tabId)
     return plateformeDe(onglet?.url)
   } catch {

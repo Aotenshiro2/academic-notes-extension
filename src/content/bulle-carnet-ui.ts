@@ -37,7 +37,7 @@ export async function proposerLaBulle(): Promise<void> {
   if (reponse?.proposer && reponse.textes) afficherBulle(reponse.textes, GESTES_CARNET)
 }
 
-// ── 1.13.6 : « Écouter cette vidéo avec le Carnet ? » (lib/bulle-ecoute.ts) ──
+// ── 1.14.0 : « Écouter cette vidéo avec le Carnet ? » (lib/bulle-ecoute.ts) ──
 
 /**
  * Copie de `dureeSuffisante` (lib/bulle-ecoute.ts, DUREE_MIN_S = 60),

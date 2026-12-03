@@ -1,4 +1,4 @@
-// La bulle propose « Écouter » au démarrage d'une vidéo (1.13.6, #294642).
+// La bulle propose « Écouter » au démarrage d'une vidéo (1.14.0, #294642).
 //
 // Retour d'un membre : « pourquoi ça ne se propose pas automatiquement quand
 // je lance une vidéo ? ». Option A validée par Brice : quand la lecture d'une
