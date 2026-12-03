@@ -1197,6 +1197,15 @@ const FR = {
   'reglages.bullePasDePage': 'Ouvre d’abord ta plateforme dans l’onglet actif.',
   'reglages.bulleRetirer': 'Retirer {site}',
   'reglages.bulleDefaut': 'Remettre les plateformes de départ',
+  // 1.13.6 : la bulle propose « Écouter » au démarrage d'une vidéo
+  'bulleEcoute.titre': 'Écouter cette vidéo avec le Carnet ?',
+  'bulleEcoute.ecouter': 'Écouter',
+  'bulleEcoute.cliqueIcone': 'Clique sur l’icône du Carnet dans la barre de ton navigateur, puis sur « Écouter la vidéo ».',
+  'bulleEcoute.retire': 'C’est noté, le Carnet ne proposera plus d’écouter les vidéos de ce site. Tu peux le remettre dans les réglages du Carnet.',
+  'reglages.bulleEcoute': 'Proposer l’écoute des vidéos',
+  'reglages.bulleEcouteDesc': 'Quand une vidéo d’au moins une minute démarre, la bulle te propose de l’écouter avec le Carnet. Une fois par vidéo, jamais sur tes plateformes de trading.',
+  'reglages.bulleEcouteRetires': 'Sites où l’écoute ne se propose plus',
+  'reglages.bulleEcouteRemettre': 'Remettre {site}',
 
   // Cooldown d'un trade (CooldownPopover)
   'cooldown.emotion': 'Émotion',
@@ -2533,6 +2542,14 @@ const EN: Partial<Record<CleI18n, string>> = {
   'reglages.bullePasDePage': 'First open your platform in the active tab.',
   'reglages.bulleRetirer': 'Remove {site}',
   'reglages.bulleDefaut': 'Restore the default platforms',
+  'bulleEcoute.titre': 'Listen to this video with the Carnet?',
+  'bulleEcoute.ecouter': 'Listen',
+  'bulleEcoute.cliqueIcone': 'Click the Carnet icon in your browser toolbar, then “Listen to the video”.',
+  'bulleEcoute.retire': 'Got it, the Carnet won’t offer to listen to videos on this site anymore. You can bring it back in the Carnet settings.',
+  'reglages.bulleEcoute': 'Offer to listen to videos',
+  'reglages.bulleEcouteDesc': 'When a video of at least one minute starts, the bubble offers to listen to it with the Carnet. Once per video, never on your trading platforms.',
+  'reglages.bulleEcouteRetires': 'Sites where listening is no longer offered',
+  'reglages.bulleEcouteRemettre': 'Bring back {site}',
 
   'cooldown.emotion': 'Emotion',
   'cooldown.emotionAide': 'What I felt on this trade',

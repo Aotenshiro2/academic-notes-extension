@@ -128,6 +128,15 @@ const CONFIDENTIALITE: CleI18n[] = [
 
 const CHANGELOG = [
   {
+    version: '1.13.6',
+    title: 'Le Carnet te propose d’écouter tes vidéos',
+    items: [
+      "Tu lances une vidéo d'au moins une minute : la bulle, en bas à droite, te propose « Écouter cette vidéo avec le Carnet ? ». Un clic sur « Écouter », et le panneau s'ouvre directement sur l'écoute de cette vidéo, avec l'avertissement habituel.",
+      "Elle vient une fois par vidéo, pas si le Carnet est déjà ouvert, jamais sur tes plateformes de trading ni sur une pub ou une vidéo sans le son. La croix la ferme, « Ne plus proposer ici » la retire de ce site.",
+      "Dans les réglages, sous la bulle : « Proposer l'écoute des vidéos » pour l'arrêter partout, et la liste des sites retirés, chacun se remet d'un clic.",
+    ],
+  },
+  {
     version: '1.13.5',
     title: 'Tes anciens trades sur captures : plus aucun ne se perd',
     items: [

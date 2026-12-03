@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react'
-import { MessageSquare, Plus, X } from 'lucide-react'
+import { Headphones, MessageSquare, Plus, RotateCcw, X } from 'lucide-react'
+import {
+  CLE_BULLE_ECOUTE, lireReglagesEcoute, reglagesEcouteDefaut, remettreSiteEcoute, type ReglagesEcoute,
+} from '@/lib/bulle-ecoute'
 import { toast } from '@/lib/toast'
 import { t } from '@/lib/i18n'
 import {
@@ -110,6 +113,75 @@ export default function BulleReglages() {
           </>
         )}
       </div>
+      <EcouteReglages />
+    </div>
+  )
+}
+
+// 1.13.6 : « Proposer l'écoute des vidéos » (lib/bulle-ecoute.ts). Allumé par
+// défaut ; la liste des sites retirés par « Ne plus proposer ici », chacun
+// remis d'un clic.
+function EcouteReglages() {
+  const [reglages, setReglages] = useState<ReglagesEcoute | null>(null)
+
+  useEffect(() => {
+    let vivant = true
+    chrome.storage.local.get(CLE_BULLE_ECOUTE)
+      .then(lu => { if (vivant) setReglages(lireReglagesEcoute(lu[CLE_BULLE_ECOUTE])) })
+      .catch(() => { if (vivant) setReglages(reglagesEcouteDefaut()) })
+    return () => { vivant = false }
+  }, [])
+
+  if (!reglages) return null
+
+  const ecrire = (r: ReglagesEcoute) => {
+    setReglages(r)
+    chrome.storage.local.set({ [CLE_BULLE_ECOUTE]: r }).catch(error => console.warn('[Réglages] Écoute des vidéos non enregistrée :', error))
+  }
+
+  return (
+    <div className="mt-3 p-3 bg-muted/50 rounded-lg space-y-3" id="reglage-bulle-ecoute">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-foreground flex items-center">
+            <Headphones size={14} className="mr-1.5 flex-shrink-0" />
+            {t('reglages.bulleEcoute')}
+          </p>
+          <p className="text-sm text-muted-foreground mt-1">{t('reglages.bulleEcouteDesc')}</p>
+        </div>
+        <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
+          <input
+            type="checkbox"
+            checked={reglages.actif}
+            onChange={(e) => ecrire({ ...reglages, actif: e.target.checked })}
+            className="sr-only peer"
+            aria-label={t('reglages.bulleEcoute')}
+            data-reglage-ecoute
+          />
+          <div className={INTERRUPTEUR}></div>
+        </label>
+      </div>
+
+      {reglages.actif && reglages.retires.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-xs text-muted-foreground">{t('reglages.bulleEcouteRetires')}</p>
+          <ul className="space-y-1">
+            {reglages.retires.map(hote => (
+              <li key={hote} data-site-retire-ecoute={hote} className="flex items-center justify-between gap-2 rounded-md bg-background px-2.5 py-1.5 text-sm">
+                <span className="min-w-0 truncate font-medium text-foreground">{hote}</span>
+                <button
+                  onClick={() => ecrire(remettreSiteEcoute(reglages, hote))}
+                  className="flex items-center gap-1 p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted flex-shrink-0 text-xs"
+                  aria-label={t('reglages.bulleEcouteRemettre', { site: hote })}
+                  title={t('reglages.bulleEcouteRemettre', { site: hote })}
+                >
+                  <RotateCcw size={13} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }

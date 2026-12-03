@@ -74,9 +74,12 @@ function sonderCadre() {
   }
 }
 
-export async function detecterVideoOnglet(): Promise<VideoOnglet | null> {
+/** `tabId` : l'onglet de la bulle « Écouter » (1.13.6) ; sans lui, l'onglet actif de la fenêtre. */
+export async function detecterVideoOnglet(tabId?: number): Promise<VideoOnglet | null> {
   try {
-    const [onglet] = await chrome.tabs.query({ active: true, currentWindow: true })
+    const onglet = typeof tabId === 'number'
+      ? await chrome.tabs.get(tabId)
+      : (await chrome.tabs.query({ active: true, currentWindow: true }))[0]
     if (!onglet?.id || !/^https?:|^file:/.test(onglet.url ?? '')) return null
     const resultats = await chrome.scripting.executeScript({ target: { tabId: onglet.id, allFrames: true }, func: sonderCadre })
     const lus = resultats.map(r => r.result).filter((r): r is ReturnType<typeof sonderCadre> => !!r)
@@ -285,8 +288,10 @@ export function useEcouteVideo({ poserBloc, noteCourante }: OptionsEcoute) {
     traiter(premier)
   }, [majEcoute])
 
-  const demander = useCallback(async () => {
-    const v = video ?? await detecterVideoOnglet()
+  // `tabId` : la demande vient de la bulle « Écouter » de cet onglet (1.13.6) ;
+  // on relit sa vidéo plutôt que celle vue à l'ouverture du menu.
+  const demander = useCallback(async (tabId?: number) => {
+    const v = typeof tabId === 'number' ? await detecterVideoOnglet(tabId) : (video ?? await detecterVideoOnglet())
     if (!v) { toast.error(t('ecoute.erreurAucune')); return }
     if (v.dansUnCadre) { toast.error(t('ecoute.erreurCadre')); return }
     let averti = false

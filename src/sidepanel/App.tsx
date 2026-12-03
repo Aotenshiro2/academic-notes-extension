@@ -590,6 +590,14 @@ function App() {
     ecrans.fermer()
     const cible: CibleOnglet = { tabId: demande.tabId, windowId: demande.windowId }
 
+    // 1.13.6 : « Écouter » dans la bulle : le même chemin que le bouton
+    // « Écouter la vidéo », pour la vidéo de CET onglet (avertissement
+    // compris). Une écoute déjà en cours n'est pas interrompue.
+    if (demande.type === 'ecoute') {
+      if (ecoute.etat.etape !== 'ecoute') await ecoute.demander(demande.tabId)
+      return
+    }
+
     if (demande.type === 'capture-intelligente') {
       if (currentNoteId) await captureIntelligenteDansNote(cible)
       else await captureIntelligente(cible)
