@@ -128,6 +128,15 @@ const CONFIDENTIALITE: CleI18n[] = [
 
 const CHANGELOG = [
   {
+    version: '1.13.2',
+    title: 'Écoute dans la bonne langue, bulle plus présente',
+    items: [
+      "« Écouter la vidéo » transcrit dans la langue de la vidéo, plus dans celle de ton YouTube : une vidéo en français reste en français même si ton YouTube est en anglais.",
+      "Tu installes le Carnet avec ta plateforme déjà ouverte ? La bulle « Ouvrir le Carnet » s'y propose tout de suite, sans recharger la page.",
+      "Clic droit sur une page, « Proposer le Carnet sur ce site » : le site rejoint la liste de la bulle, sans passer par les réglages.",
+    ],
+  },
+  {
     version: '1.13.1',
     title: 'La lecture des captures passe dans Approfondir',
     items: [

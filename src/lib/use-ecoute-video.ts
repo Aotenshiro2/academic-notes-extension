@@ -50,7 +50,25 @@ function sonderCadre() {
   // celles que la capture intelligente reprend (smart-capture/strategies/youtube.ts)
   const youtube = /(^|\.)youtube\.com$/.test(location.hostname) && location.pathname === '/watch'
   const sousTitres = youtube && Array.from(document.scripts).some(s => (s.textContent ?? '').includes('"captionTracks":'))
-  return { videos: videos.length, haut: window === window.top, sousTitres, lang: document.documentElement.lang || '' }
+  // La langue parlée (1.13.2, retour de Brice du 03/12 : vidéo en français
+  // transcrite en anglais). Sur YouTube, <html lang> est la langue de
+  // l'interface du membre, pas celle de la vidéo : on ne s'en sert pas. La
+  // piste de sous-titres automatiques (vssId « a.xx ») dit la langue parlée.
+  // Une page YouTube naviguée sans rechargement garde les données de la
+  // première vidéo : elles ne comptent que si elles portent l'id de l'adresse.
+  let langueVideo = ''
+  if (youtube) {
+    const id = new URLSearchParams(location.search).get('v') ?? ''
+    const donnees = Array.from(document.scripts).map(s => s.textContent ?? '').find(t => t.includes('"captionTracks":'))
+    if (donnees && id && donnees.includes('"videoId":"' + id + '"')) {
+      const piste = /"vssId":"a\.([A-Za-z-]+)"/.exec(donnees) ?? /"vssId":"\.([A-Za-z-]+)"/.exec(donnees)
+      langueVideo = piste?.[1] ?? ''
+    }
+  }
+  return {
+    videos: videos.length, haut: window === window.top, sousTitres,
+    lang: youtube ? '' : (document.documentElement.lang || ''), langueVideo,
+  }
 }
 
 export async function detecterVideoOnglet(): Promise<VideoOnglet | null> {
@@ -67,7 +85,7 @@ export async function detecterVideoOnglet(): Promise<VideoOnglet | null> {
       tabId: onglet.id,
       sousTitres: !!haut?.sousTitres,
       dansUnCadre: !enHaut,
-      langue: /^en\b/i.test(haut?.lang ?? '') ? 'english' : 'french',
+      langue: /^en\b/i.test(haut?.langueVideo || haut?.lang || '') ? 'english' : 'french',
     }
   } catch {
     return null // page interne du navigateur, onglet fermé...

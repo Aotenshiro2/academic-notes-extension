@@ -6,7 +6,7 @@ import { installerCaptureErreurs } from '@/lib/diagnostic-traces'
 import { CLE_DEMANDE_PANNEAU, type DemandePanneau } from '@/lib/demandes-panneau'
 import {
   CLE_BULLE, CLE_BULLE_ONGLETS, hoteDansListe, lireReglagesBulle, marquerOnglet,
-  ongletDejaPropose, reglagesBulleDefaut, retirerSite, type TextesBulle,
+  ongletDejaPropose, reglagesBulleDefaut, retirerSite, ajouterSite, type TextesBulle,
 } from '@/lib/bulle-carnet'
 import { CLE_LANGUE, langueDepuisStockage, tPour, type Langue } from '@/lib/i18n'
 import { ecouterLiensDeConnexion } from '@/lib/connexion-lien-extension'
@@ -81,10 +81,14 @@ chrome.runtime.onStartup.addListener(() => {
   // keepAlive déjà appelé au module level — ne pas dupliquer
 })
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
   console.log('Academic Notes Extension installed')
   setupContextMenus()
-  poserListeBulle()
+  const listePosee = poserListeBulle()
+  if (details.reason === 'install') {
+    listePosee.then(injecterDansLesOngletsOuverts)
+      .catch(error => console.warn('[SW] Bulle non proposée dans les onglets ouverts :', error))
+  }
   // keepAlive déjà appelé au module level — ne pas dupliquer
 })
 
@@ -92,8 +96,8 @@ chrome.runtime.onInstalled.addListener(() => {
 
 // À l'installation et à la mise à jour : la liste de départ, si rien n'est
 // réglé. Le content script ne lit que ce qui est stocké.
-function poserListeBulle(): void {
-  chrome.storage.local.get(CLE_BULLE)
+function poserListeBulle(): Promise<void> {
+  return chrome.storage.local.get(CLE_BULLE)
     .then(lu => lu[CLE_BULLE] ? undefined : chrome.storage.local.set({ [CLE_BULLE]: reglagesBulleDefaut() }))
     .catch(error => console.warn('[SW] Liste de la bulle non posée :', error))
 }
@@ -124,6 +128,31 @@ async function panneauOuvertDans(windowId: number): Promise<boolean> {
     const fenetresConnues = panneaux.filter(p => typeof p.windowId === 'number' && p.windowId >= 0)
     return fenetresConnues.length === 0 || fenetresConnues.some(p => p.windowId === windowId)
   } catch { return false }
+}
+
+// 1.13.2, retour de Brice du 03/12 : TradingView déjà ouvert dans Aside au
+// moment d'installer le Carnet, pas de bulle. Chrome n'injecte le content
+// script qu'au chargement d'une page : à la PREMIÈRE installation, on le pose
+// dans les onglets déjà ouverts sur un site de la liste. Pas à la mise à jour,
+// où l'ancien script est encore dans la page.
+async function injecterDansLesOngletsOuverts(): Promise<void> {
+  const reglages = lireReglagesBulle((await chrome.storage.local.get(CLE_BULLE))[CLE_BULLE])
+  const fichier = chrome.runtime.getManifest().content_scripts?.[0]?.js?.[0]
+  if (!reglages.actif || !fichier) return
+  for (const onglet of await chrome.tabs.query({})) {
+    if (!onglet.id || !hoteDansListe(hoteDe(onglet.url), reglages.sites)) continue
+    chrome.scripting.executeScript({ target: { tabId: onglet.id }, files: [fichier] }).catch(() => { /* onglet fermé, page interdite */ })
+  }
+}
+
+// 1.13.2, demande de Brice du 03/12 : ajouter le site de la page à la liste
+// de la bulle depuis le clic droit, sans passer par les réglages. Un geste
+// explicite : la bulle se rallume si elle était coupée.
+async function ajouterSiteBulle(url: string | undefined): Promise<void> {
+  const hote = hoteDe(url)
+  if (!hote) return
+  const reglages = lireReglagesBulle((await chrome.storage.local.get(CLE_BULLE))[CLE_BULLE])
+  await chrome.storage.local.set({ [CLE_BULLE]: { ...ajouterSite(reglages, hote), actif: true } })
 }
 
 function hoteDe(url: string | undefined): string {
@@ -178,6 +207,12 @@ function setupContextMenus() {
       title: 'Prendre une capture d\'écran',
       contexts: ['page']
     })
+
+    chrome.contextMenus.create({
+      id: 'bulle-ajouter-site',
+      title: 'Proposer le Carnet sur ce site',
+      contexts: ['page']
+    })
   })
 }
 
@@ -202,6 +237,13 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   const tabId = tab.id
   const windowId = tab.windowId
   const at = Date.now()
+
+  // 1.13.2 : ajouter le site à la bulle n'ouvre pas le panneau
+  if (info.menuItemId === 'bulle-ajouter-site') {
+    ajouterSiteBulle(info.pageUrl || tab.url)
+      .catch(error => console.warn('[SW] Site non ajouté à la bulle :', error))
+    return
+  }
 
   ouvrirPanneauSurGeste(tabId)
 
