@@ -128,6 +128,15 @@ const CONFIDENTIALITE: CleI18n[] = [
 
 const CHANGELOG = [
   {
+    version: '1.13.3',
+    title: 'Mon forfait à jour, et le Max',
+    items: [
+      "« Mon forfait » montre ton forfait tel qu'il est : Libre, Premium (payé ou compris dans ton adhésion), Max, Duo ou Duo Max, avec la liste des forfaits du Carnet.",
+      "Le Max donne environ trois fois plus d'études que le Premium. Il se choisit dans « Mon forfait » : « Passer au Max », 11,99 € par mois ou 114 € à l'année.",
+      "Quand ton quota d'études est atteint, le message te propose le Max en un clic.",
+    ],
+  },
+  {
     version: '1.13.2',
     title: 'Écoute dans la bonne langue, bulle plus présente',
     items: [

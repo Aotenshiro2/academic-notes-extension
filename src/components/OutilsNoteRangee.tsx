@@ -6,6 +6,7 @@ import CarteTradesCaptures from '@/components/CarteTradesCaptures'
 import { lireCapturesDeLaNote } from '@/lib/lecture-captures-note'
 import storage from '@/lib/storage'
 import { etudierNote } from '@/lib/capture-ia'
+import { direQuotaEtude } from '@/lib/max-api'
 import { blocEtude, contenuAEtudier, noteAvecDol, noteAvecWarmup, noteEnrichieParEtude } from '@/lib/outils-note'
 import { rappelWarmupAMontrer, ajouterNoteVue } from '@/lib/point-attention'
 import { t } from '@/lib/i18n'
@@ -151,6 +152,11 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
 
       // Les images de la note seront lues juste après (voir finally).
       lireLesImages = true
+      if (refus === 'quota') {
+        // 1.13.3 : un Premium au bout de son quota lit la porte vers le Max.
+        void direQuotaEtude(message || t('note.etudeIndisponible'))
+        return
+      }
       if (refus || !sortie) {
         toast.error(message || t('note.etudeIndisponible'))
         return

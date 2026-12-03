@@ -58,6 +58,12 @@ export function formatPrix(montant: number): string {
   }
 }
 
+/** Un prix rond sans ses centimes (« 114 € » plutôt que « 114,00 € »), 1.13.3. */
+export function prixCourt(montant: number): string {
+  const p = formatPrix(montant)
+  return Number.isInteger(montant) ? p.replace(/[.,]00(?=\D|$)/, '') : p
+}
+
 /**
  * Le lien de paiement, avec l'email du compte pré-rempli.
  *

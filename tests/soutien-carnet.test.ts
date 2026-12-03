@@ -10,6 +10,8 @@ const etat = (o: Partial<EtatSoutien> = {}): EtatSoutien => ({
 
 test('la ligne se propose : Premium compris par une formule, vente ouverte, aucun abonnement Carnet', () => {
   assert.equal(ligneSoutien('club', etat()), 'proposer')
+  // 1.13.3 : depuis le Max, une adhésion donne le Premium ; le journal dit « compris ».
+  assert.equal(ligneSoutien('premium', etat()), 'proposer')
 })
 
 test("le merci remplace la ligne quand un soutien est actif, même si la formule s'est arrêtée", () => {

@@ -63,7 +63,9 @@ export type LigneSoutien = 'proposer' | 'merci' | 'rien'
 export function ligneSoutien(niveau: string | null, etat: EtatSoutien | null): LigneSoutien {
   if (!etat) return 'rien'
   if (etat.soutien === true) return 'merci'
-  if (niveau !== 'club') return 'rien'
+  // 1.13.3 : depuis le Max (27/11/2026), une adhésion donne le Premium et non plus
+  // le niveau 'club' ; « compris » vient du journal, qui seul sait d'où vient le droit.
+  if (niveau !== 'club' && niveau !== 'premium') return 'rien'
   if (etat.compris && etat.ouvert && etat.actif === false) return 'proposer'
   return 'rien'
 }

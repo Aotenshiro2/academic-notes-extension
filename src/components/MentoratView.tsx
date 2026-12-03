@@ -5,6 +5,7 @@
 // d'abonnement (viendra avec Stripe) ni de plan IA (viendra avec la clé
 // Anthropic côté Vercel) : phase de dogfooding.
 import { toast } from '@/lib/toast'
+import { direQuotaEtude } from '@/lib/max-api'
 import React, { useState, useEffect, useCallback } from 'react'
 import { ArrowLeft, GraduationCap, RefreshCw, Copy, Loader2, AlertCircle, Sparkles, Unlock, LifeBuoy, User, ArrowUp, FolderTree, Check, Square, CheckSquare } from 'lucide-react'
 import { fetchMentoratBrief, fetchLastMentoratPlan, generateMentoratPlan, fetchMentoratAccess, demanderAuMentor, type MentoratBriefData, type MentoratPlanData } from '@/lib/sync'
@@ -226,6 +227,8 @@ function MentoratView({ onBack, onOpenAccount, onOpenSupport, onOpenPlans }: Men
           setGate('anon')
           toast.info(t('premium.connecteToi'))
         } else if (statut === 403) toast.info(error || t('mentorat.reservePremium'))
+        // 1.13.3 : quota d'études atteint, la porte vers le Max sous le message.
+        else if (statut === 429 && error) void direQuotaEtude(error)
         else {
           toast.error(error || t('mentorat.indisponible'))
           void verifierMaj()

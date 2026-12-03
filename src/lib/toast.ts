@@ -22,7 +22,10 @@ function getContainer(): HTMLDivElement {
   return container
 }
 
-function show(kind: ToastKind, message: string, durationMs: number) {
+/** Un bouton sous le message (1.13.3, la porte vers le Max). */
+export type ActionToast = { label: string; onClick: () => void }
+
+function show(kind: ToastKind, message: string, durationMs: number, action?: ActionToast) {
   const tone =
     kind === 'error'
       ? 'border-red-500/40 text-red-600 dark:text-red-400'
@@ -32,7 +35,19 @@ function show(kind: ToastKind, message: string, durationMs: number) {
 
   const el = document.createElement('div')
   el.className = `pointer-events-auto max-w-[320px] px-3 py-2 rounded-lg border bg-card shadow-lg text-sm leading-snug cursor-pointer transition-opacity duration-300 ${tone}`
-  el.textContent = message
+  if (action) {
+    const texte = document.createElement('span')
+    texte.textContent = message
+    const bouton = document.createElement('button')
+    bouton.type = 'button'
+    bouton.className = 'mt-1.5 block text-left font-semibold underline underline-offset-2'
+    bouton.textContent = action.label
+    // Le clic remonte ensuite au toast, qui se ferme.
+    bouton.addEventListener('click', () => action.onClick())
+    el.append(texte, bouton)
+  } else {
+    el.textContent = message
+  }
   el.setAttribute('role', kind === 'error' ? 'alert' : 'status')
   getContainer().appendChild(el)
 
@@ -59,4 +74,6 @@ export const toast = {
     show('error', message, 7000)
     noterErreur(lieuDeLaPage(), 'toast', { code: cleDuTexte(message) })
   },
+  /** Un message et son bouton : il reste 12 s, le temps de lire et de choisir. */
+  avecAction: (kind: 'info' | 'error', message: string, action: ActionToast) => show(kind, message, 12000, action),
 }

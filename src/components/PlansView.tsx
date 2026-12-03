@@ -14,14 +14,23 @@
 // Le cadenas qui s'ouvre est l'idée de Brice : il dit « ça se débloque » sans
 // une seule ligne de texte.
 //
-// L'écran s'adapte au palier : on ne vend rien à un membre dont l'adhésion
-// ouvre déjà tout.
+// L'écran s'adapte au forfait : on ne vend rien à un membre dont l'adhésion
+// ouvre déjà le Premium, sauf la porte discrète vers le Max.
 //
 // Texte revu le 01/10/2026 (mise en page inchangée) : la carte de vente dit
 // que Carnet Premium est inclus pour les membres du Live Club et du 10% Club
 // (fait confirmé par Brice le 01/10, déjà écrit sur /library/extension), et le
 // rappel du gratuit cite « Analyser avec une IA », qui marche sans clé. Tous
 // les textes passent par le dictionnaire (clés `forfait.*`).
+//
+// 1.13.3 (03/12/2026, brief porte-vers-le-max) : les forfaits de fin novembre.
+// Depuis le lancement du Max (27/11), le niveau 'club' du journal est celui du
+// Max, et les adhésions donnent le Premium : l'écran disait « Tout est déjà
+// ouvert, ton accès vient de ton adhésion » à un acheteur du Max, et « ton
+// abonnement paie l'IA » à un membre du Live Club. Il lit maintenant le forfait
+// (forfait-max.ts) : Libre, Premium (payé ou compris), Max, Duo, Duo Max.
+// Sous la carte, la porte vers le Max (PorteMax) pour tous sauf un Max, et la
+// liste des forfaits avec le sien marqué.
 import React, { useEffect, useState } from 'react'
 import { ArrowLeft, BadgeCheck, Check, Loader2, Unlock, ShieldCheck } from 'lucide-react'
 import { fetchAccesCaptureIA, type NiveauIA } from '@/lib/sync'
@@ -29,11 +38,13 @@ import { getSession } from '@/lib/auth'
 import { t, type CleI18n } from '@/lib/i18n'
 // L'offre et le lien pré-rempli vivent dans lib/offres : la carte d'upsell du
 // mentorat lit la même source, sinon les deux prix divergent (c'était le cas).
-import { OFFRES, formatPrix, lienPaiement, type Periode } from '@/lib/offres'
+import { OFFRES, formatPrix, lienPaiement, prixCourt, type Periode } from '@/lib/offres'
 // 1.9.0 : « Soutenir le Carnet », sous « Tout est déjà ouvert » (labo du soutien, 11/11/2026).
 import { lireSoutien } from '@/lib/soutien-api'
 import type { EtatSoutien } from '@/lib/soutien-carnet'
 import { SoutienCarnet } from './SoutienCarnet'
+import { forfaitDe, porteMaxDe, OFFRES_MAX, PRIX_FORFAITS, type Forfait } from '@/lib/forfait-max'
+import { PorteMax } from './PorteMax'
 
 const AVANTAGES: CleI18n[] = [
   'forfait.avantageCapture',
@@ -42,8 +53,55 @@ const AVANTAGES: CleI18n[] = [
   'forfait.avantageMentorat',
 ]
 
+/** Le titre et la phrase de la carte d'un forfait actif. */
+const CARTE: Record<Exclude<Forfait, 'aucun' | 'libre'>, { titre: CleI18n; texte: CleI18n }> = {
+  'premium': { titre: 'forfait.premiumActif', texte: 'forfait.merci' },
+  'premium-inclus': { titre: 'forfait.premiumActif', texte: 'forfait.parAdhesion' },
+  'duo': { titre: 'forfait.duoActif', texte: 'forfait.merci' },
+  'carnet-max': { titre: 'forfait.maxActif', texte: 'forfait.merciMax' },
+  'duo-max': { titre: 'forfait.duoMaxActif', texte: 'forfait.merciMax' },
+  'equipe': { titre: 'forfait.toutOuvert', texte: 'forfait.equipe' },
+}
+
+/** Les forfaits du Carnet, le sien marqué. Une liste repliée : l'écran reste celui de son forfait. */
+function ListeForfaits({ actuel }: { actuel: Forfait }) {
+  const lignes: { nom: string; prix: string; texte: CleI18n; siens: Forfait[] }[] = [
+    { nom: 'Libre', prix: t('forfait.gratuit'), texte: 'forfait.ligneLibre', siens: ['aucun', 'libre'] },
+    { nom: 'Premium', prix: t('max.prixMois', { prix: formatPrix(PRIX_FORFAITS.premium.mois) }), texte: 'forfait.lignePremium', siens: ['premium', 'premium-inclus'] },
+    { nom: 'Max', prix: t('max.prixMois', { prix: formatPrix(OFFRES_MAX['carnet-max'].mois) }), texte: 'forfait.ligneMax', siens: ['carnet-max', 'equipe'] },
+    { nom: 'Duo', prix: t('max.prixMois', { prix: formatPrix(PRIX_FORFAITS.duo.mois) }), texte: 'forfait.ligneDuo', siens: ['duo'] },
+    { nom: 'Duo Max', prix: t('max.prixMois', { prix: formatPrix(OFFRES_MAX['duo-max'].mois) }), texte: 'forfait.ligneDuoMax', siens: ['duo-max'] },
+  ]
+  return (
+    <details className="group mt-3">
+      <summary className="px-1 py-1 text-xs font-medium text-foreground/85 hover:text-foreground cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <span className="group-open:underline underline-offset-4">{t('forfait.liste')}</span>
+      </summary>
+      <ul className="mt-2 rounded-xl border border-border bg-card p-4 space-y-2.5">
+        {lignes.map(l => {
+          const sien = actuel !== 'aucun' && l.siens.includes(actuel)
+          return (
+            <li key={l.nom} className="text-[11px] leading-relaxed text-muted-foreground">
+              <span className="font-semibold text-foreground">{l.nom}</span>
+              {' · '}{l.prix}
+              {sien && (
+                <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                  {t('forfait.leTien')}
+                </span>
+              )}
+              <br />
+              {t(l.texte, { premium: prixCourt(PRIX_FORFAITS.premium.an), max: prixCourt(OFFRES_MAX['carnet-max'].an) })}
+            </li>
+          )
+        })}
+      </ul>
+    </details>
+  )
+}
+
 function PlansView({ onBack }: { onBack: () => void }) {
   const [niveau, setNiveau] = useState<NiveauIA | null>(null)
+  const [forfait, setForfait] = useState<Forfait>('aucun')
   const [email, setEmail] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
   const [periode, setPeriode] = useState<Periode>('an')
@@ -57,7 +115,10 @@ function PlansView({ onBack }: { onBack: () => void }) {
     Promise.all([fetchAccesCaptureIA(), getSession()])
       .then(([{ acces }, session]) => {
         if (!vivant) return
-        if (acces) setNiveau(acces.niveau)
+        if (acces) {
+          setNiveau(acces.niveau)
+          setForfait(forfaitDe(acces))
+        }
         setEmail(session?.user?.email ?? null)
         setUserId(session?.user?.id ?? null)
       })
@@ -98,8 +159,12 @@ function PlansView({ onBack }: { onBack: () => void }) {
     )
   }
 
-  if (niveau === 'club' || niveau === 'premium') {
-    const parAdhesion = niveau === 'club'
+  const porte = porteMaxDe(forfait)
+
+  if (forfait !== 'aucun' && forfait !== 'libre') {
+    const carte = CARTE[forfait]
+    const avecMax = forfait === 'carnet-max' || forfait === 'duo-max' || forfait === 'equipe'
+    const avantages: CleI18n[] = avecMax ? [...AVANTAGES, 'forfait.avantageMax'] : AVANTAGES
     return (
       <div className="flex-1 overflow-y-auto scrollbar-thin p-4">
         {entete}
@@ -107,14 +172,10 @@ function PlansView({ onBack }: { onBack: () => void }) {
           <div className="flex items-center justify-center w-11 h-11 rounded-full bg-emerald-500/10 mb-3">
             <Unlock size={20} className="text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="text-sm font-semibold text-foreground mb-1">
-            {parAdhesion ? t('forfait.toutOuvert') : t('forfait.premiumActif')}
-          </p>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            {parAdhesion ? t('forfait.parAdhesion') : t('forfait.merci')}
-          </p>
+          <p className="text-sm font-semibold text-foreground mb-1">{t(carte.titre)}</p>
+          <p className="text-xs text-muted-foreground leading-relaxed">{t(carte.texte)}</p>
           <ul className="mt-4 space-y-2">
-            {AVANTAGES.map(a => (
+            {avantages.map(a => (
               <li key={a} className="flex items-start gap-2 text-xs text-foreground/85">
                 <Check size={14} className="mt-0.5 flex-shrink-0 text-emerald-600 dark:text-emerald-400" strokeWidth={2.6} />
                 {t(a)}
@@ -123,7 +184,9 @@ function PlansView({ onBack }: { onBack: () => void }) {
           </ul>
           <div className="mt-4">{rappelGratuit}</div>
         </div>
+        {porte && <PorteMax produit={porte} />}
         <SoutienCarnet niveau={niveau} etat={soutien} />
+        <ListeForfaits actuel={forfait} />
       </div>
     )
   }
@@ -218,6 +281,9 @@ function PlansView({ onBack }: { onBack: () => void }) {
 
         <div className="mt-4">{rappelGratuit}</div>
       </div>
+      {/* Le Max se choisit ici, pas sur la page de vente : une ligne sous la carte du Premium. */}
+      {porte && <PorteMax produit={porte} />}
+      <ListeForfaits actuel={forfait} />
     </div>
   )
 }

@@ -835,6 +835,9 @@ export interface ModeleEtudeAffiche {
 
 export interface AccesCaptureIA {
   niveau: NiveauIA
+  /** (1.13.3) la raison du droit, et le forfait que « Mon forfait » affiche (journal du 03/12/2026) */
+  raison?: string | null
+  forfait?: string
   capture: boolean
   etude: boolean
   autorise: boolean
