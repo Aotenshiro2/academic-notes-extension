@@ -200,7 +200,7 @@ test('segmentDeLigne : TradeLu vers TradeSegment', () => {
   assert.deepEqual(s, {
     id: 't1', startedAt: 1000, closedAt: 1000, origine: 'captures', compte: 'reel',
     prix: { sens: 'vente', entree: 100, stop: 110, tp: 80 },
-    lecture: { confiance: 0.8, corrige: false },
+    lecture: { confiance: 0.8, corrige: false, cle: 'a|vente|100' }, captureRef: 'a',
     instrument: 'NQ1!', outcome: 'gain', dateEntree: Date.UTC(2026, 10, 30, 14, 35),
   })
   const corrigee = { ...ligneDe(lu), stop: 112, compte: 'demo' as const }
@@ -221,4 +221,39 @@ test('noteAvecTradesDesCaptures : ajoute les cochés et rattache la capture', ()
   assert.equal(apres.messages?.find(m => m.id === 'i1')?.tradeRef, 'x1')
   assert.equal(apres.messages?.find(m => m.id === 'i2')?.tradeRef, undefined)
   assert.equal(apres.messages?.find(m => m.id === 'i3')?.tradeRef, 't0')
+})
+
+// ── 1.13.5 : plusieurs trades par capture, rien ne se perd ──
+test('1.13.5 : chaque trade garde sa capture et la clé de sa lecture', () => {
+  const s1 = segmentDeLigne(ligneDe(lu('i1', 5)), 'demo', 's1', 1)
+  assert.equal(s1.captureRef, 'i1')
+  assert.equal(s1.lecture?.cle, cleTrade(lu('i1', 5)))
+})
+test('1.13.5 : les autres trades d une capture restent en attente après l ajout du premier', () => {
+  const n = note({ tradesEnAttente: [lu('i1', 5), lu('i1', 6), lu('i1', 7)] })
+  const premier = enAttente(n).trades.slice(0, 1).map(ligneDe)
+  const { note: apres } = noteApresAjout(n, premier, 'reel', () => 'x1', 10)
+  assert.equal(apres.messages?.find(m => m.id === 'i1')?.tradeRef, 'x1')
+  assert.deepEqual(enAttente(apres).trades.map(t => t.entree), [6, 7])
+  // Une capture de séance (tradeRef vers un trade qui n en vient pas) reste fermée.
+  assert.deepEqual(enAttente(note({ tradesEnAttente: [lu('i3', 1)] })).trades, [])
+})
+test('1.13.5 : réappliquer le lot ne remet pas en attente un trade déjà ajouté', () => {
+  const lot = [{ messageRef: 'i1', nature: 'graphique' as const, trades: [lu('i1', 5), lu('i1', 6)] }]
+  const lue = noteApresLecture(note(), lot)
+  const { note: ajoutee } = noteApresAjout(lue, enAttente(lue).trades.slice(0, 1).map(ligneDe), 'demo', () => 'x1', 10)
+  const rejouee = noteApresLecture(ajoutee, lot)
+  assert.deepEqual(rejouee.tradesEnAttente?.map(t => t.entree), [6])
+  assert.deepEqual(enAttente(rejouee).trades.map(t => t.entree), [6])
+})
+test('1.13.5 : réappliquer le lot rend les trades effacés par une écriture périmée', () => {
+  const lot = [
+    { messageRef: 'i1', nature: 'graphique' as const, trades: [lu('i1', 5)] },
+    { messageRef: 'i2', nature: 'graphique' as const, trades: [lu('i2', 8), lu('i2', 9)] },
+  ]
+  // La note perd la deuxième capture (une écriture repartie d une copie d avant).
+  const perimee = noteApresLecture(note(), lot.slice(0, 1))
+  const reparee = noteApresLecture(perimee, lot)
+  assert.deepEqual(enAttente(reparee).trades.map(t => t.entree), [5, 8, 9])
+  assert.deepEqual(reparee.capturesLues, ['i1', 'i2'])
 })

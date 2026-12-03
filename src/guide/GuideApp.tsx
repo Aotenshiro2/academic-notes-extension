@@ -128,6 +128,15 @@ const CONFIDENTIALITE: CleI18n[] = [
 
 const CHANGELOG = [
   {
+    version: '1.13.5',
+    title: 'Tes anciens trades sur captures : plus aucun ne se perd',
+    items: [
+      "Une capture qui porte trois positions donne trois trades, et chacun garde le lien vers sa capture, même si tu en ajoutes un avant que les autres soient lus.",
+      "Tu cliques « Ajouter à la note » pendant que la lecture continue : plus rien ne s'efface, les trades lus ensuite arrivent quand même sur la carte.",
+      "Si des captures n'ont pas pu être lues, le Carnet te le dit (combien et pourquoi) au lieu de se taire. Elles seront relues à ta prochaine étude.",
+    ],
+  },
+  {
     version: '1.13.4',
     title: 'Le coupe-circuit, étape 2 : tes positions se notent toutes seules',
     items: [
