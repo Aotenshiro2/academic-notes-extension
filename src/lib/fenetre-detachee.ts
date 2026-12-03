@@ -180,7 +180,12 @@ export async function detacher(): Promise<number | null> {
       ...g,
     })
     id = w?.id ?? null
-    if (id !== null) await chrome.storage.session.set({ [CLE_FENETRE_DETACHEE]: id })
+    if (id !== null) {
+      await chrome.storage.session.set({ [CLE_FENETRE_DETACHEE]: id })
+      // Certains Chromium ignorent la taille passée à create (Edge sans tête,
+      // essai du 03/12) : on la repose, sans effet si elle est déjà bonne.
+      chrome.windows.update(id, g).catch(() => {})
+    }
   }
 
   fermerPanneauLateral(source)
