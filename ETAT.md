@@ -40,6 +40,7 @@ Avant de mettre en ligne :
 ## Où on en est
 
 - **Version de `main`** : 1.11.0 (`688e181`, avance rapide depuis `feat/coupe-circuit-lire`), poussée, tag `v1.11.0` posé et poussé.
+- **1.13.5 sur `main`** (03/12/2026, go de Brice « go all ») : fusion de `carnet-captures-lot`, taguée `v1.13.5` et poussée. Lot de captures en file d'écritures, réconciliation, `captureRef` par trade, bilan des échecs, dépôt d'image réessayé une fois. Dossier de dépôt : `~/Projects/_worktrees/carnet-captures-lot/store/1.13.5/` (LISEZMOI-depot.md).
 - **Chrome Web Store** : **1.11.0 publiée** (état `PUBLISHED`, 100 % des utilisateurs, vu le 28/11/2026). Envoyée en examen le 27/11/2026 sur go de Brice. Suivre par `python.exe D:\6_Societe\Pilotage\Data-Performance\automations\publier_carnet_store.py --etat`.
 - Permissions du manifeste 1.11.0 identiques à celles de la 1.10.1 (comparées champ par champ sur les deux zips).
 - Zips : `le-carnet-du-trader-v1.11.0.zip` (Store, sans `key`) à la racine du dépôt et dans `D:\8_Developpement\`, plus `le-carnet-du-trader-v1.11.0.avec-cle.zip` dans `D:\8_Developpement\`.
