@@ -3,7 +3,7 @@ import {
   CLE_COMPTES_DEMO, CLE_COMPTES_REELS, CLE_STOCKAGE_COMPTES, HOTE_PILOTAGE,
   comptesDepuisStockage, memeListe, userIdDepuisCookies, type ListeComptesPilotage,
 } from '@/lib/pilotage-comptes'
-import { proposerLaBulle } from './bulle-carnet-ui'
+import { proposerLaBulle, surveillerLesVideos } from './bulle-carnet-ui'
 import { brancherEcouteVideo } from './ecoute-video-page'
 
 // IMPORTANT : ce fichier est injecté par Chrome/Brave en script CLASSIQUE
@@ -422,6 +422,8 @@ function init() {
   // 1.9.2 : la bulle « Ouvrir le Carnet », sur les sites de la liste
   // (document_idle : la page est chargée)
   proposerLaBulle().catch(() => { /* rien à proposer */ })
+  // 1.13.6 : au démarrage d'une vidéo, la bulle propose « Écouter »
+  surveillerLesVideos()
 }
 
 // Signal de présence pour le journal AOKnowledge

@@ -495,6 +495,10 @@ export type MessageType =
   | 'BULLE_CARNET_DEMANDE'
   | 'BULLE_CARNET_OUVRIR'
   | 'BULLE_CARNET_RETIRER'
+  // 1.13.6 : la bulle propose « Écouter » au démarrage d'une vidéo
+  | 'BULLE_ECOUTE_DEMANDE'
+  | 'BULLE_ECOUTE_OUVRIR'
+  | 'BULLE_ECOUTE_RETIRER'
   // Coupe-circuit, étape 1 : le panneau demande les positions ouvertes de TradingView
   | 'LIRE_POSITIONS_TV'
   // Coupe-circuit : poser ou retirer le voile quand le Carnet ne voit plus les positions

@@ -30,8 +30,10 @@ export type DemandePanneau =
   | (DemandeBase & { type: 'capture-intelligente' })
   | (DemandeBase & { type: 'capture-ecran' })
   | (DemandeBase & { type: 'selection'; texte: string; url: string; titre: string })
+  // 1.13.6 : « Écouter » dans la bulle (lib/bulle-ecoute.ts) : l'écoute de la vidéo de l'onglet
+  | (DemandeBase & { type: 'ecoute' })
 
-const TYPES = ['capture-intelligente', 'capture-ecran', 'selection'] as const
+const TYPES = ['capture-intelligente', 'capture-ecran', 'selection', 'ecoute'] as const
 
 /**
  * La demande à traiter, ou null : forme inattendue, trop vieille, ou destinée
@@ -53,7 +55,7 @@ export function demandeValide(valeur: unknown, maintenant: number, fenetre: numb
       texte: d.texte, url: typeof d.url === 'string' ? d.url : '', titre: typeof d.titre === 'string' ? d.titre : '',
     }
   }
-  return { type: d.type as 'capture-intelligente' | 'capture-ecran', tabId: d.tabId, windowId: d.windowId, at: d.at }
+  return { type: d.type as 'capture-intelligente' | 'capture-ecran' | 'ecoute', tabId: d.tabId, windowId: d.windowId, at: d.at }
 }
 
 /** Clé de dédoublonnage : une même demande ne se traite qu'une fois par panneau. */

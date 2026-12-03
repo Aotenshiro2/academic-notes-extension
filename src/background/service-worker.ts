@@ -8,6 +8,9 @@ import {
   CLE_BULLE, CLE_BULLE_ONGLETS, hoteDansListe, lireReglagesBulle, marquerOnglet,
   ongletDejaPropose, reglagesBulleDefaut, retirerSite, ajouterSite, type TextesBulle,
 } from '@/lib/bulle-carnet'
+import {
+  CLE_BULLE_ECOUTE, CLE_BULLE_ECOUTE_VUES, decisionEcoute, lireReglagesEcoute, marquerVideo, retirerSiteEcoute,
+} from '@/lib/bulle-ecoute'
 import { CLE_LANGUE, langueDepuisStockage, tPour, type Langue } from '@/lib/i18n'
 import { ecouterLiensDeConnexion } from '@/lib/connexion-lien-extension'
 import { lirePositionsTradingView, type LecturePositions } from '@/lib/coupe-circuit/tradingview-positions'
@@ -181,6 +184,48 @@ async function retirerSiteBulle(sender: chrome.runtime.MessageSender): Promise<v
   await chrome.storage.local.set({ [CLE_BULLE]: retirerSite(lireReglagesBulle(lu[CLE_BULLE]), hote) })
 }
 
+// ── 1.13.6 : la bulle propose « Écouter » (lib/bulle-ecoute.ts) ─────────────
+
+function textesBulleEcoute(langue: Langue): TextesBulle {
+  return {
+    titre: tPour(langue, 'bulleEcoute.titre'),
+    ouvrir: tPour(langue, 'bulleEcoute.ecouter'),
+    nePlusProposer: tPour(langue, 'bulle.nePlusProposer'),
+    fermer: tPour(langue, 'bulle.fermer'),
+    cliqueIcone: tPour(langue, 'bulleEcoute.cliqueIcone'),
+    retire: tPour(langue, 'bulleEcoute.retire'),
+  }
+}
+
+// Une vidéo démarre dans le cadre du haut : une fois par vidéo, panneau fermé.
+// `plusTard` : panneau ouvert, la page pourra redemander au prochain démarrage.
+async function decisionBulleEcoute(
+  sender: chrome.runtime.MessageSender, duree: unknown,
+): Promise<{ proposer: boolean; plusTard?: boolean; textes?: TextesBulle }> {
+  const tab = sender.tab
+  if (!tab?.id || (sender.frameId ?? 0) !== 0) return { proposer: false }
+  const lu = await chrome.storage.local.get([CLE_BULLE, CLE_BULLE_ECOUTE, CLE_BULLE_ECOUTE_VUES, CLE_LANGUE])
+  const cle = decisionEcoute({
+    url: sender.url ?? tab.url ?? '',
+    duree,
+    reglages: lireReglagesEcoute(lu[CLE_BULLE_ECOUTE]),
+    sitesBulle: lireReglagesBulle(lu[CLE_BULLE]).sites,
+    vues: lu[CLE_BULLE_ECOUTE_VUES],
+  })
+  if (!cle) return { proposer: false }
+  if (await panneauOuvertDans(tab.windowId)) return { proposer: false, plusTard: true }
+  await chrome.storage.local.set({ [CLE_BULLE_ECOUTE_VUES]: marquerVideo(lu[CLE_BULLE_ECOUTE_VUES], cle) })
+  return { proposer: true, textes: textesBulleEcoute(langueDepuisStockage(lu[CLE_LANGUE])) }
+}
+
+// « Ne plus proposer ici » : le site de la page rejoint les retirés.
+async function retirerSiteBulleEcoute(sender: chrome.runtime.MessageSender): Promise<void> {
+  const hote = hoteDe(sender.url ?? sender.tab?.url)
+  if (!hote) return
+  const lu = await chrome.storage.local.get(CLE_BULLE_ECOUTE)
+  await chrome.storage.local.set({ [CLE_BULLE_ECOUTE]: retirerSiteEcoute(lireReglagesEcoute(lu[CLE_BULLE_ECOUTE]), hote) })
+}
+
 // Configuration des menus contextuels (clic droit uniquement)
 function setupContextMenus() {
   chrome.contextMenus.removeAll(() => {
@@ -337,6 +382,33 @@ async function handleMessage(
 
       case 'BULLE_CARNET_RETIRER':
         await retirerSiteBulle(sender)
+        sendResponse({ ok: true })
+        break
+
+      // 1.13.6 : « Écouter » dans la bulle. Le panneau s'ouvre pendant le
+      // geste (sidePanel.open part avant toute attente), puis il reçoit la
+      // demande d'écoute pour cet onglet et montre l'avertissement habituel.
+      case 'BULLE_ECOUTE_OUVRIR': {
+        const onglet = sender.tab
+        if (!onglet?.id || (sender.frameId ?? 0) !== 0) { sendResponse({ ok: false }); break }
+        const ouverture = openSidePanel(onglet.id)
+        confierAuPanneau({ type: 'ecoute', tabId: onglet.id, windowId: onglet.windowId, at: Date.now() })
+        try {
+          await ouverture
+          sendResponse({ ok: true })
+        } catch (error) {
+          console.warn('[SW] Panneau non ouvert depuis la bulle d’écoute :', error)
+          sendResponse({ ok: false })
+        }
+        break
+      }
+
+      case 'BULLE_ECOUTE_DEMANDE':
+        sendResponse(await decisionBulleEcoute(sender, (message as { duree?: unknown }).duree))
+        break
+
+      case 'BULLE_ECOUTE_RETIRER':
+        await retirerSiteBulleEcoute(sender)
         sendResponse({ ok: true })
         break
 

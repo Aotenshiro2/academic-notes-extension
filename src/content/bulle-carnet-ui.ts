@@ -34,10 +34,97 @@ export async function proposerLaBulle(): Promise<void> {
   try {
     reponse = await chrome.runtime.sendMessage({ type: 'BULLE_CARNET_DEMANDE' })
   } catch { return }
-  if (reponse?.proposer && reponse.textes) afficherBulle(reponse.textes)
+  if (reponse?.proposer && reponse.textes) afficherBulle(reponse.textes, GESTES_CARNET)
 }
 
-const ICONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>'
+// ── 1.13.6 : « Écouter cette vidéo avec le Carnet ? » (lib/bulle-ecoute.ts) ──
+
+/**
+ * Copie de `dureeSuffisante` (lib/bulle-ecoute.ts, DUREE_MIN_S = 60),
+ * comparée à l'original dans tests/bulle-ecoute.test.ts.
+ */
+export function dureeAssezLongue(duree: unknown): boolean {
+  if (typeof duree !== 'number' || Number.isNaN(duree)) return false
+  return duree === Infinity || duree >= 60
+}
+
+/** La vidéo peut-elle être proposée ? Elle joue, elle est longue, on l'entend, ce n'est pas une pub YouTube. */
+export function videoAProposer(v: {
+  paused: boolean; ended: boolean; duration: number; muted: boolean; volume: number; pub: boolean
+}): boolean {
+  return !v.paused && !v.ended && dureeAssezLongue(v.duration) && !v.muted && v.volume > 0 && !v.pub
+}
+
+/** L'adresse de la page sans ancre : une demande au service worker par vidéo et par page. */
+function adresseSansAncre(): string {
+  return location.href.split('#')[0]
+}
+
+/**
+ * Au chargement de la page : écouter les démarrages de vidéo (capture : les
+ * événements média ne remontent pas). Le service worker n'est réveillé que si
+ * les réglages le permettent et que la vidéo convient ; il décide du reste.
+ */
+export function surveillerLesVideos(): void {
+  if (window.top !== window) return
+  if (location.protocol !== 'http:' && location.protocol !== 'https:') return
+  const demandees = new Set<string>()
+  let enCours = false
+
+  const examiner = async (e: Event) => {
+    const v = e.target
+    if (!(v instanceof HTMLVideoElement) || enCours) return
+    const adresse = adresseSansAncre()
+    if (demandees.has(adresse)) return
+    const pub = !!v.closest('.ad-showing, .ad-interrupting')
+    if (!videoAProposer({ paused: v.paused, ended: v.ended, duration: v.duration, muted: v.muted, volume: v.volume, pub })) return
+    if (document.querySelector('[data-carnet-bulle]')) return
+    enCours = true
+    try {
+      let lu: Record<string, unknown>
+      try { lu = await chrome.storage.local.get(['bulleEcoute', 'bulleCarnet']) } catch { return }
+      const reglages = lu.bulleEcoute as { actif?: boolean; retires?: unknown } | undefined
+      if (reglages?.actif === false) return
+      if (surUnSiteDeLaListe(location.hostname, reglages?.retires)) { demandees.add(adresse); return }
+      if (surUnSiteDeLaListe(location.hostname, (lu.bulleCarnet as { sites?: unknown } | undefined)?.sites)) { demandees.add(adresse); return }
+      let reponse: { proposer?: boolean; plusTard?: boolean; textes?: TextesBulle } | undefined
+      try {
+        reponse = await chrome.runtime.sendMessage({ type: 'BULLE_ECOUTE_DEMANDE', duree: v.duration })
+      } catch { return }
+      // Panneau ouvert : on redemandera au prochain démarrage
+      if (!reponse?.plusTard) demandees.add(adresse)
+      if (reponse?.proposer && reponse.textes) afficherBulle(reponse.textes, GESTES_ECOUTE)
+    } finally {
+      enCours = false
+    }
+  }
+
+  // Script injecté une seconde fois (écoute, installation) ou laissé par une
+  // version précédente du Carnet : seule la dernière surveillance répond.
+  const jeton = {}
+  const fenetre = window as unknown as { carnetSurveillanceVideos?: object }
+  fenetre.carnetSurveillanceVideos = jeton
+
+  const surEvenement = (e: Event) => {
+    if (fenetre.carnetSurveillanceVideos !== jeton) return
+    examiner(e).catch(() => { /* Carnet rechargé */ })
+  }
+  document.addEventListener('playing', surEvenement, { capture: true, passive: true })
+  // Une vidéo lancée sans le son, puis rendue audible
+  document.addEventListener('volumechange', surEvenement, { capture: true, passive: true })
+}
+
+interface Gestes {
+  ouvrir: string
+  retirer: string
+  icone: string
+}
+
+const ICONE ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>'
+const ICONE_ECOUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>'
+
+const GESTES_CARNET: Gestes = { ouvrir: 'BULLE_CARNET_OUVRIR', retirer: 'BULLE_CARNET_RETIRER', icone: ICONE }
+const GESTES_ECOUTE: Gestes = { ouvrir: 'BULLE_ECOUTE_OUVRIR', retirer: 'BULLE_ECOUTE_RETIRER', icone: ICONE_ECOUTE }
 
 // Aux couleurs du Carnet (sidepanel/index.css, boutons bleus du warmup),
 // clair ou sombre selon le système.
@@ -86,7 +173,7 @@ function sousUneFenetre(place: DOMRect): boolean {
   return false
 }
 
-function afficherBulle(textes: TextesBulle): void {
+function afficherBulle(textes: TextesBulle, gestes: Gestes): void {
   if (document.querySelector('[data-carnet-bulle]')) return
   const hote = document.createElement('div')
   hote.setAttribute('data-carnet-bulle', '')
@@ -97,7 +184,7 @@ function afficherBulle(textes: TextesBulle): void {
   const racine = hote.attachShadow({ mode: 'closed' })
   racine.innerHTML = `<style>${CSS}</style>
 <div class="bulle" role="region">
-  <span class="icone">${ICONE}</span>
+  <span class="icone">${gestes.icone}</span>
   <div class="corps">
     <p class="titre"></p>
     <div class="actions">
@@ -145,13 +232,13 @@ function afficherBulle(textes: TextesBulle): void {
     if (geste === 'fermer') { retirer(); return }
     if (geste === 'ouvrir') {
       // Envoyé tout de suite, dans le geste : le service worker ouvre le panneau
-      chrome.runtime.sendMessage({ type: 'BULLE_CARNET_OUVRIR' })
+      chrome.runtime.sendMessage({ type: gestes.ouvrir })
         .then((r: { ok?: boolean } | undefined) => { if (r?.ok) retirer(); else montrerTexte(textes.cliqueIcone) })
         .catch(() => montrerTexte(textes.cliqueIcone))
       return
     }
     if (geste === 'retirer') {
-      chrome.runtime.sendMessage({ type: 'BULLE_CARNET_RETIRER' }).catch(() => { /* Carnet rechargé */ })
+      chrome.runtime.sendMessage({ type: gestes.retirer }).catch(() => { /* Carnet rechargé */ })
       montrerTexte(textes.retire)
     }
   })
