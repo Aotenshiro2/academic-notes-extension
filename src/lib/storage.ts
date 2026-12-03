@@ -1071,11 +1071,13 @@ export const storage = {
     noteId: string,
     position: import('./coupe-circuit/tradingview-positions').PositionLue,
   ): Promise<{ tradeId: string; cree: boolean } | null> {
-    const note = await this.getNote(noteId)
-    if (!note) return null
-    const r = noterOuverture(note.trades ?? [], position, Date.now(), crypto.randomUUID())
-    if (r.cree) await this.saveNote({ ...note, trades: r.trades })
-    return { tradeId: r.tradeId, cree: r.cree }
+    let r: ReturnType<typeof noterOuverture> | null = null
+    await this.modifierNote(noteId, note => {
+      r = noterOuverture(note.trades ?? [], position, Date.now(), crypto.randomUUID())
+      return r.cree ? { ...note, trades: r.trades } : null
+    })
+    const fin = r as ReturnType<typeof noterOuverture> | null
+    return fin ? { tradeId: fin.tradeId, cree: fin.cree } : null
   },
 
   /**
@@ -1087,11 +1089,13 @@ export const storage = {
     noteId: string,
     position: import('./coupe-circuit/tradingview-positions').PositionLue,
   ): Promise<string | null> {
-    const note = await this.getNote(noteId)
-    if (!note) return null
-    const r = noterFermeture(note.trades ?? [], position, Date.now())
-    if (r.tradeId) await this.saveNote({ ...note, trades: r.trades })
-    return r.tradeId
+    let tradeId: string | null = null
+    await this.modifierNote(noteId, note => {
+      const r = noterFermeture(note.trades ?? [], position, Date.now())
+      tradeId = r.tradeId
+      return r.tradeId ? { ...note, trades: r.trades } : null
+    })
+    return tradeId
   },
 
   /**
@@ -1104,11 +1108,13 @@ export const storage = {
     avant: import('./coupe-circuit/tradingview-positions').PositionLue,
     maintenant: import('./coupe-circuit/tradingview-positions').PositionLue,
   ): Promise<string | null> {
-    const note = await this.getNote(noteId)
-    if (!note) return null
-    const r = noterTaille(note.trades ?? [], avant, maintenant)
-    if (r.tradeId) await this.saveNote({ ...note, trades: r.trades })
-    return r.tradeId
+    let tradeId: string | null = null
+    await this.modifierNote(noteId, note => {
+      const r = noterTaille(note.trades ?? [], avant, maintenant)
+      tradeId = r.tradeId
+      return r.tradeId ? { ...note, trades: r.trades } : null
+    })
+    return tradeId
   },
 
   /** Clôt un segment (outcome optionnel : gain/perte/be). */
