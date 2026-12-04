@@ -118,6 +118,17 @@
   .sidebar-container {
     @apply h-screen w-full bg-background overflow-hidden flex flex-col;
   }
+
+  /* 1.13.9 : le compact est le popup d'action, qui prend la taille de sa page */
+  html.apparence-compact,
+  html.apparence-compact body {
+    width: 380px;
+    height: 600px;
+    overflow: hidden;
+  }
+  html.apparence-compact .sidebar-container {
+    height: 600px;
+  }
   
   .header-section {
     @apply bg-background text-foreground;

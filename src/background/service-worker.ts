@@ -4,7 +4,9 @@ import { releverTradesDeLaPage } from '@/lib/smart-capture/trades-page'
 import { storage, runFullBackup } from '@/lib/storage'
 import { installerCaptureErreurs } from '@/lib/diagnostic-traces'
 import { CLE_DEMANDE_PANNEAU, type DemandePanneau } from '@/lib/demandes-panneau'
-import { CLE_FENETRE_DETACHEE } from '@/lib/fenetre-detachee'
+import {
+  CLE_APPARENCE, LARGEUR_SUPERPOSE, adressePage, lireApparence, peutSuperposer, popupPourApparence, type Apparence,
+} from '@/lib/apparence'
 import {
   CLE_BULLE, CLE_BULLE_ONGLETS, hoteDansListe, lireReglagesBulle, marquerOnglet,
   ongletDejaPropose, reglagesBulleDefaut, retirerSite, ajouterSite, type TextesBulle,
@@ -40,36 +42,98 @@ async function openSidePanel(tabId: number): Promise<void> {
   }
 }
 
-// 1.13.6 : le Carnet détaché dans sa fenêtre (lib/fenetre-detachee). Tant
-// qu'elle est ouverte, l'icône, le raccourci, le menu et la bulle la ramènent
-// au premier plan au lieu d'ouvrir un second Carnet dans le panneau latéral.
-// L'id est gardé en mémoire pour répondre pendant le geste, sans attente.
-let fenetreDetachee: number | null = null
-chrome.storage.session.get(CLE_FENETRE_DETACHEE)
-  .then(lu => { if (typeof lu[CLE_FENETRE_DETACHEE] === 'number') fenetreDetachee = lu[CLE_FENETRE_DETACHEE] })
-  .catch(() => {})
+// ── 1.13.9 : l'apparence du Carnet (lib/apparence.ts) ───────────────────────
+// Panneau latéral, compact (popup d'action) ou superposé à droite de la page.
+// Ce que fait l'icône est posé dans le navigateur, relu à CHAQUE réveil :
+// - panneau : sidePanel.setPanelBehavior({ openPanelOnActionClick: true }),
+//   le navigateur ouvre le panneau lui-même (sans sidePanel, comme Opera :
+//   action.onClicked ouvre la fenêtre de repli) ;
+// - compact : action.setPopup vers la page compacte (onClicked ne part plus) ;
+// - superposé : ni l'un ni l'autre, action.onClicked pose ou retire le Carnet
+//   dans la page.
+// L'apparence est gardée en mémoire pour décider pendant le geste, sans
+// attente (sidePanel.open et action.openPopup n'acceptent que le geste).
+let apparence: Apparence = 'panneau'
+let apparenceLue = false
+
+function appliquerApparence(a: Apparence): void {
+  apparence = a
+  apparenceLue = true
+  chrome.action.setPopup({ popup: popupPourApparence(a) })
+    .catch(error => console.warn('[SW] Popup d’action non posé :', error))
+  const sp = chrome.sidePanel as unknown as { setPanelBehavior?: (o: { openPanelOnActionClick: boolean }) => Promise<void> } | undefined
+  if (typeof sp?.setPanelBehavior === 'function') {
+    sp.setPanelBehavior({ openPanelOnActionClick: a === 'panneau' }).catch(() => { /* navigateur sans ce réglage */ })
+  }
+}
+
+const apparencePrete: Promise<void> = chrome.storage.local.get(CLE_APPARENCE)
+  .then(lu => appliquerApparence(lireApparence(lu[CLE_APPARENCE])))
+  .catch(() => appliquerApparence('panneau'))
 chrome.storage.onChanged.addListener((changes, zone) => {
-  if (zone !== 'session' || !(CLE_FENETRE_DETACHEE in changes)) return
-  const v = changes[CLE_FENETRE_DETACHEE].newValue
-  fenetreDetachee = typeof v === 'number' ? v : null
-})
-chrome.windows.onRemoved.addListener(id => {
-  if (id !== fenetreDetachee) return
-  fenetreDetachee = null
-  chrome.storage.session.remove(CLE_FENETRE_DETACHEE).catch(() => {})
+  if (zone === 'local' && CLE_APPARENCE in changes) appliquerApparence(lireApparence(changes[CLE_APPARENCE].newValue))
 })
 
-// Ouvre le Carnet : la fenêtre détachée si elle existe, sinon le panneau.
-async function ouvrirCarnet(tabId: number): Promise<void> {
-  if (fenetreDetachee !== null) {
-    try {
-      await chrome.windows.update(fenetreDetachee, { focused: true })
-      return
-    } catch {
-      fenetreDetachee = null // fermée entre-temps : le panneau, si le geste tient encore
+/**
+ * Un message au content script de l'onglet (cadre du haut). Absent (page
+ * ouverte avant l'installation ou la mise à jour) : on le pose, puis on redemande.
+ */
+async function messageALaPage<T>(tabId: number, message: unknown): Promise<T> {
+  try {
+    return await chrome.tabs.sendMessage(tabId, message, { frameId: 0 })
+  } catch {
+    const fichier = chrome.runtime.getManifest().content_scripts?.[0]?.js?.[0]
+    if (!fichier) throw new Error('content script introuvable')
+    await chrome.scripting.executeScript({ target: { tabId }, files: [fichier] })
+    return await chrome.tabs.sendMessage(tabId, message, { frameId: 0 })
+  }
+}
+
+/** Superposé : pose (ou retire, sur l'icône) le Carnet à droite de la page. */
+async function superposer(tab: chrome.tabs.Tab, action: 'basculer' | 'ouvrir'): Promise<void> {
+  const tabId = tab.id as number
+  const langue = langueDepuisStockage((await chrome.storage.local.get(CLE_LANGUE))[CLE_LANGUE])
+  await messageALaPage(tabId, {
+    type: 'CARNET_SUPERPOSE',
+    action,
+    adresse: chrome.runtime.getURL(adressePage('superpose', tabId)),
+    titre: tPour(langue, 'bulle.titre'),
+    fermer: tPour(langue, 'superpose.fermer'),
+    largeur: LARGEUR_SUPERPOSE,
+  })
+}
+
+/**
+ * Ouvre le Carnet selon l'apparence. `basculer` : l'icône (re-cliquer ferme
+ * le superposé) ; `ouvrir` : la bulle, le menu, le raccourci.
+ */
+function ouvrirSelonApparence(tab: chrome.tabs.Tab, action: 'basculer' | 'ouvrir'): Promise<void> {
+  const tabId = tab.id as number
+  if (apparence === 'superpose' && peutSuperposer(tab.url)) {
+    return superposer(tab, action).catch(error => {
+      console.warn('[SW] Carnet non superposé, panneau latéral :', error)
+      return openSidePanel(tabId)
+    })
+  }
+  if (apparence === 'compact') {
+    const openPopup = (chrome.action as unknown as { openPopup?: (o?: { windowId?: number }) => Promise<void> }).openPopup
+    if (typeof openPopup === 'function') {
+      return openPopup.call(chrome.action, { windowId: tab.windowId })
+        .catch(error => {
+          console.warn('[SW] Popup compact non ouvert, panneau latéral :', error)
+          return openSidePanel(tabId)
+        })
     }
   }
-  await openSidePanel(tabId)
+  // Panneau latéral, ou page qui ne peut pas recevoir le superposé (chrome://, boutiques)
+  return openSidePanel(tabId)
+}
+
+// Ouvre le Carnet. L'apparence déjà lue : la décision part pendant le geste.
+async function ouvrirCarnet(tab: chrome.tabs.Tab, action: 'basculer' | 'ouvrir' = 'ouvrir'): Promise<void> {
+  if (!tab.id) return
+  if (!apparenceLue) await apparencePrete
+  await ouvrirSelonApparence(tab, action)
 }
 
 // Guard : évite d'empiler plusieurs setIntervals à chaque réveil du SW
@@ -111,6 +175,11 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 // Appel unique au module level : s'exécute à CHAQUE réveil du SW
 keepAlive()
+
+// 1.13.9 (#294732) : la liste de la bulle est posée à chaque réveil, pas
+// seulement à onInstalled (qu'un navigateur qui reprend les extensions d'un
+// autre profil, comme Aside, peut ne jamais envoyer). Sans effet si elle existe.
+poserListeBulle()
 
 // Initialisation du service worker
 chrome.runtime.onStartup.addListener(() => {
@@ -184,11 +253,42 @@ async function injecterDansLesOngletsOuverts(): Promise<void> {
 // 1.13.2, demande de Brice du 03/12 : ajouter le site de la page à la liste
 // de la bulle depuis le clic droit, sans passer par les réglages. Un geste
 // explicite : la bulle se rallume si elle était coupée.
-async function ajouterSiteBulle(url: string | undefined): Promise<void> {
+// 1.13.9 (#294733) : l'entrée s'appelle « Ajouter ce site à la bulle », et la
+// bulle s'affiche aussitôt sur la page (déjà dans la liste : elle s'affiche
+// aussi, rien d'autre). Si la page ne peut pas l'afficher : une notification.
+async function ajouterSiteBulle(tab: chrome.tabs.Tab, url: string | undefined): Promise<void> {
   const hote = hoteDe(url)
   if (!hote) return
-  const reglages = lireReglagesBulle((await chrome.storage.local.get(CLE_BULLE))[CLE_BULLE])
+  const lu = await chrome.storage.local.get([CLE_BULLE, CLE_LANGUE])
+  const reglages = lireReglagesBulle(lu[CLE_BULLE])
   await chrome.storage.local.set({ [CLE_BULLE]: { ...ajouterSite(reglages, hote), actif: true } })
+  const langue = langueDepuisStockage(lu[CLE_LANGUE])
+  try {
+    await messageALaPage(tab.id as number, { type: 'BULLE_CARNET_AFFICHER', textes: textesBulle(langue) })
+  } catch {
+    chrome.notifications.create({
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
+      title: tPour(langue, 'bulle.titre'),
+      message: tPour(langue, 'bulle.siteAjoute', { site: hote }),
+    }, () => { void chrome.runtime.lastError /* notifications coupées */ })
+  }
+}
+
+// 1.13.9 (#294732) : « une fois par onglet » survit à un navigateur sans
+// chrome.storage.session (ou qui le refuse) : la mémoire du service worker prend le relais.
+const ongletsProposesMemoire: number[] = []
+async function lireOngletsProposes(): Promise<unknown> {
+  try {
+    return (await chrome.storage.session.get(CLE_BULLE_ONGLETS))[CLE_BULLE_ONGLETS]
+  } catch {
+    return ongletsProposesMemoire
+  }
+}
+async function marquerOngletPropose(onglets: unknown, tabId: number): Promise<void> {
+  const liste = marquerOnglet(onglets, tabId)
+  ongletsProposesMemoire.splice(0, ongletsProposesMemoire.length, ...liste)
+  try { await chrome.storage.session.set({ [CLE_BULLE_ONGLETS]: liste }) } catch { /* mémoire seule */ }
 }
 
 function hoteDe(url: string | undefined): string {
@@ -202,10 +302,10 @@ async function decisionBulle(sender: chrome.runtime.MessageSender): Promise<{ pr
   const lu = await chrome.storage.local.get([CLE_BULLE, CLE_LANGUE])
   const reglages = lireReglagesBulle(lu[CLE_BULLE])
   if (!reglages.actif || !hoteDansListe(hoteDe(sender.url ?? tab.url), reglages.sites)) return { proposer: false }
-  const onglets = (await chrome.storage.session.get(CLE_BULLE_ONGLETS))[CLE_BULLE_ONGLETS]
+  const onglets = await lireOngletsProposes()
   if (ongletDejaPropose(onglets, tab.id)) return { proposer: false }
   if (await panneauOuvertDans(tab.windowId)) return { proposer: false }
-  await chrome.storage.session.set({ [CLE_BULLE_ONGLETS]: marquerOnglet(onglets, tab.id) })
+  await marquerOngletPropose(onglets, tab.id)
   return { proposer: true, textes: textesBulle(langueDepuisStockage(lu[CLE_LANGUE])) }
 }
 
@@ -291,7 +391,7 @@ function setupContextMenus() {
 
     chrome.contextMenus.create({
       id: 'bulle-ajouter-site',
-      title: 'Proposer le Carnet sur ce site',
+      title: 'Ajouter ce site à la bulle',
       contexts: ['page']
     })
   })
@@ -299,8 +399,8 @@ function setupContextMenus() {
 
 // Ouvre le panneau sur un geste (clic dans le menu, raccourci). sidePanel.open
 // n'est accepté que pendant le geste : l'appel part AVANT toute attente.
-function ouvrirPanneauSurGeste(tabId: number): void {
-  ouvrirCarnet(tabId).catch(error => console.warn('[SW] Panneau non ouvert :', error))
+function ouvrirPanneauSurGeste(tab: chrome.tabs.Tab): void {
+  ouvrirCarnet(tab).catch(error => console.warn('[SW] Panneau non ouvert :', error))
 }
 
 // 1.9.1 : la demande est confiée au panneau (lib/demandes-panneau), qui fait
@@ -321,12 +421,12 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 
   // 1.13.2 : ajouter le site à la bulle n'ouvre pas le panneau
   if (info.menuItemId === 'bulle-ajouter-site') {
-    ajouterSiteBulle(info.pageUrl || tab.url)
+    ajouterSiteBulle(tab, info.pageUrl || tab.url)
       .catch(error => console.warn('[SW] Site non ajouté à la bulle :', error))
     return
   }
 
-  ouvrirPanneauSurGeste(tabId)
+  ouvrirPanneauSurGeste(tab)
 
   switch (info.menuItemId) {
     case 'open-sidebar':
@@ -360,25 +460,25 @@ chrome.commands.onCommand.addListener((command, tab) => {
 
   switch (command) {
     case 'toggle-sidebar':
-      ouvrirPanneauSurGeste(tab.id)
+      ouvrirPanneauSurGeste(tab)
       break
 
     case 'quick-capture':
       // Même chemin que « Capturer cette page » du menu (1.9.1)
-      ouvrirPanneauSurGeste(tab.id)
+      ouvrirPanneauSurGeste(tab)
       confierAuPanneau({ type: 'capture-intelligente', tabId: tab.id, windowId: tab.windowId, at: Date.now() })
       break
   }
 })
 
-// Clic sur l'icône de l'extension - Ouvrir le sidepanel
+// Clic sur l'icône. Reçu seulement quand le navigateur ne fait pas le travail
+// lui-même (1.13.9) : superposé (pose ou retire le Carnet dans la page), ou
+// panneau sans setPanelBehavior / sans sidePanel (panneau ou fenêtre de repli).
 chrome.action.onClicked.addListener(async (tab) => {
-  if (tab.id) {
-    try {
-      await ouvrirCarnet(tab.id)
-    } catch (error) {
-      console.error('Error opening sidepanel:', error)
-    }
+  try {
+    await ouvrirCarnet(tab, 'basculer')
+  } catch (error) {
+    console.error('Error opening sidepanel:', error)
   }
 })
 
@@ -404,7 +504,7 @@ async function handleMessage(
       case 'BULLE_CARNET_OUVRIR':
         if (!sender.tab?.id) { sendResponse({ ok: false }); break }
         try {
-          await ouvrirCarnet(sender.tab.id)
+          await ouvrirCarnet(sender.tab)
           sendResponse({ ok: true })
         } catch (error) {
           console.warn('[SW] Panneau non ouvert depuis la bulle :', error)
@@ -424,12 +524,12 @@ async function handleMessage(
       // 1.13.6 : « Écouter » dans la bulle. Le panneau s'ouvre pendant le
       // geste (sidePanel.open part avant toute attente), puis il reçoit la
       // demande d'écoute pour cet onglet et montre l'avertissement habituel.
-      // Carnet détaché : ouvrirCarnet ramène sa fenêtre, qui prend la demande,
-      // au lieu d'ouvrir un second Carnet dans le panneau latéral.
+      // 1.13.9 : compact ou superposé, le Carnet s'ouvre dans son apparence
+      // et prend la demande de la même façon.
       case 'BULLE_ECOUTE_OUVRIR': {
         const onglet = sender.tab
         if (!onglet?.id || (sender.frameId ?? 0) !== 0) { sendResponse({ ok: false }); break }
-        const ouverture = ouvrirCarnet(onglet.id)
+        const ouverture = ouvrirCarnet(onglet)
         confierAuPanneau({ type: 'ecoute', tabId: onglet.id, windowId: onglet.windowId, at: Date.now() })
         try {
           await ouverture

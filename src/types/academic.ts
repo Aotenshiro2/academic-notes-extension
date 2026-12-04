@@ -503,6 +503,10 @@ export type MessageType =
   | 'BULLE_ECOUTE_DEMANDE'
   | 'BULLE_ECOUTE_OUVRIR'
   | 'BULLE_ECOUTE_RETIRER'
+  // 1.13.9 : le Carnet superposé à la page, et la bulle sur demande (clic droit)
+  | 'CARNET_SUPERPOSE'
+  | 'CARNET_SUPERPOSE_VOILE'
+  | 'BULLE_CARNET_AFFICHER'
   // Coupe-circuit, étape 1 : le panneau demande les positions ouvertes de TradingView
   | 'LIRE_POSITIONS_TV'
   // Coupe-circuit : poser ou retirer le voile quand le Carnet ne voit plus les positions

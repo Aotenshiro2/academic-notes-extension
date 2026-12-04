@@ -21,20 +21,46 @@ export function surUnSiteDeLaListe(hostname: string, sites: unknown): boolean {
   return sites.some(s => typeof s === 'string' && (h === s || h.endsWith('.' + s)))
 }
 
+/**
+ * Copie de la liste de départ (SITES_BULLE_DEFAUT de lib/bulle-carnet.ts),
+ * comparée à l'original dans tests/bulle-carnet.test.ts.
+ */
+export const SITES_DEPART = ['topstepx.com', 'dashboard.topstep.com', 'trader.tradovate.com', 'app.simplefx.com', 'tradingview.com']
+
+/**
+ * 1.13.9 (#294732, TradingView dans Aside sans bulle) : ce qui est stocké,
+ * comme le lit lib/bulle-carnet.ts. Rien de stocké (le service worker n'a pas
+ * posé la liste : onInstalled jamais reçu, profil repris par un autre
+ * navigateur) = la liste de départ, plus « pas de bulle ».
+ */
+export function reglagesLus(brut: unknown): { actif: boolean; sites: unknown } {
+  if (!brut || typeof brut !== 'object') return { actif: true, sites: SITES_DEPART }
+  const r = brut as { actif?: unknown; sites?: unknown }
+  return { actif: r.actif !== false, sites: Array.isArray(r.sites) ? r.sites : SITES_DEPART }
+}
+
 /** Au chargement de la page : lire la liste, demander, afficher. */
 export async function proposerLaBulle(): Promise<void> {
   if (window.top !== window) return
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return
-  let reglages: { actif?: boolean; sites?: unknown } | undefined
+  let brut: unknown
   try {
-    reglages = (await chrome.storage.local.get('bulleCarnet')).bulleCarnet
-  } catch { return }
-  if (!reglages || reglages.actif === false || !surUnSiteDeLaListe(location.hostname, reglages.sites)) return
+    brut = (await chrome.storage.local.get('bulleCarnet')).bulleCarnet
+  } catch { brut = undefined }
+  const reglages = reglagesLus(brut)
+  if (!reglages.actif || !surUnSiteDeLaListe(location.hostname, reglages.sites)) return
   let reponse: { proposer?: boolean; textes?: TextesBulle } | undefined
   try {
     reponse = await chrome.runtime.sendMessage({ type: 'BULLE_CARNET_DEMANDE' })
   } catch { return }
   if (reponse?.proposer && reponse.textes) afficherBulle(reponse.textes, GESTES_CARNET)
+}
+
+/** 1.13.9 : la bulle « Ouvrir le Carnet » sur demande du service worker (site ajouté au clic droit). */
+export function afficherBulleCarnet(textes: unknown): boolean {
+  if (window.top !== window || !textes || typeof textes !== 'object') return false
+  afficherBulle(textes as TextesBulle, GESTES_CARNET)
+  return true
 }
 
 // ── 1.13.6 : « Écouter cette vidéo avec le Carnet ? » (lib/bulle-ecoute.ts) ──

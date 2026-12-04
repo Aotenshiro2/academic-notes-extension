@@ -13,7 +13,7 @@ import { transcribePcm, type DictationProgress } from './dictation'
 import { DecoupeurTranches, blocTranscription, decoderPcm16, estSilencieux, nettoyerTexte } from './ecoute-tranches'
 import { t, type CleI18n } from './i18n'
 import { toast } from './toast'
-import { ongletCible } from './fenetre-detachee'
+import { ongletCible } from './onglet-cible'
 
 /** Même valeur que dans content/ecoute-video-page.ts */
 const NOM_PORT = 'carnet-ecoute-video'

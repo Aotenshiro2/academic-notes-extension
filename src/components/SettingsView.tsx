@@ -14,6 +14,7 @@ import { getShowMeta, setShowMeta } from '@/lib/show-meta'
 import { getAffichageSecours, setAffichageSecours } from '@/lib/affichage-secours'
 import { t, LANGUES, getLangue, setLangue, type Langue } from '@/lib/i18n'
 import BulleReglages from './BulleReglages'
+import ApparenceReglages from './ApparenceReglages'
 import StorageHealth from './StorageHealth'
 
 interface SettingsViewProps {
@@ -186,6 +187,9 @@ function SettingsView({
           </div>
         </div>
       </div>
+
+      {/* Panneau latéral, compact ou superposé (1.13.9) */}
+      <ApparenceReglages />
 
       {/* La bulle « Ouvrir le Carnet » sur les plateformes (1.9.2) */}
       <BulleReglages />

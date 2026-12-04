@@ -3,7 +3,8 @@ import {
   CLE_COMPTES_DEMO, CLE_COMPTES_REELS, CLE_STOCKAGE_COMPTES, HOTE_PILOTAGE,
   comptesDepuisStockage, memeListe, userIdDepuisCookies, type ListeComptesPilotage,
 } from '@/lib/pilotage-comptes'
-import { proposerLaBulle, surveillerLesVideos } from './bulle-carnet-ui'
+import { proposerLaBulle, surveillerLesVideos, afficherBulleCarnet } from './bulle-carnet-ui'
+import { demandeSuperpose, voilerSuperpose, type DemandeSuperpose } from './carnet-superpose'
 import { brancherEcouteVideo } from './ecoute-video-page'
 import { brancherSuiviUT } from './suivre-ut-page'
 
@@ -19,6 +20,7 @@ import { brancherSuiviUT } from './suivre-ut-page'
 // importe, `lib/ecoute-reechantillonnage.ts` (le panneau n'en importe rien).
 // 1.13.7 : même régime pour `suivre-ut-page.ts` (le panneau n'en importe que
 // la constante NOM_PORT_UT, recopiée de son côté pour rester sans import).
+// 1.13.9 : même régime pour `carnet-superpose.ts` (le Carnet superposé).
 
 // Écouter la vidéo : le panneau ouvre un port, la page lui envoie le son
 brancherEcouteVideo()
@@ -50,6 +52,22 @@ async function handleContentMessage(message: ExtensionMessage, sendResponse: (re
       // Le panneau lance ou clôt un trade : ce que le graphique affiche (1.8.13)
       case 'LIRE_GRAPHIQUE_TV':
         sendResponse(/(^|\.)tradingview\.com$/i.test(location.hostname) ? lireGraphiqueTradingView() : null)
+        break
+
+      // 1.13.9 : le Carnet superposé à droite de la page (icône, bulle, menu)
+      case 'CARNET_SUPERPOSE':
+        sendResponse({ ok: true, ouvert: demandeSuperpose(message as unknown as DemandeSuperpose) })
+        break
+
+      // 1.13.9 : le Carnet superposé se retire le temps d'une capture d'écran
+      case 'CARNET_SUPERPOSE_VOILE':
+        await voilerSuperpose(!!(message as unknown as { masquer?: boolean }).masquer)
+        sendResponse({ ok: true })
+        break
+
+      // 1.13.9 : « Ajouter ce site à la bulle » (clic droit) : la bulle tout de suite
+      case 'BULLE_CARNET_AFFICHER':
+        sendResponse({ ok: afficherBulleCarnet((message as unknown as { textes?: unknown }).textes) })
         break
 
       default:

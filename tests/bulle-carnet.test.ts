@@ -7,9 +7,37 @@ import {
   SITES_BULLE_DEFAUT, reglagesBulleDefaut, normaliserHote, hoteDansListe, lireReglagesBulle,
   ajouterSite, retirerSite, nomSite, departComplet, remettreDepart, ongletDejaPropose, marquerOnglet,
 } from '../src/lib/bulle-carnet.ts'
-import { surUnSiteDeLaListe } from '../src/content/bulle-carnet-ui.ts'
+import { surUnSiteDeLaListe, reglagesLus, SITES_DEPART } from '../src/content/bulle-carnet-ui.ts'
 
 const lire = (chemin: string) => readFileSync(new URL(`../${chemin}`, import.meta.url), 'utf8')
+
+test('#294732 : rien de stocké (liste jamais posée, Aside), la page lit la liste de départ', () => {
+  // La copie du content script suit l'original
+  assert.deepEqual(SITES_DEPART, SITES_BULLE_DEFAUT.map(s => s.hote))
+  for (const brut of [undefined, null, 'x']) {
+    const r = reglagesLus(brut)
+    assert.equal(r.actif, true)
+    assert.ok(surUnSiteDeLaListe('fr.tradingview.com', r.sites), String(brut))
+  }
+  // Ce que le membre a réglé est respecté
+  assert.equal(reglagesLus({ actif: false, sites: ['tradingview.com'] }).actif, false)
+  assert.ok(!surUnSiteDeLaListe('fr.tradingview.com', reglagesLus({ actif: true, sites: [] }).sites))
+  assert.ok(surUnSiteDeLaListe('fr.tradingview.com', reglagesLus({ actif: true }).sites))
+})
+
+test('#294732 : le service worker pose la liste à chaque réveil et tient sans storage.session', () => {
+  const sw = lire('src/background/service-worker.ts')
+  assert.match(sw, /\nposerListeBulle\(\)\n/)
+  assert.match(sw, /async function lireOngletsProposes[\s\S]*?catch \{\s*return ongletsProposesMemoire/)
+  assert.ok(!/await chrome\.storage\.session\.get\(CLE_BULLE_ONGLETS\)\)\[CLE_BULLE_ONGLETS\]\s*\n\s*if \(ongletDejaPropose/.test(sw))
+})
+
+test('#294733 : « Ajouter ce site à la bulle » au clic droit, et la bulle s\'affiche aussitôt', () => {
+  const sw = lire('src/background/service-worker.ts')
+  assert.match(sw, /id: 'bulle-ajouter-site',\s*title: 'Ajouter ce site à la bulle'/)
+  assert.match(sw, /type: 'BULLE_CARNET_AFFICHER'/)
+  assert.match(lire('src/content/content-script.ts'), /case 'BULLE_CARNET_AFFICHER'/)
+})
 
 test('par défaut : les plateformes que le Carnet sait lire, bulle allumée', () => {
   assert.deepEqual(reglagesBulleDefaut(), {

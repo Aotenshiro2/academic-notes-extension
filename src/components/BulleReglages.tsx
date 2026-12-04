@@ -9,7 +9,7 @@ import {
   CLE_BULLE, ajouterSite, departComplet, hoteDansListe, lireReglagesBulle, nomSite,
   normaliserHote, reglagesBulleDefaut, remettreDepart, retirerSite, type ReglagesBulle,
 } from '@/lib/bulle-carnet'
-import { ongletCible } from '@/lib/fenetre-detachee'
+import { ongletCible } from '@/lib/onglet-cible'
 
 // La bulle « Ouvrir le Carnet » (1.9.2) : l'interrupteur, la liste des sites
 // et « Ajouter ce site ». Lu à l'ouverture des réglages, écrit au geste.

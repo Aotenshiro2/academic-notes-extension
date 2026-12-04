@@ -68,12 +68,12 @@ const WORKFLOWS: { title: CleI18n; steps: CleI18n[] }[] = [
     ],
   },
   {
-    title: 'guide.flowDetacher',
+    title: 'guide.flowApparence',
     steps: [
-      'guide.flowDetacher1',
-      'guide.flowDetacher2',
-      'guide.flowDetacher3',
-      'guide.flowDetacher4',
+      'guide.flowApparence1',
+      'guide.flowApparence2',
+      'guide.flowApparence3',
+      'guide.flowApparence4',
     ],
   },
   {

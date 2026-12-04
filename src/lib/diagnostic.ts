@@ -11,7 +11,7 @@ import { getShowMeta } from './show-meta'
 import { getAffichageSecours } from './affichage-secours'
 import { lireDernierEnvoi, lireErreurs } from './diagnostic-traces'
 import { bornerDiagnostic, cadenceLocale, construireDiagnostic, type Diagnostic } from './diagnostic-pur'
-import { ongletCible } from './fenetre-detachee'
+import { ongletCible } from './onglet-cible'
 
 const CLE_ENVOIS = 'carnetDiagnosticEnvois'
 

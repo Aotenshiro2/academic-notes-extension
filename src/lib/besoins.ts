@@ -18,7 +18,7 @@ import {
 import {
   envoyerSignal, lireLivres, plateformeDe, type BesoinLivre, type CleSignal, type IssueSignal,
 } from './besoins-decouverte'
-import { ongletCible } from './fenetre-detachee'
+import { ongletCible } from './onglet-cible'
 
 export type ReponsePrevus =
   | { etat: 'ok'; besoins: BesoinPrevu[] }

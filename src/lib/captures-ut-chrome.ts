@@ -1,6 +1,6 @@
 import storage from './storage'
 import { compressImage } from './image-utils'
-import { ongletCible } from './fenetre-detachee'
+import { ongletCible } from './onglet-cible'
 import { REDUCTION_CAPTURE, estTradingView, type GraphiqueLu } from './capture-graphique.ts'
 
 /**

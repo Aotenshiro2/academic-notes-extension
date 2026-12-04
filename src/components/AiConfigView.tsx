@@ -8,7 +8,7 @@ import type { Settings as SettingsType, AnalysisProvider } from '@/types/academi
 import { PROVIDER_LIST } from '@/lib/analysis-providers'
 import { fetchAccesCaptureIA, type ModeleEtudeAffiche, type NiveauIA } from '@/lib/sync'
 import { t, tp, getLangue, type CleI18n } from '@/lib/i18n'
-import { ongletCible } from '@/lib/fenetre-detachee'
+import { ongletCible } from '@/lib/onglet-cible'
 
 /** Ce qu'on écrit sur le cadenas d'un modèle hors palier. */
 const LIBELLE_PALIER: Record<'libre' | 'premium' | 'club', CleI18n> = {

@@ -5,7 +5,7 @@
 // fenêtre.
 import { useEffect, useRef } from 'react'
 import { CLE_DEMANDE_PANNEAU, cleDemande, demandeValide, type DemandePanneau } from './demandes-panneau'
-import { estDetache } from './fenetre-detachee'
+import { estSuperpose, idOngletCible } from './onglet-cible'
 
 export function useDemandesPanneau(traiter: (demande: DemandePanneau) => Promise<void> | void): void {
   // Toujours la dernière version du traitement : il lit la note ouverte
@@ -21,6 +21,8 @@ export function useDemandesPanneau(traiter: (demande: DemandePanneau) => Promise
     const prendre = async (valeur: unknown) => {
       const demande = demandeValide(valeur, Date.now(), fenetre)
       if (!demande || !actif) return
+      // 1.13.9 : le Carnet superposé ne prend que les demandes de sa page
+      if (estSuperpose() && demande.tabId !== await idOngletCible()) return
       const cle = cleDemande(demande)
       if (dejaTraitees.has(cle)) return
       dejaTraitees.add(cle)
@@ -42,9 +44,7 @@ export function useDemandesPanneau(traiter: (demande: DemandePanneau) => Promise
 
     void (async () => {
       try {
-        // 1.13.6 : la fenêtre détachée prend les demandes de toutes les
-        // fenêtres du navigateur (elle n'a pas de page à elle)
-        fenetre = estDetache() ? null : (await chrome.windows.getCurrent()).id ?? null
+        fenetre = (await chrome.windows.getCurrent()).id ?? null
       } catch { /* fenêtre inconnue : on ne filtre pas */ }
       if (!actif) return
       chrome.storage.onChanged.addListener(surChangement)
