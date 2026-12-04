@@ -123,3 +123,11 @@ test('YouTube : la vidéo se lit sur l adresse actuelle de l onglet, pas celle d
   // Deux vidéos d'une même page YouTube donnent deux clés
   assert.notEqual(cleVideo('https://www.youtube.com/watch?v=aaaaaaaaaaa'), cleVideo('https://www.youtube.com/watch?v=F_GUEIn3ONc'))
 })
+
+test('YouTube : une bulle « Écouter » restée ouverte est retirée quand la vidéo change', () => {
+  const ui = lire('src/content/bulle-carnet-ui.ts')
+  const examiner = ui.slice(ui.indexOf('const examiner'), ui.indexOf("'BULLE_ECOUTE_DEMANDE'"))
+  // Le retrait passe avant le filtre des pubs : une pub de la nouvelle vidéo suffit
+  assert.ok(examiner.indexOf('perimee.remove()') > 0 && examiner.indexOf('perimee.remove()') < examiner.indexOf('const pub'))
+  assert.match(ui, /setAttribute\('data-carnet-ecoute', adresse\)/)
+})
