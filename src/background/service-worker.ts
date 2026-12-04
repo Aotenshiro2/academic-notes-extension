@@ -238,8 +238,11 @@ async function decisionBulleEcoute(
   const tab = sender.tab
   if (!tab?.id || (sender.frameId ?? 0) !== 0) return { proposer: false }
   const lu = await chrome.storage.local.get([CLE_BULLE, CLE_BULLE_ECOUTE, CLE_BULLE_ECOUTE_VUES, CLE_LANGUE])
+  // L'adresse ACTUELLE de l'onglet : sur YouTube, passer à une autre vidéo
+  // par un lien interne change l'adresse sans recharger la page, et
+  // `sender.url` garde celle du chargement (la vidéo d'avant, déjà proposée).
   const cle = decisionEcoute({
-    url: sender.url ?? tab.url ?? '',
+    url: tab.url || sender.url || '',
     duree,
     reglages: lireReglagesEcoute(lu[CLE_BULLE_ECOUTE]),
     sitesBulle: lireReglagesBulle(lu[CLE_BULLE]).sites,
