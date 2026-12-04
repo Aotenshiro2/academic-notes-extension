@@ -75,6 +75,10 @@ export function surveillerLesVideos(): void {
     const v = e.target
     if (!(v instanceof HTMLVideoElement) || enCours) return
     const adresse = adresseSansAncre()
+    // Une bulle « Écouter » restée ouverte sur une vidéo d'avant (YouTube
+    // change de vidéo sans recharger) : elle viserait la nouvelle, on la retire.
+    const perimee = document.querySelector<HTMLElement>('[data-carnet-bulle][data-carnet-ecoute]')
+    if (perimee && perimee.getAttribute('data-carnet-ecoute') !== adresse) perimee.remove()
     if (demandees.has(adresse)) return
     const pub = !!v.closest('.ad-showing, .ad-interrupting')
     if (!videoAProposer({ paused: v.paused, ended: v.ended, duration: v.duration, muted: v.muted, volume: v.volume, pub })) return
@@ -93,7 +97,10 @@ export function surveillerLesVideos(): void {
       } catch { return }
       // Panneau ouvert : on redemandera au prochain démarrage
       if (!reponse?.plusTard) demandees.add(adresse)
-      if (reponse?.proposer && reponse.textes) afficherBulle(reponse.textes, GESTES_ECOUTE)
+      if (reponse?.proposer && reponse.textes) {
+        afficherBulle(reponse.textes, GESTES_ECOUTE)
+        document.querySelector('[data-carnet-bulle]:not([data-carnet-ecoute])')?.setAttribute('data-carnet-ecoute', adresse)
+      }
     } finally {
       enCours = false
     }
