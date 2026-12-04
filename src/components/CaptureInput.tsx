@@ -48,6 +48,8 @@ interface CaptureInputProps {
   /** 1.13.7 : présent quand une note est ouverte : le geste « Capturer mes UT » */
   onCaptureUT?: () => void
   isCapturingUT?: boolean
+  /** Le sous-titre du geste, selon le mode choisi dans les réglages (A, B ou C). */
+  captureUTSous?: string
 }
 
 const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function CaptureInput({
@@ -70,6 +72,7 @@ const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function 
   isListeningVideo = false,
   onCaptureUT,
   isCapturingUT = false,
+  captureUTSous,
   className = ''
 }, ref) {
   const editorRef = useRef<HTMLDivElement>(null)
@@ -721,7 +724,7 @@ const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function 
                       <Layers size={18} className="text-sky-500 flex-shrink-0" />
                       <div className="text-left">
                         <div className="font-medium">{t('capturesUT.geste')}</div>
-                        <div className="text-xs text-muted-foreground">{t('capturesUT.gesteSous')}</div>
+                        <div className="text-xs text-muted-foreground">{captureUTSous ?? t('capturesUT.gesteSous')}</div>
                       </div>
                     </button>
                   )}

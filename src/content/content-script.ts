@@ -7,6 +7,7 @@ import { proposerLaBulle, surveillerLesVideos, afficherBulleCarnet } from './bul
 import { demandeSuperpose, voilerSuperpose, type DemandeSuperpose } from './carnet-superpose'
 import { brancherEcouteVideo } from './ecoute-video-page'
 import { brancherSuiviUT } from './suivre-ut-page'
+import { changerUTTradingView, lireDispositionTradingView } from './changer-ut-page'
 
 // IMPORTANT : ce fichier est injecté par Chrome/Brave en script CLASSIQUE
 // (pas un module ES). Aucun import runtime n'est autorisé ici — seuls les
@@ -21,6 +22,7 @@ import { brancherSuiviUT } from './suivre-ut-page'
 // 1.13.7 : même régime pour `suivre-ut-page.ts` (le panneau n'en importe que
 // la constante NOM_PORT_UT, recopiée de son côté pour rester sans import).
 // 1.13.9 : même régime pour `carnet-superpose.ts` (le Carnet superposé).
+// « Capturer mes UT », modes B et C : même régime pour `changer-ut-page.ts`.
 
 // Écouter la vidéo : le panneau ouvre un port, la page lui envoie le son
 brancherEcouteVideo()
@@ -63,6 +65,26 @@ async function handleContentMessage(message: ExtensionMessage, sendResponse: (re
       case 'CARNET_SUPERPOSE_VOILE':
         await voilerSuperpose(!!(message as unknown as { masquer?: boolean }).masquer)
         sendResponse({ ok: true })
+        break
+
+      // « Capturer mes UT », mode C (04/12/2026) : le Carnet passe le graphique
+      // sur une UT de la liste du membre, au geste, puis revient à l'UT de départ.
+      // Seul l'intervalle change (menu d'intervalle de la barre du haut).
+      case 'CHANGER_UT_TV': {
+        const m = message as unknown as { valeur?: unknown; renduMs?: unknown; maxMs?: unknown }
+        const surTradingView = window === window.top && /(^|\.)tradingview\.com$/i.test(location.hostname)
+        if (!surTradingView || typeof m.valeur !== 'string' || !/^\d+[SDWMR]?$/.test(m.valeur)) {
+          sendResponse({ ok: false, raison: 'barre' })
+          break
+        }
+        const borne = (v: unknown, defaut: number, max: number) => (typeof v === 'number' && v >= 0 ? Math.min(v, max) : defaut)
+        sendResponse(await changerUTTradingView(m.valeur, borne(m.renduMs, 1500, 5000), borne(m.maxMs, 10000, 20000)))
+        break
+      }
+
+      // « Capturer mes UT », mode B : où sont les graphiques de la disposition, et leur UT
+      case 'LIRE_DISPOSITION_TV':
+        sendResponse(window === window.top && /(^|\.)tradingview\.com$/i.test(location.hostname) ? lireDispositionTradingView() : null)
         break
 
       // 1.13.9 : « Ajouter ce site à la bulle » (clic droit) : la bulle tout de suite

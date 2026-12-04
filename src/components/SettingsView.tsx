@@ -15,6 +15,7 @@ import { getAffichageSecours, setAffichageSecours } from '@/lib/affichage-secour
 import { t, LANGUES, getLangue, setLangue, type Langue } from '@/lib/i18n'
 import BulleReglages from './BulleReglages'
 import ApparenceReglages from './ApparenceReglages'
+import CapturesUTReglages from './CapturesUTReglages'
 import StorageHealth from './StorageHealth'
 
 interface SettingsViewProps {
@@ -190,6 +191,8 @@ function SettingsView({
 
       {/* Panneau latéral, compact ou superposé (1.13.9) */}
       <ApparenceReglages />
+
+      <CapturesUTReglages />
 
       {/* La bulle « Ouvrir le Carnet » sur les plateformes (1.9.2) */}
       <BulleReglages />

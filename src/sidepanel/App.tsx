@@ -13,6 +13,7 @@ import EcouteVideo from '@/components/EcouteVideo'
 import { useEcouteVideo } from '@/lib/use-ecoute-video'
 import CapturesUT from '@/components/CapturesUT'
 import { useCapturesUT } from '@/lib/use-captures-ut'
+import { CLE_MODE_UT, lireModeUT } from '@/lib/captures-ut-modes'
 import { trouverGraphique } from '@/lib/captures-ut-chrome'
 import HistoryDropdown from '@/components/HistoryDropdown'
 import AnalyzeNoteDialog from '@/components/AnalyzeNoteDialog'
@@ -342,11 +343,13 @@ function App() {
     // Au lancement d'un trade : la même proposition, seulement si un graphique TradingView est à l'écran.
     proposerCapturesUT: (noteId, tradeId) => {
       if (capturesUT.etat.actif) return
-      void trouverGraphique().then(onglet => {
+      void Promise.all([trouverGraphique(), chrome.storage.local.get(CLE_MODE_UT).catch(() => ({} as Record<string, unknown>))]).then(([onglet, lu]) => {
         if (!onglet) return
-        toast.avecAction('info', t('capturesUT.proposition'), {
+        // Le texte suit le mode des réglages (« Comment capturer mes UT »).
+        const mode = lireModeUT(lu[CLE_MODE_UT])
+        toast.avecAction('info', t(mode === 'A' ? 'capturesUT.proposition' : mode === 'B' ? 'capturesUT.propositionB' : 'capturesUT.propositionC'), {
           label: t('capturesUT.geste'),
-          onClick: () => { void capturesUT.demarrer(noteId, tradeId) },
+          onClick: () => { void capturesUT.lancer(noteId, tradeId) },
         })
       })
     },
@@ -860,7 +863,8 @@ function App() {
               onMenuOpen={ecoute.verifier}
               onListenVideo={ecoute.video ? () => { void ecoute.demander() } : undefined}
               isListeningVideo={ecoute.etat.etape !== 'repos'}
-              onCaptureUT={currentNoteId ? () => { void capturesUT.demarrer(currentNoteId) } : undefined}
+              onCaptureUT={currentNoteId ? () => { void capturesUT.lancer(currentNoteId) } : undefined}
+              captureUTSous={t(capturesUT.modeReglage === 'A' ? 'capturesUT.gesteSous' : capturesUT.modeReglage === 'B' ? 'capturesUT.gesteSousB' : 'capturesUT.gesteSousC')}
               isCapturingUT={capturesUT.etat.actif}
               className="w-full"
             />

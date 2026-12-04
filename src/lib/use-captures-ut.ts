@@ -7,7 +7,11 @@ import {
   DUREE_CAPTURES_UT_MS, STABILITE_UT_MS, arreterSession, cleUT, confirmerUT, deciderUT, legendeUT, libererUT,
   marquerPriseAuLancement, nomUT, noterLecture, nouvelleSession, reserverUT, resumeUT, type LectureUT, type SessionUT,
 } from './captures-ut.ts'
-import { capturerUT, trouverGraphique, type OngletSuivi } from './captures-ut-chrome'
+import { capturerDisposition, capturerUT, changerUT, lireDisposition, lireUTAffichee, trouverGraphique, type OngletSuivi } from './captures-ut-chrome'
+import {
+  CLE_LISTE_UT, CLE_MODE_UT, cadresDisposition, executerSequenceC, legendeDisposition, lireListeUT, lireModeUT,
+  resumeSequenceC, sauteesSequenceC, type ModeCapturesUT,
+} from './captures-ut-modes.ts'
 
 /** Le nom du port ouvert vers la page (recopié de content/suivre-ut-page.ts, sans import). */
 const NOM_PORT_UT = 'carnet-suivre-ut'
@@ -18,6 +22,10 @@ const pause = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 export interface EtatCapturesUT {
   actif: boolean
+  /** Le mode en cours : A (2 minutes) ou C (le Carnet change les UT). B est instantané. */
+  mode?: 'A' | 'C'
+  /** Mode C : l'UT en cours et son rang, « H1 (2/4) ». */
+  etape?: string
   /** L'heure de fin de la fenêtre, pour l'indicateur (« jusqu'à 10:42 »). */
   jusqua: number | null
   /** Les UT prises, dans l'ordre : « H4, H1 ». */
@@ -54,8 +62,10 @@ export function useCapturesUT(options: { onCapture?: (noteId: string) => void } 
   onCapture.current = options.onCapture
 
   const publier = (s: Suivi | null) => {
-    setEtat(s ? { actif: true, jusqua: s.session.fin, prises: resumeUT(s.session, t('capturesUT.lancement')) } : { actif: false, jusqua: null, prises: '' })
+    setEtat(s ? { actif: true, mode: 'A', jusqua: s.session.fin, prises: resumeUT(s.session, t('capturesUT.lancement')) } : { actif: false, jusqua: null, prises: '' })
   }
+  /** Mode C en cours : « Arrêter » lève ce drapeau, la séquence le lit avant chaque UT. */
+  const sequenceC = useRef<{ arretee: boolean } | null>(null)
 
   const terminer = useCallback((dire: boolean) => {
     const s = suivi.current
@@ -165,10 +175,130 @@ export function useCapturesUT(options: { onCapture?: (noteId: string) => void } 
     publier(s)
   }, [terminer])
 
-  const arreter = useCallback(() => terminer(true), [terminer])
+  /** L'UT de la capture du lancement du trade (pour ne pas la reprendre), ou null. */
+  const utDuLancement = async (noteId: string, tradeId?: string): Promise<string | null> => {
+    if (!tradeId) return null
+    const note = await storage.getNote(noteId).catch(() => undefined)
+    return note?.messages?.find(m => m.auto === 'lancement' && m.tradeRef === tradeId)?.uniteTemps ?? null
+  }
+
+  /**
+   * Mode C (04/12/2026) : le Carnet passe le graphique sur chaque UT de la
+   * liste des réglages, capture et étiquette, puis remet l'UT de départ. Les
+   * UT sautées et un retour raté sont dits dans la note.
+   */
+  const demarrerC = useCallback(async (noteId: string | null, depuisLancement?: string) => {
+    if (!noteId || suivi.current || sequenceC.current) return
+    const onglet = await trouverGraphique()
+    if (!onglet) { toast.info(t('capturesUT.pasDeGraphique')); return }
+    const depart = await lireUTAffichee(onglet)
+    if (!depart?.uniteTemps) { toast.info(t('capturesUT.departIllisible')); return }
+    const lu = await chrome.storage.local.get(CLE_LISTE_UT).catch(() => ({} as Record<string, unknown>))
+    const liste = lireListeUT(lu[CLE_LISTE_UT])
+    const dejaPrise = await utDuLancement(noteId, depuisLancement)
+    const drapeau = { arretee: false }
+    sequenceC.current = drapeau
+    let dernierBloc: string | null = null
+    let derniereCapture = 0
+    setEtat({ actif: true, mode: 'C', jusqua: null, prises: '', etape: '' })
+    const r = await executerSequenceC(liste, depart.uniteTemps, {
+      arretee: () => drapeau.arretee,
+      surEtape: (norme, rang, total) => {
+        setEtat(e => ({ ...e, etape: t('capturesUT.etape', { ut: nomUT(norme) ?? norme, rang, total }) }))
+      },
+      changer: norme => changerUT(onglet, norme, depart.symbole),
+      capturer: async norme => {
+        const g = await lireUTAffichee(onglet)
+        if (!g || g.uniteTemps !== norme) return false
+        const attente = derniereCapture + ECART_CAPTURES_MS - Date.now()
+        if (attente > 0) await pause(attente)
+        const heure = new Date().toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+        const legende = legendeUT(t('capturesUT.legende'), nomUT(norme) ?? norme, g.symbole, heure)
+        const id = await capturerUT(noteId, onglet, g, legende, dernierBloc, () => true).catch(() => null)
+        derniereCapture = Date.now()
+        if (!id) return false
+        dernierBloc = id
+        onCapture.current?.(noteId)
+        setEtat(e => ({ ...e, prises: [e.prises, nomUT(norme) ?? norme].filter(Boolean).join(', ') }))
+        return true
+      },
+    }, dejaPrise)
+    sequenceC.current = null
+    // Ce qui n'a pas marché se lit dans la note, juste après les captures.
+    const sautees = sauteesSequenceC(r)
+    const lignes = [
+      sautees ? t('capturesUT.noteSautees', { uts: sautees }) : '',
+      r.retour === 'echec' ? t('capturesUT.noteRetourRate', { ut: nomUT(depart.uniteTemps) ?? depart.uniteTemps }) : '',
+    ].filter(Boolean)
+    if (lignes.length) {
+      await storage.addMessageToNote(noteId, { type: 'text', content: lignes.join('\n') }, dernierBloc ? { afterMessageId: dernierBloc } : undefined).catch(() => null)
+      onCapture.current?.(noteId)
+    }
+    setEtat({ actif: false, jusqua: null, prises: '' })
+    const prises = resumeSequenceC(r, t('capturesUT.lancement'))
+    if (r.retour === 'echec') toast.error(t('capturesUT.retourRate', { ut: nomUT(depart.uniteTemps) ?? depart.uniteTemps }))
+    else toast.info(prises ? t('capturesUT.fini', { uts: prises }) + (sautees ? ' ' + t('capturesUT.sautees', { uts: sautees }) : '') : t('capturesUT.finiVide'))
+  }, [])
+
+  /**
+   * Mode B : une seule capture de la disposition à plusieurs graphiques,
+   * chaque cadre étiqueté par son UT. Un seul graphique à l'écran : le dire,
+   * et proposer que le Carnet change les UT (C).
+   */
+  const capturerB = useCallback(async (noteId: string | null) => {
+    if (!noteId || suivi.current || sequenceC.current) return
+    const onglet = await trouverGraphique()
+    if (!onglet) { toast.info(t('capturesUT.pasDeGraphique')); return }
+    const [g, disposition] = await Promise.all([lireUTAffichee(onglet), lireDisposition(onglet)])
+    const cadres = cadresDisposition(disposition?.cadres ?? [])
+    if (!g || cadres.length < 2) {
+      toast.avecAction('info', t('capturesUT.unSeulGraphique'), {
+        label: t('capturesUT.essayerC'),
+        onClick: () => { void demarrerC(noteId) },
+      })
+      return
+    }
+    const heure = new Date().toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+    const legende = legendeDisposition(t('capturesUT.legende'), cadres, g.symbole, heure)
+    const id = await capturerDisposition(noteId, onglet, g, cadres, disposition?.largeurPage ?? 0, legende).catch(() => null)
+    if (!id) { toast.info(t('capturesUT.finiVide')); return }
+    onCapture.current?.(noteId)
+    toast.info(t('capturesUT.fini', { uts: cadres.map(c => c.nom).join(', ') }))
+  }, [demarrerC])
+
+  /** Le bouton « Capturer mes UT » et la proposition au lancement : le mode des réglages. */
+  const lancer = useCallback(async (noteId: string | null, depuisLancement?: string) => {
+    const lu = await chrome.storage.local.get(CLE_MODE_UT).catch(() => ({} as Record<string, unknown>))
+    const mode: ModeCapturesUT = lireModeUT(lu[CLE_MODE_UT])
+    if (mode === 'A') return demarrer(noteId, depuisLancement)
+    if (mode === 'B') return capturerB(noteId)
+    return demarrerC(noteId, depuisLancement)
+  }, [demarrer, capturerB, demarrerC])
+
+  const arreter = useCallback(() => {
+    if (sequenceC.current) {
+      // La séquence finit l'UT en cours, puis remet l'UT de départ.
+      sequenceC.current.arretee = true
+      setEtat(e => ({ ...e, etape: t('capturesUT.arretEnCours') }))
+      return
+    }
+    terminer(true)
+  }, [terminer])
 
   // Panneau fermé ou vue démontée : le port se ferme, la page arrête de suivre.
   useEffect(() => () => terminer(false), [terminer])
 
-  return { etat, demarrer, arreter }
+  // Le mode des réglages, pour le sous-titre du geste : lu à l'ouverture, suivi s'il change.
+  const [modeReglage, setModeReglage] = useState<ModeCapturesUT>('C')
+  useEffect(() => {
+    let vivant = true
+    chrome.storage.local.get(CLE_MODE_UT).then(lu => { if (vivant) setModeReglage(lireModeUT(lu[CLE_MODE_UT])) }).catch(() => { /* C par défaut */ })
+    const suivre = (changes: Record<string, chrome.storage.StorageChange>, zone: string) => {
+      if (vivant && zone === 'local' && CLE_MODE_UT in changes) setModeReglage(lireModeUT(changes[CLE_MODE_UT].newValue))
+    }
+    chrome.storage.onChanged.addListener(suivre)
+    return () => { vivant = false; chrome.storage.onChanged.removeListener(suivre) }
+  }, [])
+
+  return { etat, demarrer, lancer, arreter, modeReglage }
 }

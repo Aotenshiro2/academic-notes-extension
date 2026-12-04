@@ -149,6 +149,10 @@ const CHANGELOG = [
       "Le bouton « Détacher » de la 1.13.6 disparaît : l'apparence se choisit dans l'en-tête du Carnet ou dans les réglages.",
       "Clic droit sur une page, « Le Carnet du Trader » : « Ajouter ce site à la bulle ». Le site rejoint la liste de la bulle et la bulle s'affiche aussitôt sur la page.",
       "La bulle « Ouvrir le Carnet » se propose aussi quand sa liste n'a jamais été enregistrée, ou quand le navigateur (Aside par exemple) n'offre pas toutes les fonctions de Chrome.",
+      "Nouveau réglage « Comment capturer mes UT », trois choix. Par défaut, « Le Carnet change l'UT pour moi » : au clic sur « Capturer mes UT », le Carnet passe ton graphique TradingView sur chaque UT de ta liste (D1, H4, H1, M15 au départ, à changer dans les réglages), capture chacune avec son nom, puis remet ton UT de départ. Il ne touche à rien d'autre : ni symbole, ni dessins, ni ordre.",
+      "Pendant la séquence, « Arrêter » coupe la suite et ramène le graphique sur ton UT de départ. Une UT que le graphique n'affiche pas à temps est sautée, et la note le dit.",
+      "« Une capture de ma disposition » : si ton TradingView montre plusieurs graphiques, une seule capture, chaque graphique étiqueté par son UT sur l'image et dans la légende. Avec un seul graphique, le Carnet te le dit et propose de changer les UT pour toi.",
+      "« Je change d'UT moi-même » : le fonctionnement de la 1.13.7, pendant 2 minutes chaque UT que tu affiches est capturée une fois.",
     ],
   },
   {

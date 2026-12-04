@@ -24,8 +24,17 @@ export default function CapturesUT({ etat, onArreter }: Props) {
     >
       <Layers size={14} className="text-sky-500 flex-shrink-0" />
       <div className="min-w-0 flex-1">
-        <div className="text-foreground">{t('capturesUT.enCours', { heure })}</div>
-        <div data-captures-ut-prises>{etat.prises ? t('capturesUT.prises', { uts: etat.prises }) : t('capturesUT.attente')}</div>
+        {etat.mode === 'C' ? (
+          <>
+            <div className="text-foreground" data-captures-ut-etape>{etat.etape || t('capturesUT.enCoursC')}</div>
+            <div data-captures-ut-prises>{etat.prises ? t('capturesUT.prises', { uts: etat.prises }) : t('capturesUT.attenteC')}</div>
+          </>
+        ) : (
+          <>
+            <div className="text-foreground">{t('capturesUT.enCours', { heure })}</div>
+            <div data-captures-ut-prises>{etat.prises ? t('capturesUT.prises', { uts: etat.prises }) : t('capturesUT.attente')}</div>
+          </>
+        )}
       </div>
       <button
         type="button"

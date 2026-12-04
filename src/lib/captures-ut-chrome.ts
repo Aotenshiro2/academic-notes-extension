@@ -1,13 +1,132 @@
 import storage from './storage'
 import { compressImage } from './image-utils'
-import { ongletCible } from './onglet-cible'
-import { REDUCTION_CAPTURE, estTradingView, type GraphiqueLu } from './capture-graphique.ts'
+import { estSuperpose, ongletCible } from './onglet-cible'
+import { REDUCTION_CAPTURE, estTradingView, lireGraphique, type GraphiqueLu, type PageLue } from './capture-graphique.ts'
+import {
+  DELAI_MAX_UT_MS, RENDU_UT_MS, etiquettesDisposition, valeurTradingView, type CadreEtiquete, type CadreLu,
+} from './captures-ut-modes.ts'
+
+/** Un message au content script du cadre principal de l'onglet, avec un délai au bout duquel on renonce. */
+function messagePagePrincipale<T>(tabId: number, message: Record<string, unknown>, delaiMs: number): Promise<T | null> {
+  return new Promise(resolve => {
+    let fini = false
+    const finir = (v: T | null) => { if (!fini) { fini = true; resolve(v) } }
+    const minuteur = setTimeout(() => finir(null), delaiMs)
+    try {
+      chrome.tabs.sendMessage(tabId, message, { frameId: 0 }, (reponse: T | undefined) => {
+        clearTimeout(minuteur)
+        if (chrome.runtime.lastError || reponse === undefined) finir(null)
+        else finir(reponse ?? null)
+      })
+    } catch {
+      clearTimeout(minuteur)
+      finir(null)
+    }
+  })
+}
+
+/** Ce que le graphique de l'onglet affiche maintenant (symbole, UT normalisée). null si rien n'est lisible. */
+export async function lireUTAffichee(o: OngletSuivi): Promise<GraphiqueLu | null> {
+  try {
+    const onglet = await chrome.tabs.get(o.tabId)
+    const page = await messagePagePrincipale<PageLue>(o.tabId, { type: 'LIRE_GRAPHIQUE_TV' }, 1500)
+    return lireGraphique({ tabId: o.tabId, windowId: o.windowId, url: onglet.url, titre: onglet.title, page })
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Mode C : passe le graphique sur l'UT `norme` (menu d'intervalle de la page,
+ * content/changer-ut-page.ts), attend son rendu, puis relit la page : true
+ * seulement si le graphique affiche bien cette UT et le même symbole.
+ */
+export async function changerUT(o: OngletSuivi, norme: string, symbole: string): Promise<boolean> {
+  const valeur = valeurTradingView(norme)
+  if (!valeur) return false
+  const r = await messagePagePrincipale<{ ok?: boolean }>(
+    o.tabId, { type: 'CHANGER_UT_TV', valeur, renduMs: RENDU_UT_MS, maxMs: DELAI_MAX_UT_MS }, DELAI_MAX_UT_MS + RENDU_UT_MS + 4000,
+  )
+  if (!r?.ok) return false
+  const g = await lireUTAffichee(o)
+  return !!g && g.uniteTemps === norme && g.symbole === symbole
+}
+
+/** Mode B : les cadres de la disposition et la largeur de la page (px CSS). */
+export async function lireDisposition(o: OngletSuivi): Promise<{ largeurPage: number; cadres: CadreLu[] } | null> {
+  return messagePagePrincipale(o.tabId, { type: 'LIRE_DISPOSITION_TV' }, 1500)
+}
+
+/** Superposé : le Carnet se retire de la page le temps de la capture, pour ne pas se photographier lui-même. */
+async function voiler(o: OngletSuivi, masquer: boolean): Promise<void> {
+  if (!estSuperpose()) return
+  await messagePagePrincipale(o.tabId, { type: 'CARNET_SUPERPOSE_VOILE', masquer }, 800)
+}
+
+async function prendreEcran(o: OngletSuivi): Promise<string> {
+  await voiler(o, true)
+  try {
+    return await chrome.tabs.captureVisibleTab(o.windowId, { format: 'jpeg', quality: 90 })
+  } finally {
+    void voiler(o, false)
+  }
+}
+
+/** Mode B : pose le nom de l'UT en haut à gauche de chaque cadre, sur l'image même. */
+async function etiqueterImage(image: string, cadres: CadreEtiquete[], largeurPage: number): Promise<string> {
+  const img = new Image()
+  await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('image illisible')); img.src = image })
+  const toile = document.createElement('canvas')
+  toile.width = img.naturalWidth
+  toile.height = img.naturalHeight
+  const ctx = toile.getContext('2d')
+  if (!ctx) return image
+  ctx.drawImage(img, 0, 0)
+  const echelle = largeurPage > 0 ? img.naturalWidth / largeurPage : 1
+  const taille = Math.max(14, Math.round(18 * echelle))
+  ctx.font = `bold ${taille}px system-ui, sans-serif`
+  ctx.textBaseline = 'top'
+  for (const e of etiquettesDisposition(cadres, largeurPage, img.naturalWidth)) {
+    const pad = Math.round(taille * 0.35)
+    const l = ctx.measureText(e.texte).width + pad * 2
+    ctx.fillStyle = 'rgba(14, 116, 144, 0.92)'
+    ctx.fillRect(e.x, e.y, l, taille + pad * 2)
+    ctx.fillStyle = '#ffffff'
+    ctx.fillText(e.texte, e.x + pad, e.y + pad)
+  }
+  return toile.toDataURL('image/jpeg', 0.9)
+}
+
+/**
+ * Mode B : une seule capture de la disposition, chaque cadre étiqueté par son
+ * UT sur l'image, la liste des UT dans la légende. Rend l'id du bloc, ou null.
+ */
+export async function capturerDisposition(
+  noteId: string, o: OngletSuivi, g: GraphiqueLu, cadres: CadreEtiquete[], largeurPage: number, legende: string,
+): Promise<string | null> {
+  if (!(await toujoursVisible(o))) return null
+  const brute = await prendreEcran(o)
+  let etiquetee = brute
+  try { etiquetee = await etiqueterImage(brute, cadres, largeurPage) } catch { /* l'image sans étiquettes, la légende dit les UT */ }
+  const image = await compressImage(etiquetee, {
+    maxWidth: REDUCTION_CAPTURE.largeur, maxHeight: 100_000, quality: REDUCTION_CAPTURE.qualite, format: 'jpeg',
+  })
+  return storage.addMessageToNote(noteId, {
+    type: 'image',
+    content: image,
+    captureUT: true,
+    uniteTemps: null,
+    metadata: { alt: legende, sourceUrl: g.url, sourceTitle: g.titre },
+  })
+}
 
 /**
  * « Capturer mes UT » (1.13.7) : le câblage Chrome. Trouver le graphique
  * TradingView du membre, prendre une capture de ce qu'il affiche, la ranger
- * dans la note. Jamais un clic, jamais un changement de symbole ou d'UT : le
- * Carnet regarde l'écran, il ne touche pas au graphique.
+ * dans la note. Modes A et B : jamais un clic, le Carnet regarde l'écran.
+ * Mode C (04/12/2026, choix du membre dans les réglages) : le Carnet change
+ * l'UT du graphique, et rien d'autre (ni symbole, ni dessins, ni ordre), puis
+ * remet l'UT de départ.
  */
 
 /** L'onglet suivi : son id, sa fenêtre. */
@@ -70,7 +189,7 @@ export async function capturerUT(
   encoreAffichee: () => boolean,
 ): Promise<string | null> {
   if (!(await toujoursVisible(o))) return null
-  const brute = await chrome.tabs.captureVisibleTab(o.windowId, { format: 'jpeg', quality: 90 })
+  const brute = await prendreEcran(o)
   if (!encoreAffichee() || !(await toujoursVisible(o))) return null
   const image = await compressImage(brute, {
     maxWidth: REDUCTION_CAPTURE.largeur, maxHeight: 100_000, quality: REDUCTION_CAPTURE.qualite, format: 'jpeg',
