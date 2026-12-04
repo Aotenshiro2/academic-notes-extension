@@ -21,7 +21,12 @@ export default function ApparenceReglages() {
     chrome.storage.local.get(CLE_APPARENCE)
       .then(lu => { if (vivant) setApparence(lireApparence(lu[CLE_APPARENCE])) })
       .catch(() => { if (vivant) setApparence('panneau') })
-    return () => { vivant = false }
+    // 1.13.9, retouche : le menu de l'en-tête écrit la même clé ; le réglage suit
+    const suivre = (changes: Record<string, chrome.storage.StorageChange>, zone: string) => {
+      if (vivant && zone === 'local' && CLE_APPARENCE in changes) setApparence(lireApparence(changes[CLE_APPARENCE].newValue))
+    }
+    chrome.storage.onChanged.addListener(suivre)
+    return () => { vivant = false; chrome.storage.onChanged.removeListener(suivre) }
   }, [])
 
   if (!apparence) return null

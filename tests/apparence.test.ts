@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   lireApparence, lireAdresse, adressePage, popupPourApparence, peutSuperposer, PAGE_CARNET,
+  optionsMenuApparence, cheminBascule, LARGEUR_SUPERPOSE, MARGE_SUPERPOSE, RAYON_SUPERPOSE,
 } from '../src/lib/apparence.ts'
 
 
@@ -73,7 +74,7 @@ test('superposé : la croix est dans l\'en-tête du Carnet, plus de barre dans l
 test('compact : la carte d\'activité n\'est plus collée en bas, la bulle d\'aide monte', () => {
   const css = lire('src/sidepanel/index.css')
   assert.match(css, /html\.apparence-compact \.carte-activite \{\s*position: static;/)
-  assert.match(css, /html\.apparence-compact \.aide-bulle \{/)
+  assert.match(css, /html\.apparence-compact \.aide-bulle,\s*html\.apparence-superpose \.aide-bulle \{/)
   assert.match(lire('src/components/EmptyNoteView.tsx'), /carte-activite sticky/)
 })
 
@@ -82,4 +83,72 @@ test('le bouton « Détacher » et sa fenêtre sont retirés', () => {
   const entete = lire('src/components/Header.tsx')
   assert.ok(!/detacher|rattacher|fenetre-detachee/.test(app))
   assert.ok(!/onDetacher|onRattacher|data-carnet="detacher"/.test(entete))
+})
+
+// ── 1.13.9, retouche : menu d'apparence dans l'en-tête, superposé en carte flottante
+
+test('menu d\'apparence : trois choix dans l\'ordre, celui de la page coché', () => {
+  assert.deepEqual(optionsMenuApparence('compact'), [
+    { apparence: 'panneau', coche: false },
+    { apparence: 'compact', coche: true },
+    { apparence: 'superpose', coche: false },
+  ])
+  for (const a of ['panneau', 'compact', 'superpose'] as const) {
+    assert.equal(optionsMenuApparence(a).filter(o => o.coche).length, 1)
+  }
+})
+
+test('bascule : les six chemins, et rien pour la même apparence', () => {
+  assert.deepEqual(cheminBascule('panneau', 'compact'), { ouvrir: 'popup', fermer: 'fenetre' })
+  assert.deepEqual(cheminBascule('panneau', 'superpose'), { ouvrir: 'superpose', fermer: 'fenetre' })
+  assert.deepEqual(cheminBascule('compact', 'panneau'), { ouvrir: 'panneau', fermer: 'fenetre' })
+  assert.deepEqual(cheminBascule('compact', 'superpose'), { ouvrir: 'superpose', fermer: 'fenetre' })
+  assert.deepEqual(cheminBascule('superpose', 'panneau'), { ouvrir: 'panneau', fermer: 'superpose' })
+  assert.deepEqual(cheminBascule('superpose', 'compact'), { ouvrir: 'popup', fermer: 'superpose' })
+  assert.equal(cheminBascule('panneau', 'panneau'), null)
+  assert.equal(cheminBascule('superpose', 'superpose'), null)
+})
+
+test('bascule : la nouvelle apparence s\'ouvre pendant le geste, avant toute attente', () => {
+  const src = lire('src/lib/bascule-apparence.ts')
+  const corps = src.slice(src.indexOf('export async function basculerApparence'))
+  assert.ok(corps.indexOf('ouvrir(chemin.ouvrir, ctx)') < corps.indexOf('await'), 'ouvrir avant le premier await')
+  assert.ok(corps.indexOf('ouvrir(chemin.ouvrir, ctx)') < corps.indexOf('chrome.storage.local.set'), 'ouvrir avant l\'enregistrement')
+  // Le choix s'enregistre sous la clé du réglage, qui suit
+  assert.match(src, /chrome\.storage\.local\.set\(\{ \[CLE_APPARENCE\]: vers \}\)/)
+  assert.match(lire('src/components/ApparenceReglages.tsx'), /chrome\.storage\.onChanged\.addListener\(suivre\)/)
+  // Le service worker pose le superposé demandé par le menu
+  assert.match(lire('src/background/service-worker.ts'), /case 'CARNET_APPARENCE_SUPERPOSER':/)
+})
+
+test('le bouton d\'apparence est dans l\'en-tête, à côté de l\'agrandissement', () => {
+  const entete = lire('src/components/Header.tsx')
+  assert.match(entete, /<MenuApparence \/>\s*<button\s+onClick=\{onFullscreen\}/)
+  const menu = lire('src/components/MenuApparence.tsx')
+  assert.match(menu, /data-carnet="menu-apparence"/)
+  assert.match(menu, /role="menuitemradio"/)
+})
+
+test('superposé : une carte flottante (marges, coins arrondis, ombre), pas une bande bord à bord', () => {
+  assert.equal(LARGEUR_SUPERPOSE, 340)
+  const page = lire('src/content/carnet-superpose.ts')
+  assert.match(page, new RegExp(`const LARGEUR = ${LARGEUR_SUPERPOSE}\\n`))
+  assert.match(page, new RegExp(`const MARGE = ${MARGE_SUPERPOSE}\\n`))
+  assert.match(page, new RegExp(`const RAYON = ${RAYON_SUPERPOSE}\\n`))
+  assert.match(page, /`top: \$\{MARGE\}px`, `right: \$\{MARGE\}px`, `bottom: \$\{MARGE\}px`/)
+  assert.match(page, /border-radius: \$\{RAYON\}px/)
+  assert.match(page, /box-shadow/)
+  assert.ok(!/height: 100vh|'top: 0'|'right: 0'/.test(page))
+})
+
+test('#294768 : un nouveau clic sur l\'icône referme le Carnet (panneau suivi par un port, superposé basculé)', () => {
+  const sw = lire('src/background/service-worker.ts')
+  assert.match(sw, /openPanelOnActionClick: apparence === 'panneau' && panneauxOuverts\.size === 0/)
+  assert.match(sw, /panneauxOuverts\.has\(tab\.windowId\)\) \{\s*fermerPanneau\(tab\.windowId\)/)
+  assert.match(sw, /typeof sp\?\.close === 'function'/)
+  assert.match(sw, /await ouvrirCarnet\(tab, 'basculer'\)/)
+  const presence = lire('src/lib/presence-panneau.ts')
+  assert.match(presence, /chrome\.tabs\.getCurrent\(\)/)
+  assert.match(presence, /window\.close\(\)/)
+  assert.match(lire('src/sidepanel/main.tsx'), /if \(modePage\(\) === 'panneau'\) void signalerPanneauOuvert\(\)/)
 })

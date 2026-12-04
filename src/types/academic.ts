@@ -507,6 +507,8 @@ export type MessageType =
   | 'CARNET_SUPERPOSE'
   | 'CARNET_SUPERPOSE_VOILE'
   | 'BULLE_CARNET_AFFICHER'
+  // 1.13.9, retouche : le menu d'apparence demande le Carnet superposé dans l'onglet visé
+  | 'CARNET_APPARENCE_SUPERPOSER'
   // Coupe-circuit, étape 1 : le panneau demande les positions ouvertes de TradingView
   | 'LIRE_POSITIONS_TV'
   // Coupe-circuit : poser ou retirer le voile quand le Carnet ne voit plus les positions

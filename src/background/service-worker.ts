@@ -7,6 +7,7 @@ import { CLE_DEMANDE_PANNEAU, type DemandePanneau } from '@/lib/demandes-panneau
 import {
   CLE_APPARENCE, LARGEUR_SUPERPOSE, adressePage, lireApparence, peutSuperposer, popupPourApparence, type Apparence,
 } from '@/lib/apparence'
+import { PORT_PANNEAU } from '@/lib/presence-panneau'
 import {
   CLE_BULLE, CLE_BULLE_ONGLETS, hoteDansListe, lireReglagesBulle, marquerOnglet,
   ongletDejaPropose, reglagesBulleDefaut, retirerSite, ajouterSite, type TextesBulle,
@@ -56,15 +57,56 @@ async function openSidePanel(tabId: number): Promise<void> {
 let apparence: Apparence = 'panneau'
 let apparenceLue = false
 
+// 1.13.9, retouche (#294768) : un nouveau clic sur l'icône referme le Carnet.
+// Superposé : déjà le cas (action `basculer`). Panneau latéral : chaque
+// panneau ouvert se déclare par un port (lib/presence-panneau.ts). Tant qu'un
+// panneau est ouvert, openPanelOnActionClick passe à false : le clic arrive à
+// action.onClicked, qui referme le panneau de la fenêtre (sidePanel.close si
+// le navigateur l'a, sinon le message `fermer` au panneau), ou ouvre celui
+// d'une autre fenêtre (sidePanel.open, appelé sans attente dans le geste).
+// Aucun panneau ouvert : le navigateur ouvre le panneau lui-même, comme avant.
+const panneauxOuverts = new Map<number, chrome.runtime.Port>()
+
+function poserComportementPanneau(): void {
+  const sp = chrome.sidePanel as unknown as { setPanelBehavior?: (o: { openPanelOnActionClick: boolean }) => Promise<void> } | undefined
+  if (typeof sp?.setPanelBehavior === 'function') {
+    sp.setPanelBehavior({ openPanelOnActionClick: apparence === 'panneau' && panneauxOuverts.size === 0 })
+      .catch(() => { /* navigateur sans ce réglage */ })
+  }
+}
+
+chrome.runtime.onConnect.addListener(port => {
+  if (port.name !== PORT_PANNEAU) return
+  port.onMessage.addListener((m: { type?: string; windowId?: number }) => {
+    if (m?.type === 'panneau-ouvert' && typeof m.windowId === 'number') {
+      panneauxOuverts.set(m.windowId, port)
+      poserComportementPanneau()
+    }
+  })
+  port.onDisconnect.addListener(() => {
+    for (const [w, p] of panneauxOuverts) if (p === port) panneauxOuverts.delete(w)
+    poserComportementPanneau()
+  })
+})
+
+/** Referme le panneau latéral de la fenêtre : sidePanel.close (Chrome 141+), sinon le panneau se ferme lui-même. */
+function fermerPanneau(windowId: number): void {
+  const port = panneauxOuverts.get(windowId)
+  const parMessage = () => { try { port?.postMessage({ type: 'fermer' }) } catch { /* déjà fermé */ } }
+  const sp = chrome.sidePanel as unknown as { close?: (o: { windowId: number }) => Promise<void> } | undefined
+  if (typeof sp?.close === 'function') {
+    sp.close({ windowId }).catch(parMessage)
+  } else {
+    parMessage()
+  }
+}
+
 function appliquerApparence(a: Apparence): void {
   apparence = a
   apparenceLue = true
   chrome.action.setPopup({ popup: popupPourApparence(a) })
     .catch(error => console.warn('[SW] Popup d’action non posé :', error))
-  const sp = chrome.sidePanel as unknown as { setPanelBehavior?: (o: { openPanelOnActionClick: boolean }) => Promise<void> } | undefined
-  if (typeof sp?.setPanelBehavior === 'function') {
-    sp.setPanelBehavior({ openPanelOnActionClick: a === 'panneau' }).catch(() => { /* navigateur sans ce réglage */ })
-  }
+  poserComportementPanneau()
 }
 
 const apparencePrete: Promise<void> = chrome.storage.local.get(CLE_APPARENCE)
@@ -474,6 +516,11 @@ chrome.commands.onCommand.addListener((command, tab) => {
 // lui-même (1.13.9) : superposé (pose ou retire le Carnet dans la page), ou
 // panneau sans setPanelBehavior / sans sidePanel (panneau ou fenêtre de repli).
 chrome.action.onClicked.addListener(async (tab) => {
+  // 1.13.9, retouche (#294768) : panneau déjà ouvert dans cette fenêtre, le clic le referme
+  if (apparenceLue && apparence === 'panneau' && panneauxOuverts.has(tab.windowId)) {
+    fermerPanneau(tab.windowId)
+    return
+  }
   try {
     await ouvrirCarnet(tab, 'basculer')
   } catch (error) {
@@ -519,6 +566,23 @@ async function handleMessage(
         await retirerSiteBulle(sender)
         sendResponse({ ok: true })
         break
+
+      // 1.13.9, retouche : le menu d'apparence de l'en-tête (lib/bascule-apparence.ts)
+      // pose le Carnet superposé dans l'onglet visé. `ok: false` si la page
+      // ne peut pas le recevoir : le Carnet appelant reste ouvert et dit
+      // « clique sur l'icône ».
+      case 'CARNET_APPARENCE_SUPERPOSER': {
+        try {
+          const onglet = await chrome.tabs.get(message.tabId as number)
+          if (!onglet.id || !peutSuperposer(onglet.url)) { sendResponse({ ok: false }); break }
+          await superposer(onglet, 'ouvrir')
+          sendResponse({ ok: true })
+        } catch (error) {
+          console.warn('[SW] Carnet non superposé depuis le menu :', error)
+          sendResponse({ ok: false })
+        }
+        break
+      }
 
       // 1.13.6 : « Écouter » dans la bulle. Le panneau s'ouvre pendant le
       // geste (sidePanel.open part avant toute attente), puis il reçoit la

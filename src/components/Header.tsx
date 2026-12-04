@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { t } from '@/lib/i18n'
 import { Upload, Maximize2, Clock, Plus, Loader2, Sparkles, FileText, FileDown, X } from 'lucide-react'
+import MenuApparence from './MenuApparence'
 
 function GoogleDriveIcon({ size = 14 }: { size?: number }) {
   return (
@@ -68,16 +69,16 @@ function Header({ onShowHistory, onHome, onFullscreen, onExportPDF, onExportDocx
 
   return (
     <div className="header-section px-4 py-3">
-      <div className="flex items-center justify-between">
-        {/* Titre */}
-        <div>
-          <h1 className="text-lg font-semibold text-foreground whitespace-nowrap">
+      <div className="flex items-center justify-between gap-2">
+        {/* Titre (1.13.9, retouche : se tronque plutôt que de pousser les icônes, compact et superposé) */}
+        <div className="min-w-0">
+          <h1 className="entete-titre text-lg font-semibold text-foreground whitespace-nowrap truncate">
             Le Carnet du Trader
           </h1>
         </div>
 
         {/* Icônes */}
-        <div className="flex items-center space-x-1">
+        <div className="entete-icones flex items-center flex-shrink-0 space-x-1">
 
           {/* Bouton export avec dropdown */}
           <div ref={menuRef} className="relative">
@@ -151,6 +152,9 @@ function Header({ onShowHistory, onHome, onFullscreen, onExportPDF, onExportDocx
               rangée de « Poser un DOL » et « Lancer un warmup », au-dessus de
               la barre d'envoi (1.8.13). C'est en écrivant qu'on a envie
               d'aller plus loin, pas dans une barre d'outils globale. */}
+
+          {/* 1.13.9, retouche : changer d'apparence tout de suite (panneau, compact, superposé) */}
+          <MenuApparence />
 
           <button
             onClick={onFullscreen}

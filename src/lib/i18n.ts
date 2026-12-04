@@ -50,6 +50,8 @@ const FR = {
   'reglages.apparenceSuperpose': 'Superposé à droite',
   'reglages.apparenceSuperposeDesc': 'Le Carnet se pose par-dessus la page, collé à droite. La croix ou un nouveau clic sur l’icône le ferme.',
   'superpose.fermer': 'Fermer le Carnet',
+  'apparence.menu': 'Changer l’apparence du Carnet',
+  'apparence.repli': 'C’est enregistré. Clique sur l’icône du Carnet pour l’ouvrir dans sa nouvelle apparence.',
   'entete.historique': 'Historique des notes',
   'entete.nouvelle': 'Nouvelle capture',
 
@@ -1492,6 +1494,8 @@ const EN: Partial<Record<CleI18n, string>> = {
   'reglages.apparenceSuperpose': 'Overlay on the right',
   'reglages.apparenceSuperposeDesc': 'The Notebook sits over the page, on the right edge. The cross or another click on the icon closes it.',
   'superpose.fermer': 'Close the Notebook',
+  'apparence.menu': 'Change the Notebook appearance',
+  'apparence.repli': 'Saved. Click the Notebook icon to open it in its new appearance.',
   'entete.historique': 'Note history',
   'entete.nouvelle': 'New capture',
 

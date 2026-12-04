@@ -142,9 +142,11 @@ const CHANGELOG = [
     items: [
       "Nouveau réglage « Apparence du Carnet », dans les réglages : « Panneau latéral » (comme avant, par défaut), « Compact » ou « Superposé à droite ».",
       "Compact : un clic sur l'icône du Carnet ouvre une petite fenêtre étroite qui descend de l'icône, comme celle d'un portefeuille. Elle se ferme quand tu cliques ailleurs.",
-      "Superposé à droite : un clic sur l'icône pose le Carnet par-dessus la page, collé à droite sur toute la hauteur. Il ne se déplace pas ; la croix ou un nouveau clic sur l'icône le ferme. Sur les pages où le Carnet ne peut pas se poser (pages du navigateur, Chrome Web Store), le panneau latéral prend le relais.",
+      "Superposé à droite : un clic sur l'icône pose le Carnet par-dessus la page, en carte flottante à droite, à quelques pixels des bords, coins arrondis et ombre. Il ne se déplace pas ; la croix ou un nouveau clic sur l'icône le ferme. Sur les pages où le Carnet ne peut pas se poser (pages du navigateur, Chrome Web Store), le panneau latéral prend le relais.",
+      "Un bouton dans l'en-tête du Carnet, à côté de l'agrandissement, ouvre les trois choix d'apparence. Le choix agit tout de suite : le Carnet se ferme et se rouvre dans la nouvelle apparence. Le réglage suit.",
+      "Panneau latéral : un nouveau clic sur l'icône du Carnet le referme.",
       "Dans les trois apparences, le Carnet vise la page que tu regardes : la note de la page, « Capturer cette page » et les captures d'écran.",
-      "Le bouton « Détacher » de la 1.13.6 disparaît : l'apparence se choisit maintenant dans les réglages.",
+      "Le bouton « Détacher » de la 1.13.6 disparaît : l'apparence se choisit dans l'en-tête du Carnet ou dans les réglages.",
       "Clic droit sur une page, « Le Carnet du Trader » : « Ajouter ce site à la bulle ». Le site rejoint la liste de la bulle et la bulle s'affiche aussitôt sur la page.",
       "La bulle « Ouvrir le Carnet » se propose aussi quand sa liste n'a jamais été enregistrée, ou quand le navigateur (Aside par exemple) n'offre pas toutes les fonctions de Chrome.",
     ],

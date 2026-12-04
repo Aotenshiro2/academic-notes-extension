@@ -27,7 +27,47 @@ export const PARAM_MODE = 'mode'
 export const PARAM_ONGLET = 'onglet'
 export const LARGEUR_COMPACT = 380
 export const HAUTEUR_COMPACT = 600
-export const LARGEUR_SUPERPOSE = 400
+// 1.13.9, retouche : le superposé devient une carte flottante, comme Glasp sur YouTube
+// (capture de référence de Brice, 04/12/2026) : 340 px de large (au plus la
+// largeur de la page moins les marges), à 10 px du haut, de la droite et du
+// bas, coins arrondis, ombre. Les mêmes valeurs sont écrites dans
+// content/carnet-superpose.ts (le content script n'importe rien au runtime) ;
+// tests/apparence.test.ts vérifie l'accord.
+export const LARGEUR_SUPERPOSE = 340
+export const MARGE_SUPERPOSE = 10
+export const RAYON_SUPERPOSE = 12
+
+// ── 1.13.9, retouche : le menu d'apparence de l'en-tête ──────────────────────────────
+// Un bouton visible dans l'en-tête du Carnet ouvre trois choix ; le choix
+// agit tout de suite : la nouvelle apparence s'ouvre, puis l'ancienne se
+// ferme (lib/bascule-apparence.ts).
+
+/** Les choix du menu, dans l'ordre, l'apparence de la page cochée. */
+export function optionsMenuApparence(courante: Apparence): { apparence: Apparence; coche: boolean }[] {
+  return APPARENCES.map(apparence => ({ apparence, coche: apparence === courante }))
+}
+
+/**
+ * Le chemin d'une bascule d'une apparence vers une autre :
+ * - `ouvrir` : `panneau` (sidePanel.open pendant le geste), `popup`
+ *   (action.setPopup puis action.openPopup), `superpose` (le service worker
+ *   pose le Carnet dans l'onglet visé) ;
+ * - `fermer` : `fenetre` (window.close du panneau ou du popup) ou `superpose`
+ *   (la page hôte retire son conteneur).
+ * Même apparence : `null`, rien à ouvrir ni à fermer.
+ */
+export interface CheminBascule {
+  ouvrir: 'panneau' | 'popup' | 'superpose'
+  fermer: 'fenetre' | 'superpose'
+}
+
+export function cheminBascule(depuis: Apparence, vers: Apparence): CheminBascule | null {
+  if (depuis === vers) return null
+  return {
+    ouvrir: vers === 'compact' ? 'popup' : vers,
+    fermer: depuis === 'superpose' ? 'superpose' : 'fenetre',
+  }
+}
 
 /** Ce qui est stocké, relu prudemment : rien de lisible, le panneau latéral. */
 export function lireApparence(v: unknown): Apparence {

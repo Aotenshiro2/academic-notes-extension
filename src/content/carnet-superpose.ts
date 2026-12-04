@@ -1,6 +1,11 @@
 // 1.13.9 : le Carnet « Superposé à droite » (lib/apparence.ts). Comme Glasp
-// sur YouTube : un conteneur fixé à droite de la page, sur toute la hauteur,
-// par-dessus le contenu, avec une croix. Il ne se déplace pas.
+// sur YouTube : un conteneur fixé à droite de la page, par-dessus le contenu,
+// avec une croix. Il ne se déplace pas et ne pousse pas la page.
+// 1.13.9, retouche : une carte flottante comme Glasp (retour de Brice : la 1.13.9,
+// collée bord à bord sur toute la hauteur, mordait sur les graphiques) :
+// 340 px, à 10 px du haut, de la droite et du bas, coins arrondis, ombre.
+// Mêmes valeurs que lib/apparence.ts (LARGEUR, MARGE, RAYON_SUPERPOSE),
+// vérifiées par tests/apparence.test.ts.
 //
 // Importé par le SEUL content script (script classique) : Vite le fond dedans.
 // Aucun import runtime ici, seulement des `import type`.
@@ -19,6 +24,10 @@ export interface DemandeSuperpose {
 }
 
 const ID_HOTE = 'carnet-du-trader-superpose'
+const LARGEUR = 340
+const MARGE = 10
+const RAYON = 12
+const OMBRE = '0 8px 32px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.08)'
 let hote: HTMLElement | null = null
 
 function estOuvert(): boolean {
@@ -37,8 +46,9 @@ function ouvrirSuperpose(d: DemandeSuperpose): void {
   const conteneur = document.createElement('div')
   conteneur.id = ID_HOTE
   conteneur.style.cssText = [
-    'all: initial', 'position: fixed', 'top: 0', 'right: 0', 'bottom: 0',
-    `width: ${Math.max(300, Math.round(d.largeur ?? 400))}px`, 'max-width: 100vw', 'height: 100vh',
+    'all: initial', 'position: fixed', `top: ${MARGE}px`, `right: ${MARGE}px`, `bottom: ${MARGE}px`, 'left: auto',
+    `width: min(${Math.round(d.largeur ?? LARGEUR)}px, calc(100vw - ${2 * MARGE}px))`, 'height: auto',
+    `border-radius: ${RAYON}px`, 'overflow: hidden', `box-shadow: ${OMBRE}`, 'background: #fff',
     'z-index: 2147483647', 'display: block',
   ].map(r => `${r} !important`).join('; ')
   const racine = conteneur.attachShadow({ mode: 'closed' })
@@ -46,8 +56,9 @@ function ouvrirSuperpose(d: DemandeSuperpose): void {
   const style = document.createElement('style')
   style.textContent = `
     .cadre { position: absolute; inset: 0; display: flex; flex-direction: column;
-      border-left: 1px solid rgba(0,0,0,.12); box-shadow: -8px 0 28px rgba(0,0,0,.22); }
-    iframe { flex: 1 1 auto; width: 100%; height: 100%; border: 0; background: transparent; }
+      border-radius: ${RAYON}px; overflow: hidden; }
+    iframe { flex: 1 1 auto; display: block; width: 100%; height: 100%; border: 0;
+      border-radius: ${RAYON}px; background: transparent; }
   `
   const cadre = document.createElement('div')
   cadre.className = 'cadre'

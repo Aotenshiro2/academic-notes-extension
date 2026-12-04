@@ -135,12 +135,49 @@
     position: static;
   }
   /* Compact : la bulle « Une question ou une idée » monte au-dessus de la
-     zone de saisie au lieu de la recouvrir ; sa pointe n'a plus de sens */
-  html.apparence-compact .aide-bulle {
+     zone de saisie au lieu de la recouvrir ; sa pointe n'a plus de sens
+     (1.13.9, retouche : même chose dans le superposé, aussi étroit) */
+  html.apparence-compact .aide-bulle,
+  html.apparence-superpose .aide-bulle {
     bottom: calc(100% + 76px);
   }
-  html.apparence-compact .aide-bulle > span[aria-hidden="true"] {
+  html.apparence-compact .aide-bulle > span[aria-hidden="true"],
+  html.apparence-superpose .aide-bulle > span[aria-hidden="true"] {
     display: none;
+  }
+  /* 1.13.9, retouche : en-tête resserré dans le compact (380 px) et le superposé
+     (340 px) : sept icônes et le titre tiennent sur une ligne */
+  html.apparence-compact .header-section,
+  html.apparence-superpose .header-section {
+    padding: 8px 8px 8px 12px;
+  }
+  html.apparence-compact .entete-titre {
+    font-size: 15px;
+  }
+  html.apparence-superpose .entete-titre {
+    font-size: 14px;
+  }
+  html.apparence-compact .entete-icones > * + *,
+  html.apparence-superpose .entete-icones > * + * {
+    margin-left: 1px;
+  }
+  html.apparence-compact .entete-icones button,
+  html.apparence-superpose .entete-icones button {
+    padding: 4px;
+  }
+  html.apparence-compact .entete-icones button > svg,
+  html.apparence-superpose .entete-icones button > svg {
+    width: 16px;
+    height: 16px;
+  }
+  html.apparence-compact .entete-icones [role="menu"] button,
+  html.apparence-superpose .entete-icones [role="menu"] button {
+    padding: 8px 12px;
+  }
+  html.apparence-compact .entete-icones [role="menu"] button > svg,
+  html.apparence-superpose .entete-icones [role="menu"] button > svg {
+    width: 14px;
+    height: 14px;
   }
   
   .header-section {
