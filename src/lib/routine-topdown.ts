@@ -23,12 +23,12 @@ export const CLE_ROUTINE = 'carnet-routine-topdown'
 export const ETAPES_MAX = 8
 export const UT_PAR_ETAPE_MAX = 8
 
-/** Les étapes d'Adrien : Macro, Structure, Intraday, News du jour. */
+/** Le modèle de journal de Brice (2023) : 3M to 1D, Market Structure (H4 to H1), Intraday Session (M30 to M1), Snapshot News. */
 export const ROUTINE_DEFAUT: EtapeRoutine[] = [
-  { id: 'macro', nom: 'Macro', uts: ['M', 'W', 'D'] },
-  { id: 'structure', nom: 'Structure', uts: ['4h', '1h'] },
-  { id: 'intraday', nom: 'Intraday', uts: ['30m', '15m', '5m', '1m'] },
-  { id: 'news', nom: 'News du jour', uts: [] },
+  { id: 'macro', nom: '3M to 1D', uts: ['3M', 'M', 'W', 'D'] },
+  { id: 'structure', nom: 'Market Structure', uts: ['4h', '2h', '1h'] },
+  { id: 'intraday', nom: 'Intraday Session', uts: ['30m', '15m', '5m', '1m'] },
+  { id: 'news', nom: 'Snapshot News', uts: [] },
 ]
 
 export function routineDefaut(): EtapeRoutine[] {

@@ -6,11 +6,11 @@ import {
 } from '../src/lib/routine-topdown.ts'
 import { texteListeUT } from '../src/lib/captures-ut-modes.ts'
 
-test('étapes par défaut : celles d’Adrien, Macro, Structure, Intraday, News du jour', () => {
-  assert.deepEqual(ROUTINE_DEFAUT.map(e => e.nom), ['Macro', 'Structure', 'Intraday', 'News du jour'])
-  assert.deepEqual(ROUTINE_DEFAUT.map(e => texteListeUT(e.uts)), ['MN1, W1, D1', 'H4, H1', 'M30, M15, M5, M1', ''])
-  assert.equal(libelleEtape(ROUTINE_DEFAUT[1]), 'Structure (H4, H1)')
-  assert.equal(libelleEtape(ROUTINE_DEFAUT[3]), 'News du jour')
+test("étapes par défaut : le modèle de journal de Brice, 3M to 1D, Market Structure, Intraday Session, Snapshot News", () => {
+  assert.deepEqual(ROUTINE_DEFAUT.map(e => e.nom), ["3M to 1D", "Market Structure", "Intraday Session", "Snapshot News"])
+  assert.deepEqual(ROUTINE_DEFAUT.map(e => texteListeUT(e.uts)), ["MN3, MN1, W1, D1", "H4, H2, H1", "M30, M15, M5, M1", ""])
+  assert.equal(libelleEtape(ROUTINE_DEFAUT[1]), "Market Structure (H4, H2, H1)")
+  assert.equal(libelleEtape(ROUTINE_DEFAUT[3]), "Snapshot News")
 })
 
 test('routine stockée relue prudemment : rien de lisible, la routine par défaut', () => {
@@ -37,11 +37,11 @@ test('réordonner : monter et descendre d’un cran, jamais hors de la liste', (
 
 test('progression : faite cochée, passer, puis la fin quand tout est fait ou passé', () => {
   let p = demarrerRoutine('n1', ROUTINE_DEFAUT)
-  assert.equal(etapeCourante(p)?.nom, 'Macro')
+  assert.equal(etapeCourante(p)?.nom, "3M to 1D")
   p = etapeFaite(p)
-  assert.equal(etapeCourante(p)?.nom, 'Structure')
+  assert.equal(etapeCourante(p)?.nom, "Market Structure")
   p = passerEtape(p)
-  assert.equal(etapeCourante(p)?.nom, 'Intraday')
+  assert.equal(etapeCourante(p)?.nom, "Intraday Session")
   p = etapeFaite(p)
   assert.equal(p.finie, false)
   p = etapeFaite(p)
