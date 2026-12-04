@@ -1,5 +1,5 @@
 import React, { useRef, useState, useCallback, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react'
-import { Plus, ArrowUp, ImageIcon, Camera, Monitor, Sparkles, Loader2, Crosshair, Mic, Square, RotateCcw, X, Headphones, Layers } from 'lucide-react'
+import { Plus, ArrowUp, ImageIcon, Camera, Monitor, Sparkles, Loader2, Crosshair, Mic, Square, RotateCcw, X, Headphones, Layers, ListChecks } from 'lucide-react'
 import { estimateImageSize, formatFileSize, prepareImageForStorage } from '@/lib/image-utils'
 import { startRecording, transcribe, micPermissionState, openMicPermissionPage, type Recorder, type DictationProgress } from '@/lib/dictation'
 import { toast } from '@/lib/toast'
@@ -50,6 +50,9 @@ interface CaptureInputProps {
   isCapturingUT?: boolean
   /** Le sous-titre du geste, selon le mode choisi dans les réglages (A, B ou C). */
   captureUTSous?: string
+  /** 04/12/2026 : « Lancer ma routine », le top-down guidé étape par étape. */
+  onLancerRoutine?: () => void
+  routineEnCours?: boolean
 }
 
 const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function CaptureInput({
@@ -73,6 +76,8 @@ const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function 
   onCaptureUT,
   isCapturingUT = false,
   captureUTSous,
+  onLancerRoutine,
+  routineEnCours = false,
   className = ''
 }, ref) {
   const editorRef = useRef<HTMLDivElement>(null)
@@ -725,6 +730,21 @@ const CaptureInput = forwardRef<CaptureInputHandle, CaptureInputProps>(function 
                       <div className="text-left">
                         <div className="font-medium">{t('capturesUT.geste')}</div>
                         <div className="text-xs text-muted-foreground">{captureUTSous ?? t('capturesUT.gesteSous')}</div>
+                      </div>
+                    </button>
+                  )}
+
+                  {onLancerRoutine && (
+                    <button
+                      onClick={() => { onLancerRoutine(); setIsMenuOpen(false) }}
+                      disabled={routineEnCours || isCapturingUT}
+                      data-lancer-routine
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+                    >
+                      <ListChecks size={18} className="text-violet-500 flex-shrink-0" />
+                      <div className="text-left">
+                        <div className="font-medium">{t('routine.geste')}</div>
+                        <div className="text-xs text-muted-foreground">{t('routine.gesteSous')}</div>
                       </div>
                     </button>
                   )}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Layers } from 'lucide-react'
+import RoutineReglages from './RoutineReglages'
 import { t, type CleI18n } from '@/lib/i18n'
 import {
   CLE_LISTE_UT, CLE_MODE_UT, LISTE_UT_DEFAUT, MODES_CAPTURES_UT, analyserListeUT, lireListeUT, lireModeUT, texteListeUT,
@@ -88,6 +89,10 @@ export default function CapturesUTReglages() {
             <p className="mt-1 text-xs text-muted-foreground">{message ?? t('reglages.utListeAide')}</p>
           </div>
         )}
+      </div>
+      {/* « Ma routine top-down » (04/12/2026), juste sous le mode des UT. */}
+      <div className="mt-6">
+        <RoutineReglages />
       </div>
     </div>
   )

@@ -13,6 +13,8 @@ import EcouteVideo from '@/components/EcouteVideo'
 import { useEcouteVideo } from '@/lib/use-ecoute-video'
 import CapturesUT from '@/components/CapturesUT'
 import { useCapturesUT } from '@/lib/use-captures-ut'
+import { useRoutine } from '@/lib/use-routine'
+import RoutineBandeau from '@/components/RoutineBandeau'
 import { CLE_MODE_UT, lireModeUT } from '@/lib/captures-ut-modes'
 import { trouverGraphique } from '@/lib/captures-ut-chrome'
 import HistoryDropdown from '@/components/HistoryDropdown'
@@ -336,6 +338,13 @@ function App() {
   // « Capturer mes UT » (1.13.7) : 2 minutes, chaque UT affichée capturée une fois.
   const capturesUT = useCapturesUT({
     onCapture: () => { void loadData(); setNoteRefreshTrigger(Date.now()) },
+  })
+  // « Lancer ma routine » (04/12/2026) : le top-down guidé, étape par étape.
+  const routine = useRoutine({
+    noteOuverte: currentNoteId,
+    ouvrirNote: id => { setCurrentNoteId(id); void loadData() },
+    lancerCaptures: (noteId, o) => capturesUT.lancer(noteId, undefined, o),
+    capturerPage: (noteId, o) => capturesUT.capturerPage(noteId, o),
   })
   const { lancer: lancerTradeNote } = useTradeNote(currentNoteId, {
     ouvrirNote: setCurrentNoteId,
@@ -848,6 +857,13 @@ function App() {
               onAnnuler={ecoute.annuler}
               onArreter={ecoute.arreter}
             />
+            <RoutineBandeau
+              progression={routine.progression}
+              occupee={routine.occupee}
+              onCapturer={() => { void routine.capturer() }}
+              onPasser={routine.passer}
+              onTerminer={routine.terminer}
+            />
             <CapturesUT etat={capturesUT.etat} onArreter={capturesUT.arreter} />
             <CaptureInput
               ref={editorRef}
@@ -870,6 +886,8 @@ function App() {
               onCaptureUT={currentNoteId ? () => { void capturesUT.lancer(currentNoteId) } : undefined}
               captureUTSous={t(capturesUT.modeReglage === 'A' ? 'capturesUT.gesteSous' : capturesUT.modeReglage === 'B' ? 'capturesUT.gesteSousB' : 'capturesUT.gesteSousC')}
               isCapturingUT={capturesUT.etat.actif}
+              onLancerRoutine={() => { void routine.lancer() }}
+              routineEnCours={!!routine.progression && !routine.progression.finie}
               className="w-full"
             />
           </div>
