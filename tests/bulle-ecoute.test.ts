@@ -114,3 +114,12 @@ test('câblage : service worker, content script, panneau, réglages, guide', () 
   assert.match(lire('src/components/BulleReglages.tsx'), /CLE_BULLE_ECOUTE/)
   assert.match(lire('src/guide/GuideApp.tsx'), /version: '1\.14\.0'/)
 })
+
+test('YouTube : la vidéo se lit sur l adresse actuelle de l onglet, pas celle du chargement', () => {
+  const sw = lire('src/background/service-worker.ts')
+  const decision = sw.slice(sw.indexOf('async function decisionBulleEcoute('), sw.indexOf('async function retirerSiteBulleEcoute('))
+  // Après une navigation interne (pushState), sender.url garde la vidéo d'avant
+  assert.match(decision, /url: tab\.url \|\| sender\.url/)
+  // Deux vidéos d'une même page YouTube donnent deux clés
+  assert.notEqual(cleVideo('https://www.youtube.com/watch?v=aaaaaaaaaaa'), cleVideo('https://www.youtube.com/watch?v=F_GUEIn3ONc'))
+})
