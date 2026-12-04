@@ -24,6 +24,9 @@ const DETAIL_MODELE: Record<string, CleI18n> = {
   'claude-opus-5': 'ia.detailOpus',
   'claude-sonnet-5': 'ia.detailSonnet',
   'claude-haiku-4-5': 'ia.detailHaiku',
+  // (04/12/2026) Le Journal passe à Haiku 5.5 ; les deux clés tant qu'il
+  // n'est pas en ligne partout, le nom affiché vient de toute façon du serveur.
+  'claude-haiku-5-5': 'ia.detailHaiku',
 }
 
 function detailModele(m: ModeleEtudeAffiche): string {
