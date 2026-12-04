@@ -141,7 +141,7 @@ function EmptyNoteView({ onCapturePage, onSmartCapture, isCapturing = false, ana
           défilement : sans lui, une carte apparaissait dans la bande sous le
           panneau. */}
       {notes && (
-        <div className="sticky bottom-[-1rem] -mb-4 pb-4 w-full max-w-md pt-4 [@media(max-height:700px)]:pt-2 bg-background">
+        <div className="carte-activite sticky bottom-[-1rem] -mb-4 pb-4 w-full max-w-md pt-4 [@media(max-height:700px)]:pt-2 bg-background">
           <ActivityPanel notes={notes} />
         </div>
       )}

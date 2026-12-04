@@ -98,7 +98,6 @@ async function superposer(tab: chrome.tabs.Tab, action: 'basculer' | 'ouvrir'): 
     action,
     adresse: chrome.runtime.getURL(adressePage('superpose', tabId)),
     titre: tPour(langue, 'bulle.titre'),
-    fermer: tPour(langue, 'superpose.fermer'),
     largeur: LARGEUR_SUPERPOSE,
   })
 }

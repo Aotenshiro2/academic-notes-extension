@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { t } from '@/lib/i18n'
-import { Upload, Maximize2, Clock, Plus, Loader2, Sparkles, FileText, FileDown } from 'lucide-react'
+import { Upload, Maximize2, Clock, Plus, Loader2, Sparkles, FileText, FileDown, X } from 'lucide-react'
 
 function GoogleDriveIcon({ size = 14 }: { size?: number }) {
   return (
@@ -24,9 +24,12 @@ interface HeaderProps {
   onExportDrive?: () => void
   onAnalyze?: () => void
   isExporting?: boolean
+  // 1.13.9 : le Carnet superposé à la page se ferme par sa propre croix
+  // (comme Glasp). Sans le rappel, pas de croix (panneau, compact).
+  onFermer?: () => void
 }
 
-function Header({ onShowHistory, onHome, onFullscreen, onExportPDF, onExportDocx, onExportDrive, onAnalyze, isExporting = false }: HeaderProps) {
+function Header({ onShowHistory, onHome, onFullscreen, onExportPDF, onExportDocx, onExportDrive, onAnalyze, isExporting = false, onFermer }: HeaderProps) {
   const [showExportMenu, setShowExportMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const canExport = !!(onExportPDF || onExportDocx)
@@ -176,6 +179,18 @@ function Header({ onShowHistory, onHome, onFullscreen, onExportPDF, onExportDocx
           >
             <Plus size={18} />
           </button>
+
+          {onFermer && (
+            <button
+              onClick={onFermer}
+              className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors"
+              title={t('superpose.fermer')}
+              aria-label={t('superpose.fermer')}
+              data-carnet="fermer-superpose"
+            >
+              <X size={18} />
+            </button>
+          )}
         </div>
       </div>
     </div>

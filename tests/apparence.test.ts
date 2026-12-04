@@ -61,6 +61,22 @@ test('la page du Carnet est déclarée accessible au web (pour l\'iframe superpo
   assert.deepEqual(manifeste.host_permissions, ['<all_urls>'])
 })
 
+test('superposé : la croix est dans l\'en-tête du Carnet, plus de barre dans la page', () => {
+  const entete = lire('src/components/Header.tsx')
+  assert.match(entete, /onFermer && \(/)
+  assert.match(lire('src/sidepanel/App.tsx'), /onFermer=\{estSuperpose\(\) \?/)
+  assert.match(lire('src/lib/onglet-cible.ts'), /type: 'CARNET_SUPERPOSE', action: 'fermer'/)
+  const page = lire('src/content/carnet-superpose.ts')
+  assert.ok(!/className = 'barre'|className = 'fermer'/.test(page))
+})
+
+test('compact : la carte d\'activité n\'est plus collée en bas, la bulle d\'aide monte', () => {
+  const css = lire('src/sidepanel/index.css')
+  assert.match(css, /html\.apparence-compact \.carte-activite \{\s*position: static;/)
+  assert.match(css, /html\.apparence-compact \.aide-bulle \{/)
+  assert.match(lire('src/components/EmptyNoteView.tsx'), /carte-activite sticky/)
+})
+
 test('le bouton « Détacher » et sa fenêtre sont retirés', () => {
   const app = lire('src/sidepanel/App.tsx')
   const entete = lire('src/components/Header.tsx')

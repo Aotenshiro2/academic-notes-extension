@@ -129,6 +129,19 @@
   html.apparence-compact .sidebar-container {
     height: 600px;
   }
+  /* Compact : la carte « Ton activité » suit les autres au défilement au lieu
+     de rester collée en bas (elle recouvrait « Capturer cette page ») */
+  html.apparence-compact .carte-activite {
+    position: static;
+  }
+  /* Compact : la bulle « Une question ou une idée » monte au-dessus de la
+     zone de saisie au lieu de la recouvrir ; sa pointe n'a plus de sens */
+  html.apparence-compact .aide-bulle {
+    bottom: calc(100% + 76px);
+  }
+  html.apparence-compact .aide-bulle > span[aria-hidden="true"] {
+    display: none;
+  }
   
   .header-section {
     @apply bg-background text-foreground;

@@ -40,6 +40,14 @@ export async function idOngletCible(): Promise<number | undefined> {
   return estSuperpose() ? (adresse.onglet as number) : undefined
 }
 
+/** Superposé : la croix de l'en-tête demande à la page hôte de retirer le Carnet. */
+export async function fermerSuperpose(): Promise<void> {
+  if (!estSuperpose()) return
+  try {
+    await chrome.tabs.sendMessage(adresse.onglet as number, { type: 'CARNET_SUPERPOSE', action: 'fermer' }, { frameId: 0 })
+  } catch { /* page rechargée : le Carnet n'y est plus */ }
+}
+
 /** Superposé : masque ou remontre le Carnet dans la page, le temps d'une capture. */
 async function voilerSuperpose(masquer: boolean): Promise<void> {
   try {

@@ -11,12 +11,11 @@
 
 export interface DemandeSuperpose {
   type: 'CARNET_SUPERPOSE'
-  /** basculer : l'icône (ouvre ou ferme) ; ouvrir : la bulle, le menu, le raccourci ; fermer. */
+  /** basculer : l'icône (ouvre ou ferme) ; ouvrir : la bulle, le menu, le raccourci ; fermer : la croix de l'en-tête du Carnet. */
   action: 'basculer' | 'ouvrir' | 'fermer'
-  adresse: string
-  titre: string
-  fermer: string
-  largeur: number
+  adresse?: string
+  titre?: string
+  largeur?: number
 }
 
 const ID_HOTE = 'carnet-du-trader-superpose'
@@ -31,50 +30,33 @@ function fermerSuperpose(): void {
   hote = null
 }
 
+// Plus de barre ni de croix ici : la croix est dans l'en-tête du Carnet
+// (Header.tsx, mode superpose), qui envoie `fermer` à cette page.
 function ouvrirSuperpose(d: DemandeSuperpose): void {
+  if (!d.adresse) return
   const conteneur = document.createElement('div')
   conteneur.id = ID_HOTE
   conteneur.style.cssText = [
     'all: initial', 'position: fixed', 'top: 0', 'right: 0', 'bottom: 0',
-    `width: ${Math.max(300, Math.round(d.largeur))}px`, 'max-width: 100vw', 'height: 100vh',
+    `width: ${Math.max(300, Math.round(d.largeur ?? 400))}px`, 'max-width: 100vw', 'height: 100vh',
     'z-index: 2147483647', 'display: block',
   ].map(r => `${r} !important`).join('; ')
   const racine = conteneur.attachShadow({ mode: 'closed' })
 
   const style = document.createElement('style')
   style.textContent = `
-    .cadre { position: absolute; inset: 0; display: flex; flex-direction: column; background: #fff;
-      border-left: 1px solid rgba(0,0,0,.12); box-shadow: -8px 0 28px rgba(0,0,0,.22);
-      font: 500 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2937; }
-    .barre { flex: 0 0 auto; height: 32px; display: flex; align-items: center; justify-content: space-between;
-      padding: 0 6px 0 12px; background: #f8fafc; border-bottom: 1px solid rgba(0,0,0,.08); }
-    .titre { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .fermer { all: unset; cursor: pointer; width: 26px; height: 26px; display: grid; place-items: center;
-      border-radius: 6px; font-size: 18px; line-height: 1; color: #475569; }
-    .fermer:hover, .fermer:focus-visible { background: rgba(0,0,0,.08); color: #111827; }
-    iframe { flex: 1 1 auto; width: 100%; border: 0; background: #fff; }
+    .cadre { position: absolute; inset: 0; display: flex; flex-direction: column;
+      border-left: 1px solid rgba(0,0,0,.12); box-shadow: -8px 0 28px rgba(0,0,0,.22); }
+    iframe { flex: 1 1 auto; width: 100%; height: 100%; border: 0; background: transparent; }
   `
   const cadre = document.createElement('div')
   cadre.className = 'cadre'
-  const barre = document.createElement('div')
-  barre.className = 'barre'
-  const titre = document.createElement('span')
-  titre.className = 'titre'
-  titre.textContent = d.titre
-  const fermer = document.createElement('button')
-  fermer.className = 'fermer'
-  fermer.type = 'button'
-  fermer.textContent = '×'
-  fermer.title = d.fermer
-  fermer.setAttribute('aria-label', d.fermer)
-  fermer.addEventListener('click', fermerSuperpose)
-  barre.append(titre, fermer)
   const cadreCarnet = document.createElement('iframe')
   cadreCarnet.src = d.adresse
-  cadreCarnet.title = d.titre
+  cadreCarnet.title = d.titre ?? 'Le Carnet du Trader'
   // La dictée et le presse-papiers du Carnet marchent aussi dans la page
   cadreCarnet.allow = 'microphone; clipboard-read; clipboard-write'
-  cadre.append(barre, cadreCarnet)
+  cadre.append(cadreCarnet)
   racine.append(style, cadre)
 
   document.documentElement.appendChild(conteneur)

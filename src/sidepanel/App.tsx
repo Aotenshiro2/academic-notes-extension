@@ -38,7 +38,7 @@ import { useTradesDeLaPage } from '@/lib/use-trades-page'
 import TradesDeLaPage from '@/components/TradesDeLaPage'
 import PositionsTradingView from '@/components/PositionsTradingView'
 import { selectionEnHtml, ligneSource, type DemandePanneau } from '@/lib/demandes-panneau'
-import { estSuperpose, ongletCible, idOngletCible, capturerFenetreCible } from '@/lib/onglet-cible'
+import { estSuperpose, ongletCible, idOngletCible, capturerFenetreCible, fermerSuperpose } from '@/lib/onglet-cible'
 import type { AcademicNote, NoteSummary, NoteFolder, Settings as SettingsType } from '@/types/academic'
 
 // L'onglet visé par une demande du menu du clic droit (1.9.1) ; sans elle,
@@ -761,6 +761,7 @@ function App() {
         onShowHistory={() => setShowHistoryDropdown(!showHistoryDropdown)}
         onHome={handleGoHome}
         onFullscreen={handleFullscreen}
+        onFermer={estSuperpose() ? () => { void fermerSuperpose() } : undefined}
         onExportPDF={currentNote ? handleExportPDF : undefined}
         onExportDocx={currentNote ? handleExportDocx : undefined}
         onExportDrive={currentNote ? handleExportDrive : undefined}
