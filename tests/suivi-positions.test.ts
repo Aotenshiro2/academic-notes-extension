@@ -7,7 +7,7 @@ import {
   noterFermeture, noterOuverture, noterTaille, sensNormalise,
 } from '../src/lib/coupe-circuit/suivi-positions.ts'
 
-const RIEN = { ouvertes: [], fermees: [], tailles: [] }
+const RIEN = { ouvertes: [], fermees: [], tailles: [], niveaux: [] }
 
 const eur = (resultat: number | null = 0, taille = 22862) =>
   ({ symbole: 'FX:EURUSD', sens: 'long', taille, resultat, devise: 'USD' })

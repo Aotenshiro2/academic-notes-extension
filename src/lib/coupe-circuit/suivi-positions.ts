@@ -11,9 +11,23 @@ export interface MouvementsPositions {
   fermees: PositionLue[]
   /** Positions toujours là dont la taille a changé : clôture partielle ou renfort. */
   tailles: { avant: PositionLue; maintenant: PositionLue }[]
+  /** Stop ou TP posé, déplacé ou retiré (04/12/2026). Comparé seulement quand
+   *  les deux lectures ont lu les ordres (`niveauxLus`). */
+  niveaux: ChangementNiveau[]
 }
 
-const RIEN: MouvementsPositions = { ouvertes: [], fermees: [], tailles: [] }
+/** Un stop ou un TP qui a changé : valeur d'avant et valeur d'après
+ *  (undefined = pas de stop, ou pas de TP). */
+export interface ChangementNiveau {
+  cle: string
+  genre: 'stop' | 'tp'
+  avant?: number
+  apres?: number
+  /** La position telle que lue maintenant. */
+  position: PositionLue
+}
+
+const RIEN: MouvementsPositions = { ouvertes: [], fermees: [], tailles: [], niveaux: [] }
 
 /** Une position se reconnaît à son actif et à son sens. Retourner sa position
  *  (long puis short) compte donc pour une fermeture suivie d'une ouverture. */
@@ -38,14 +52,22 @@ export function comparerPositions(avant: PositionLue[] | null, maintenant: Posit
   const parCleAvant = new Map((avant ?? []).map(p => [clePosition(p), p]))
   const clesMaintenant = new Set(maintenant.map(clePosition))
   const tailles: MouvementsPositions['tailles'] = []
+  const niveaux: ChangementNiveau[] = []
   for (const p of maintenant) {
-    const precedente = parCleAvant.get(clePosition(p))
+    const cle = clePosition(p)
+    const precedente = parCleAvant.get(cle)
     if (precedente && precedente.taille !== p.taille) tailles.push({ avant: precedente, maintenant: p })
+    if (precedente?.niveauxLus && p.niveauxLus) {
+      for (const genre of ['stop', 'tp'] as const) {
+        if (precedente[genre] !== p[genre]) niveaux.push({ cle, genre, avant: precedente[genre], apres: p[genre], position: p })
+      }
+    }
   }
   return {
     ouvertes: maintenant.filter(p => !parCleAvant.has(clePosition(p))),
     fermees: (avant ?? []).filter(p => !clesMaintenant.has(clePosition(p))),
     tailles,
+    niveaux,
   }
 }
 
@@ -77,7 +99,7 @@ export function instrumentDepuisSymbole(symbole: string): string {
 }
 
 /** La fiche encore ouverte qui porte cette position, la plus récente d'abord. */
-function ficheDeLaPosition(trades: TradeSegment[], cle: string): TradeSegment | undefined {
+export function ficheDeLaPosition(trades: TradeSegment[], cle: string): TradeSegment | undefined {
   return [...trades].reverse().find(t => t.positionLue?.cle === cle && t.positionLue.fermeeA == null)
 }
 

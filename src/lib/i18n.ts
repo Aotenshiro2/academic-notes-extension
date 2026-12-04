@@ -342,6 +342,8 @@ const FR = {
   'reglages.capturesDesc': "Inclure des captures d'écran dans les notes",
   'reglages.captureGraphique': "Capturer le graphique au lancement et à la clôture d'un trade",
   'reglages.captureGraphiqueDesc': "L'onglet TradingView affiché, s'il montre l'actif du trade. Jamais un autre site.",
+  'reglages.captureActions': 'Une capture à chaque action sur ma position',
+  'reglages.captureActionsDesc': "Ouverture, renfort, clôture partielle, stop ou TP déplacé, clôture : le Carnet capture le graphique et l'ajoute à la fiche du trade.",
 
   // Capture automatique du graphique (1.8.13)
   'captureAuto.lancement': 'Lancement',
@@ -1822,6 +1824,8 @@ const EN: Partial<Record<CleI18n, string>> = {
   'reglages.capturesDesc': 'Include screenshots in notes',
   'reglages.captureGraphique': 'Capture the chart when a trade starts and closes',
   'reglages.captureGraphiqueDesc': 'The TradingView tab on screen, if it shows the trade instrument. Never another site.',
+  'reglages.captureActions': 'One capture for every action on my position',
+  'reglages.captureActionsDesc': 'Open, add, partial close, stop or TP moved, close: the Carnet captures the chart and adds it to the trade card.',
 
   'captureAuto.lancement': 'Start',
   'captureAuto.cloture': 'Close',

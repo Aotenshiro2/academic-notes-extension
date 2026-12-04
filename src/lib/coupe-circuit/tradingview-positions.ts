@@ -18,6 +18,14 @@ export interface PositionLue {
    *  internes seulement : absents quand la lecture retombe sur le tableau. */
   prixEntree?: number
   prixActuel?: number
+  /** Stop et objectif (TP) en cours sur la position, lus dans les ordres du
+   *  broker (04/12/2026). Absents : pas de stop, pas de TP. */
+  stop?: number
+  tp?: number
+  /** true quand les ordres ont bien été lus. Sans ce drapeau (repli sur le
+   *  tableau, broker muet), l'absence de stop ou de TP ne veut rien dire : le
+   *  suivi ne compare pas. */
+  niveauxLus?: boolean
 }
 
 export type LecturePositions =

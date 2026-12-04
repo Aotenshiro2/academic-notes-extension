@@ -3,8 +3,10 @@
 // caché et figé. Ces données-là continuent de vivre (vérifié en live le 27/11/2026).
 //
 // LECTURE SEULE. Le même objet de TradingView sait aussi fermer une position,
-// la retourner ou remettre le compte à zéro. On n'appelle ici que deux fonctions :
-// positions() et subscribePL() (avec son unsubscribePL). Rien d'autre, jamais.
+// la retourner, modifier un ordre ou remettre le compte à zéro. On n'appelle ici
+// que trois lectures : positions(), orders() (04/12/2026, pour lire le stop et le
+// TP de la position) et subscribePL() (avec son unsubscribePL). Aucune fonction
+// qui modifie quoi que ce soit, jamais.
 //
 // Rien de tout cela n'est documenté par TradingView : une mise à jour peut le
 // casser. La fonction rend alors null, et le Carnet retombe sur le tableau.
@@ -30,6 +32,40 @@ export async function lirePositionsInternesTradingView(): Promise<LecturePositio
     if (!Array.isArray(brutes)) return null
     // TradingView garde un moment les positions fermées, avec une taille à 0.
     const ouvertes = brutes.filter((p: any) => p && typeof p.qty === 'number' && p.qty !== 0)
+
+    // Stop et TP (04/12/2026) : les ordres en attente liés à la position. LECTURE
+    // SEULE, 1,5 s au plus comme positions(). Ordres illisibles : on rend les
+    // positions sans stop ni TP (et sans `niveauxLus`), jamais une erreur.
+    let ordres: any[] | null = null
+    if (ouvertes.length && typeof broker.orders === 'function') {
+      try {
+        const lus = await Promise.race([broker.orders(), attendre(1500).then(() => null)])
+        if (Array.isArray(lus)) ordres = lus
+      } catch {
+        ordres = null
+      }
+    }
+    const unPrix = (n: unknown): number | undefined =>
+      typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : undefined
+    // Statuts TradingView : 1 annulé, 2 exécuté, 5 rejeté. Les autres attendent encore.
+    const enAttente = (ordres ?? []).filter((o: any) => o && ![1, 2, 5].includes(o.status))
+    const niveaux = (p: any): { stop?: number; tp?: number } => {
+      // D'abord les ordres rattachés à la position (bracket : parentId = id de la
+      // position). Sinon, les ordres en attente du même actif, de sens opposé.
+      const lies = enAttente.filter((o: any) => o.parentId != null && String(o.parentId) === String(p.id))
+      const sensOppose = p.side === 1 ? -1 : 1
+      const candidats = lies.length
+        ? lies
+        : enAttente.filter((o: any) => o.parentId == null && o.symbol === p.symbol && o.side === sensOppose)
+      let stop: number | undefined
+      let tp: number | undefined
+      for (const o of candidats) {
+        // Types TradingView : 1 limite, 2 marché, 3 stop, 4 stop limite, 5 stop suiveur.
+        if ((o.type === 3 || o.type === 4 || o.type === 5) && stop === undefined) stop = unPrix(o.stopPrice)
+        else if (o.type === 1 && tp === undefined) tp = unPrix(o.limitPrice)
+      }
+      return { ...(stop !== undefined ? { stop } : {}), ...(tp !== undefined ? { tp } : {}) }
+    }
 
     // Le résultat latent arrive par abonnement. On garde le dernier reçu dans la
     // page, pour ne pas se réabonner à chaque lecture.
@@ -79,6 +115,7 @@ export async function lirePositionsInternesTradingView(): Promise<LecturePositio
         devise,
         ...(typeof p.avgPrice === 'number' && p.avgPrice > 0 ? { prixEntree: p.avgPrice } : {}),
         ...(typeof p.lastPrice === 'number' && p.lastPrice > 0 ? { prixActuel: p.lastPrice } : {}),
+        ...(ordres ? { ...niveaux(p), niveauxLus: true } : {}),
       }
     })
     return { ok: true, positions }

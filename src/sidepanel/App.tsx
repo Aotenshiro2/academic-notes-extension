@@ -787,6 +787,7 @@ function App() {
         noteId={currentNoteId}
         onNoteChange={() => { void loadData(); setNoteRefreshTrigger(Date.now()) }}
         onPositionFermee={(tradeId) => setCooldownDemande({ tradeId, le: Date.now() })}
+        onNoteDuJour={(id) => { ouvrirNote(id); void loadData() }}
       />
 
       {/* Zone principale - Note courante (style Claude) */}

@@ -5,6 +5,12 @@ import { t } from '@/lib/i18n'
 import storage from '@/lib/storage'
 import type { LecturePositions } from '@/lib/coupe-circuit/tradingview-positions'
 import { clePosition, creerSuiviPositions } from '@/lib/coupe-circuit/suivi-positions'
+import { actionNiveau, actionTaille, creerAntiRafale, type ActionPosition } from '@/lib/coupe-circuit/actions-position'
+import { capturerActionPosition } from '@/lib/capture-graphique-trade'
+
+/** Chrome refuse plus de 2 captures d'onglet par seconde. */
+const ECART_CAPTURES_MS = 600
+const pause = (ms: number) => new Promise((fin) => setTimeout(fin, ms))
 
 // Le message affiché pour chaque raison d'échec de lecture.
 const MESSAGES = {
@@ -20,9 +26,12 @@ interface PositionsTradingViewProps {
   onNoteChange?: () => void
   /** La position s'est fermée et sa fiche est close : la note propose le cooldown. */
   onPositionFermee?: (tradeId: string) => void
+  /** Aucune note ouverte : le Carnet a pris (ou créé) la note « Séance du
+   *  jj/mm » d'aujourd'hui pour y ouvrir la fiche ; le panneau l'ouvre. */
+  onNoteDuJour?: (noteId: string) => void
 }
 
-export default function PositionsTradingView({ noteId = null, onNoteChange, onPositionFermee }: PositionsTradingViewProps) {
+export default function PositionsTradingView({ noteId = null, onNoteChange, onPositionFermee, onNoteDuJour }: PositionsTradingViewProps) {
   const [visible, setVisible] = useState(false)
   const [lecture, setLecture] = useState<LecturePositions | null>(null)
   const [enCours, setEnCours] = useState(false)
@@ -105,56 +114,117 @@ export default function PositionsTradingView({ noteId = null, onNoteChange, onPo
   const fiches = useRef(new Map<string, string>())
   const [ficheOuverte, setFicheOuverte] = useState(false)
   // Les rappels du parent, lus au moment de l'appel (ils changent à chaque rendu).
-  const rappels = useRef({ onNoteChange, onPositionFermee })
-  rappels.current = { onNoteChange, onPositionFermee }
+  const rappels = useRef({ onNoteChange, onPositionFermee, onNoteDuJour })
+  rappels.current = { onNoteChange, onPositionFermee, onNoteDuJour }
 
   // Les écritures dans la note passent une par une : deux positions lues en
-  // même temps ne doivent pas s'écraser l'une l'autre.
+  // même temps ne doivent pas s'écraser l'une l'autre. Comme elles passent
+  // dans l'ordre, chaque écriture lit `fiches` au moment où elle s'exécute.
   const file = useRef<Promise<unknown>>(Promise.resolve())
   const enFile = (ecriture: () => Promise<void>) => {
     file.current = file.current.then(ecriture).catch(() => {})
   }
 
+  // Une capture du graphique à chaque action sur la position (04/12/2026),
+  // dans leur propre file : une à la fois, 600 ms d'écart, sans retarder les
+  // écritures de la fiche. Le réglage est lu par capturerActionPosition.
+  const fileCaptures = useRef<Promise<unknown>>(Promise.resolve())
+  const capturerAction = (note: string, tradeId: string | null, action: ActionPosition) => {
+    if (!tradeId) return
+    const quand = Date.now()
+    fileCaptures.current = fileCaptures.current
+      .then(async () => {
+        const r = await capturerActionPosition(note, tradeId, action, quand)
+        if (r?.faites) rappels.current.onNoteChange?.()
+        await pause(ECART_CAPTURES_MS)
+      })
+      .catch(() => {})
+  }
+
+  // Stop et TP : une rafale (stop glissé sur le graphique) ne donne qu'une
+  // capture, une fois la valeur stable.
+  const antiRafale = useRef(creerAntiRafale())
+
+  // Aucune note ouverte : la fiche va dans la note « Séance du jj/mm » du jour,
+  // reprise si elle existe, créée sinon.
+  const noteDuJour = useRef<string | null>(null)
+  const noteDeLaSeance = async (): Promise<string> => {
+    if (noteDuJour.current && (await storage.getNote(noteDuJour.current))) return noteDuJour.current
+    const id = await storage.noteDeSeanceDuJour()
+    noteDuJour.current = id
+    rappels.current.onNoteDuJour?.(id)
+    return id
+  }
+
   useEffect(() => {
     if (!lecture || !lecture.ok) return
-    const { fermees, tailles } = suiviPositions.current.observer(lecture)
+    const instant = Date.now()
+    const { fermees, tailles, niveaux } = suiviPositions.current.observer(lecture)
+    for (const c of niveaux) antiRafale.current.signaler(c, instant)
 
-    // Clôture partielle ou renfort : la fiche suit.
+    // Clôture partielle ou renfort : la fiche suit, le graphique est capturé.
     for (const { avant, maintenant } of tailles) {
-      const noteDeLaFiche = fiches.current.get(clePosition(maintenant))
-      if (!noteDeLaFiche) continue
+      const cle = clePosition(maintenant)
       enFile(async () => {
-        if (await storage.noterTaillePosition(noteDeLaFiche, avant, maintenant)) rappels.current.onNoteChange?.()
+        const noteDeLaFiche = fiches.current.get(cle)
+        if (!noteDeLaFiche) return
+        const tradeId = await storage.noterTaillePosition(noteDeLaFiche, avant, maintenant)
+        if (tradeId) rappels.current.onNoteChange?.()
+        capturerAction(
+          noteDeLaFiche,
+          tradeId ?? (await storage.tradeDeLaPosition(noteDeLaFiche, maintenant)),
+          actionTaille(avant, maintenant),
+        )
+      })
+    }
+
+    // Stop ou TP stables depuis 1,5 s : une capture chacun.
+    for (const c of antiRafale.current.mures(instant)) {
+      enFile(async () => {
+        const noteDeLaFiche = fiches.current.get(c.cle)
+        if (!noteDeLaFiche) return
+        capturerAction(noteDeLaFiche, await storage.tradeDeLaPosition(noteDeLaFiche, c.position), actionNiveau(c))
       })
     }
 
     for (const p of fermees) {
       const cle = clePosition(p)
-      const noteDeLaFiche = fiches.current.get(cle)
-      fiches.current.delete(cle) // elle peut se rouvrir plus tard
-      if (!noteDeLaFiche) continue
+      const restes = antiRafale.current.vider(cle) // un stop bougé juste avant la clôture
       enFile(async () => {
+        const noteDeLaFiche = fiches.current.get(cle)
+        fiches.current.delete(cle) // elle peut se rouvrir plus tard
+        if (!noteDeLaFiche) return
+        if (restes.length) {
+          const ouverte = await storage.tradeDeLaPosition(noteDeLaFiche, p)
+          for (const c of restes) capturerAction(noteDeLaFiche, ouverte, actionNiveau(c))
+        }
         const tradeId = await storage.noterPositionFermee(noteDeLaFiche, p)
         if (!tradeId) return
         rappels.current.onNoteChange?.()
+        capturerAction(noteDeLaFiche, tradeId, { genre: 'cloture', resultat: p.resultat, devise: p.devise })
         // Le cooldown ne s'ouvre que si la note de la fiche est encore à l'écran.
         if (noteDeLaFiche === noteId) rappels.current.onPositionFermee?.(tradeId)
       })
     }
     if (lecture.positions.length === 0) setFicheOuverte(false)
 
-    // Une fiche par position ouverte : deux positions, deux fiches.
-    if (!noteId) return
+    // Une fiche par position ouverte : deux positions, deux fiches. Sans note
+    // ouverte, la note de la séance du jour.
     for (const position of lecture.positions) {
       const cle = clePosition(position)
       if (fiches.current.has(cle)) continue
-      fiches.current.set(cle, noteId)
+      fiches.current.set(cle, '') // réservée : la note est choisie dans la file
       enFile(async () => {
         try {
-          const r = await storage.noterPositionOuverte(noteId, position)
+          const note = noteId ?? (await noteDeLaSeance())
+          fiches.current.set(cle, note)
+          const r = await storage.noterPositionOuverte(note, position)
           if (!r) return
           setFicheOuverte(true)
-          if (r.cree) rappels.current.onNoteChange?.()
+          if (r.cree) {
+            rappels.current.onNoteChange?.()
+            capturerAction(note, r.tradeId, { genre: 'ouverture' })
+          }
         } catch {
           fiches.current.delete(cle) // on réessaiera à la prochaine lecture
         }

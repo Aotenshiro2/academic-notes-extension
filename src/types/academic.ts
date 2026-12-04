@@ -16,6 +16,10 @@ export interface NoteMessage {
    *  trade (1.8.13), pas par le membre. Un bloc image ordinaire pour le reste
    *  (supprimer, remplacer, déplacer) ; le champ part au journal avec le bloc. */
   auto?: 'lancement' | 'cloture'
+  /** Capture prise par le Carnet à une action sur la position lue dans
+   *  TradingView (04/12/2026). Ouverture et clôture portent aussi `auto`
+   *  (lancement, cloture) ; les autres actions n'ont que ce champ. */
+  actionPosition?: 'ouverture' | 'renfort' | 'partielle' | 'stop' | 'tp' | 'cloture'
   /** Capture prise par « Capturer mes UT » (1.13.7) : une UT que le membre a
    *  affichée, son nom dans la légende. Champ à part plutôt qu'une valeur de
    *  plus dans `auto`, pour ne rien changer à ce que le Journal lit déjà. */
@@ -486,6 +490,10 @@ export interface Settings {
   /** Capture du graphique TradingView au lancement et à la clôture d'un trade
    *  (1.8.13). Absent = activé : c'est le défaut voulu par Brice. */
   captureGraphiqueTrade?: boolean
+  /** Une capture du graphique à chaque action sur la position lue dans
+   *  TradingView : ouverture, renfort, clôture partielle, stop, TP, clôture
+   *  (04/12/2026). Absent = activé. */
+  captureActionsPosition?: boolean
 }
 
 // Messages pour communication entre composants

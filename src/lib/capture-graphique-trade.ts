@@ -2,7 +2,9 @@ import storage from './storage'
 import { compressImage } from './image-utils'
 import { instrumentDuTrade } from './instrument.ts'
 import { messageAOnglet } from './message-onglet'
-import { t, locale } from './i18n'
+import { t, locale, getLangue } from './i18n'
+import { autoDeLAction, legendeActionPosition, type ActionPosition } from './coupe-circuit/actions-position'
+import type { NoteMessage, TradeSegment } from '../types/academic'
 import {
   REDUCTION_CAPTURE, choisirGraphiques, estTradingView, legendeCapture, lireGraphique, raisonAMontrer,
   type GraphiqueLu, type MomentCapture, type OngletVu, type PageLue,
@@ -96,6 +98,50 @@ export async function capturerGraphiqueDuTrade(noteId: string, tradeId: string, 
   try {
     const reglages = await storage.getSettings()
     if (reglages.captureGraphiqueTrade === false) return null
+  } catch {
+    return null
+  }
+  const libelle = moment === 'cloture' ? t('captureAuto.cloture') : t('captureAuto.lancement')
+  return capturerPourLeTrade(noteId, tradeId, (g, trade) => {
+    const instant = moment === 'cloture' ? (trade.closedAt ?? Date.now()) : trade.startedAt
+    const heure = new Date(instant).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+    return legendeCapture(libelle, g.symbole, g.uniteTemps, heure)
+  }, { auto: moment })
+}
+
+/**
+ * Une capture à chaque action sur la position lue dans TradingView (04/12/2026) :
+ * ouverture, renfort, clôture partielle, stop ou TP, clôture. Même capture que
+ * celle du lancement (onglet TradingView affiché, sans toucher au graphique),
+ * rattachée à la fiche du trade, sous son propre réglage (activé par défaut).
+ * Rend null si le réglage est coupé ou le trade introuvable.
+ */
+export async function capturerActionPosition(
+  noteId: string,
+  tradeId: string,
+  action: ActionPosition,
+  quand: number = Date.now(),
+): Promise<ResultatCaptureGraphique | null> {
+  try {
+    const reglages = await storage.getSettings()
+    if (reglages.captureActionsPosition === false) return null
+  } catch {
+    return null
+  }
+  const heure = new Date(quand).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+  const texte = legendeActionPosition(action, heure, getLangue() === 'en' ? 'en' : 'fr')
+  const auto = autoDeLAction(action)
+  return capturerPourLeTrade(noteId, tradeId, () => texte, { ...(auto ? { auto } : {}), actionPosition: action.genre })
+}
+
+/** Le cœur des deux captures : choisir l'onglet, capturer, poser le bloc dans la note. */
+async function capturerPourLeTrade(
+  noteId: string,
+  tradeId: string,
+  legende: (g: GraphiqueLu, trade: TradeSegment) => string,
+  champs: Pick<NoteMessage, 'auto' | 'actionPosition'>,
+): Promise<ResultatCaptureGraphique | null> {
+  try {
     const note = await storage.getNote(noteId)
     const trade = note?.trades?.find(tr => tr.id === tradeId)
     if (!note || !trade) return null
@@ -127,9 +173,6 @@ export async function capturerGraphiqueDuTrade(noteId: string, tradeId: string, 
     }
     if (choix.instrumentAPoser) await storage.setTradeInstrument(noteId, tradeId, choix.instrumentAPoser)
 
-    const instant = moment === 'cloture' ? (trade.closedAt ?? Date.now()) : trade.startedAt
-    const heure = new Date(instant).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
-    const libelle = moment === 'cloture' ? t('captureAuto.cloture') : t('captureAuto.lancement')
     const poids: number[] = []
     for (const [i, g] of choix.graphiques.entries()) {
       if (i > 0) await pause(ECART_CAPTURES_MS)
@@ -138,14 +181,14 @@ export async function capturerGraphiqueDuTrade(noteId: string, tradeId: string, 
         const brute = await chrome.tabs.captureVisibleTab(g.windowId, { format: 'jpeg', quality: 90 })
         if (!(await toujoursLeMeme(g))) continue
         const image = await compressImage(brute, { maxWidth: LARGEUR_MAX, maxHeight: 100_000, quality: QUALITE, format: 'jpeg' })
-        const legende = legendeCapture(libelle, g.symbole, g.uniteTemps, heure)
+        const texte = legende(g, trade)
         await storage.addMessageToNote(noteId, {
           type: 'image',
           content: image,
           tradeRef: tradeId,
-          auto: moment,
+          ...champs,
           uniteTemps: g.uniteTemps,
-          metadata: { alt: legende, sourceUrl: g.url, sourceTitle: g.titre },
+          metadata: { alt: texte, sourceUrl: g.url, sourceTitle: g.titre },
         })
         poids.push(Math.round(((image.split(',')[1] ?? '').length * 3) / 4))
       } catch (e) {

@@ -4,12 +4,30 @@
 // stockage, capture et horloge sont passés en dépendances, pour les tests.
 import type { AcademicNote } from '../types/academic'
 
+/** « Séance du jj/mm » : le titre de la note de séance du jour. */
+export function titreSeance(maintenant: number): string {
+  const jour = new Date(maintenant).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+  return `Séance du ${jour}`
+}
+
+/** La note de séance d'aujourd'hui parmi les résumés (même titre, touchée
+ *  depuis minuit), ou null : le Carnet en crée alors une (04/12/2026). */
+export function noteDeSeanceDuJour(
+  resumes: { id: string; title: string; timestamp: number }[],
+  maintenant: number,
+): string | null {
+  const minuit = new Date(maintenant)
+  minuit.setHours(0, 0, 0, 0)
+  const titre = titreSeance(maintenant)
+  return resumes.find(n => n.title === titre && n.timestamp >= minuit.getTime())?.id ?? null
+}
+
 /** La note de séance créée à la volée quand on lance un trade depuis l'accueil. */
 export function noteDeSeance(id: string, maintenant: number): AcademicNote {
-  const jour = new Date(maintenant).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+  const titre = titreSeance(maintenant)
   return {
     id,
-    title: `Séance du ${jour}`,
+    title: titre,
     content: '',
     url: '',
     timestamp: maintenant,
@@ -17,7 +35,7 @@ export function noteDeSeance(id: string, maintenant: number): AcademicNote {
     tags: [],
     concepts: [],
     screenshots: [],
-    metadata: { domain: '', title: `Séance du ${jour}`, language: 'fr' },
+    metadata: { domain: '', title: titre, language: 'fr' },
   }
 }
 

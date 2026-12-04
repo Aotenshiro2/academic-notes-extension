@@ -3,7 +3,8 @@ import { stateSync } from './state-sync'
 import { getSession } from './auth'
 import { syncNoteToJournal } from './sync'
 import { compressImage, estimateImageSize, prepareImageForStorage, COMPRESSION_PRESETS } from './image-utils'
-import { noterFermeture, noterOuverture, noterTaille } from './coupe-circuit/suivi-positions'
+import { clePosition, ficheDeLaPosition, noterFermeture, noterOuverture, noterTaille } from './coupe-circuit/suivi-positions'
+import { noteDeSeance, noteDeSeanceDuJour } from './trade-note'
 import type {
   AcademicNote,
   NoteFolder,
@@ -1115,6 +1116,28 @@ export const storage = {
       return r.tradeId ? { ...note, trades: r.trades } : null
     })
     return tradeId
+  },
+
+  /** La fiche encore ouverte qui porte cette position dans la note, ou null
+   *  (04/12/2026, pour rattacher la capture d'une action sur la position). */
+  async tradeDeLaPosition(
+    noteId: string,
+    position: import('./coupe-circuit/tradingview-positions').PositionLue,
+  ): Promise<string | null> {
+    const note = await this.getNote(noteId)
+    return (note && ficheDeLaPosition(note.trades ?? [], clePosition(position))?.id) || null
+  },
+
+  /** La note « Séance du jj/mm » d'aujourd'hui, créée si elle n'existe pas
+   *  (04/12/2026 : une position apparaît sans note ouverte). Rend son id. */
+  async noteDeSeanceDuJour(): Promise<string> {
+    const maintenant = Date.now()
+    const resumes = await this.getNoteSummaries(200).catch(() => [])
+    const existante = noteDeSeanceDuJour(resumes, maintenant)
+    if (existante) return existante
+    const note = noteDeSeance(String(maintenant), maintenant)
+    await this.saveNote(note)
+    return note.id
   },
 
   /** Clôt un segment (outcome optionnel : gain/perte/be). */
