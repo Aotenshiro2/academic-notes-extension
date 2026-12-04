@@ -25,7 +25,13 @@ function getContainer(): HTMLDivElement {
 /** Un bouton sous le message (1.13.3, la porte vers le Max). */
 export type ActionToast = { label: string; onClick: () => void }
 
-function show(kind: ToastKind, message: string, durationMs: number, action?: ActionToast) {
+/** Une action ou plusieurs (04/12/2026 : « Capturer mes UT » et « Lancer ma routine » au lancement d'un trade). */
+export function listeActions(action: ActionToast | ActionToast[] | undefined): ActionToast[] {
+  if (!action) return []
+  return (Array.isArray(action) ? action : [action]).filter(a => a && a.label)
+}
+
+function show(kind: ToastKind, message: string, durationMs: number, actions: ActionToast[] = []) {
   const tone =
     kind === 'error'
       ? 'border-red-500/40 text-red-600 dark:text-red-400'
@@ -35,16 +41,23 @@ function show(kind: ToastKind, message: string, durationMs: number, action?: Act
 
   const el = document.createElement('div')
   el.className = `pointer-events-auto max-w-[320px] px-3 py-2 rounded-lg border bg-card shadow-lg text-sm leading-snug cursor-pointer transition-opacity duration-300 ${tone}`
-  if (action) {
+  if (actions.length) {
     const texte = document.createElement('span')
     texte.textContent = message
-    const bouton = document.createElement('button')
-    bouton.type = 'button'
-    bouton.className = 'mt-1.5 block text-left font-semibold underline underline-offset-2'
-    bouton.textContent = action.label
-    // Le clic remonte ensuite au toast, qui se ferme.
-    bouton.addEventListener('click', () => action.onClick())
-    el.append(texte, bouton)
+    // Les boutons côte à côte, et à la ligne si le panneau est étroit.
+    const rangee = document.createElement('div')
+    rangee.className = 'mt-1.5 flex flex-wrap gap-x-3 gap-y-1'
+    for (const action of actions) {
+      const bouton = document.createElement('button')
+      bouton.type = 'button'
+      bouton.className = 'text-left font-semibold underline underline-offset-2'
+      bouton.setAttribute('data-toast-action', '')
+      bouton.textContent = action.label
+      // Le clic remonte ensuite au toast, qui se ferme.
+      bouton.addEventListener('click', () => action.onClick())
+      rangee.append(bouton)
+    }
+    el.append(texte, rangee)
   } else {
     el.textContent = message
   }
@@ -74,6 +87,6 @@ export const toast = {
     show('error', message, 7000)
     noterErreur(lieuDeLaPage(), 'toast', { code: cleDuTexte(message) })
   },
-  /** Un message et son bouton : il reste 12 s, le temps de lire et de choisir. */
-  avecAction: (kind: 'info' | 'error', message: string, action: ActionToast) => show(kind, message, 12000, action),
+  /** Un message et son bouton (ou ses boutons) : il reste 12 s, le temps de lire et de choisir. */
+  avecAction: (kind: 'info' | 'error', message: string, action: ActionToast | ActionToast[]) => show(kind, message, 12000, listeActions(action)),
 }

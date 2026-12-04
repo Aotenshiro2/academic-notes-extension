@@ -23,13 +23,15 @@ export function useRoutine(options: {
   /** Une note du jour vient d'être créée ou retrouvée : la vue l'ouvre. */
   ouvrirNote: (id: string) => void
   /** Les captures des UT (use-captures-ut) : le mode des réglages. */
-  lancerCaptures: (noteId: string, options: OptionsCapturesUT) => Promise<number>
+  lancerCaptures: (noteId: string, options: OptionsCapturesUT, depuisLancement?: string) => Promise<number>
   /** L'étape sans UT : la page ouverte. */
   capturerPage: (noteId: string, options: OptionsCapturesUT) => Promise<number>
 }) {
   const [progression, setProgression] = useState<ProgressionRoutine | null>(null)
   const [occupee, setOccupee] = useState(false)
   const debut = useRef(0)
+  /** Routine lancée depuis la proposition au lancement d'un trade : son id (l'UT déjà prise n'est pas reprise). */
+  const trade = useRef<string | undefined>(undefined)
   const opts = useRef(options)
   opts.current = options
 
@@ -64,12 +66,19 @@ export function useRoutine(options: {
     return id
   }
 
-  const lancer = useCallback(async () => {
+  /**
+   * Sans argument : la note ouverte ou la note du jour. Avec `dansNote` (la
+   * proposition au lancement d'un trade, 04/12/2026) : les étapes se rangent
+   * dans la note du trade, et le trade actif les rattache (tradeRef, posé par
+   * storage.addMessageToNote) comme les captures d'UT.
+   */
+  const lancer = useCallback(async (dansNote?: string, tradeId?: string) => {
     if (progression && !progression.finie) return
     const lu = await chrome.storage.local.get(CLE_ROUTINE).catch(() => ({} as Record<string, unknown>))
     const etapes = lireRoutine(lu[CLE_ROUTINE])
-    const noteId = await noteDuJour()
+    const noteId = dansNote ?? await noteDuJour()
     if (!noteId) return
+    trade.current = dansNote ? tradeId : undefined
     debut.current = Date.now()
     setProgression(demarrerRoutine(noteId, etapes))
   }, [progression])
@@ -90,7 +99,7 @@ export function useRoutine(options: {
     try {
       const apres = await dernierBloc(p)
       const o: OptionsCapturesUT = { etape: etape.nom, apres, liste: etape.uts }
-      const n = etape.uts.length ? await opts.current.lancerCaptures(p.noteId, o) : await opts.current.capturerPage(p.noteId, o)
+      const n = etape.uts.length ? await opts.current.lancerCaptures(p.noteId, o, trade.current) : await opts.current.capturerPage(p.noteId, o)
       if (n > 0) {
         const suite = etapeFaite(p)
         setProgression(prev => (prev === p ? suite : prev))

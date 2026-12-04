@@ -1,6 +1,7 @@
 import type { AcademicNote } from '@/types/academic'
 import { getSession, getBearerToken } from './auth'
 import { compressImage } from './image-utils'
+import { messageRestaure } from './message-restaure'
 
 import { getLangue } from './i18n'
 export const JOURNAL_API = 'https://journal-d-etude-beta.vercel.app'
@@ -432,14 +433,13 @@ export async function pullFromJournal(): Promise<{
           id: jn.extensionNoteId ?? crypto.randomUUID(),
           title: jn.title ?? 'Note sans titre',
           content: jn.content ?? '',
+          // 04/12/2026 : les champs de rangement (captureUT, uniteTemps,
+          // etapeRoutine, metadata.ligneUT, tradeRef) sont gardés s'ils
+          // reviennent (lib/message-restaure). Le Journal ne les rend pas
+          // encore : GET /api/notes ne renvoie aucun message.
           messages: (jn.messages ?? [])
             .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0))
-            .map((m: any) => ({
-              id: m.id ?? crypto.randomUUID(),
-              type: (m.type ?? 'text') as import('@/types/academic').NoteMessageType,
-              content: m.content ?? '',
-              timestamp: m.createdAt ? new Date(m.createdAt).getTime() : Date.now(),
-            })),
+            .map((m: any) => messageRestaure(m)),
           url,
           favicon: jn.favicon ?? undefined,
           timestamp: jn.createdAt ? new Date(jn.createdAt).getTime() : Date.now(),

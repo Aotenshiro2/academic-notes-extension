@@ -33,6 +33,8 @@ import CaptureInput, { type CaptureInputHandle } from '@/components/CaptureInput
 import ConfirmDialog from '@/components/ConfirmDialog'
 import TabPicker from '@/components/TabPicker'
 import CurrentNoteView from '@/components/CurrentNoteView'
+import CapturesUT from '@/components/CapturesUT'
+import { useCapturesUT } from '@/lib/use-captures-ut'
 import AnalyzeNoteDialog from '@/components/AnalyzeNoteDialog'
 import ImageLightbox from '@/components/ImageLightbox'
 import OutilsNoteRangee from '@/components/OutilsNoteRangee'
@@ -141,6 +143,11 @@ function FullscreenApp() {
   const { lancer: lancerTradeNote } = useTradeNote(currentNoteId, {
     ouvrirNote: setCurrentNoteId,
     rafraichir: async () => { await loadData(); setNoteRefreshTrigger(Date.now()) },
+  })
+  // Le « + » d'un bandeau d'UT (04/12/2026) : le même geste que dans le panneau,
+  // sur le graphique TradingView ouvert dans une autre fenêtre.
+  const capturesUT = useCapturesUT({
+    onCapture: () => { void loadData(); setNoteRefreshTrigger(Date.now()) },
   })
   const handleStartTrade = async () => {
     if (!(await lancerTradeNote())) return
@@ -991,6 +998,10 @@ function FullscreenApp() {
                   onNoteUpdate={loadData}
                   refreshTrigger={noteRefreshTrigger}
                   initialLightboxIndex={initialLightboxIndex}
+                  onAjouterCaptureUT={(uniteTemps, etape, apres) => {
+                    void capturesUT.ajouterAuBandeau(currentNoteId, uniteTemps, { etape, apres })
+                  }}
+                  captureUTOccupee={capturesUT.etat.actif}
                 />
               </div>
             ) : (
@@ -1022,6 +1033,11 @@ function FullscreenApp() {
               onEtudeReservee={() => ecrans.ouvrir('mentorat')}
               className="w-full max-w-4xl mx-auto pb-2"
             />
+          )}
+          {capturesUT.etat.actif && (
+            <div className="px-4 pt-2">
+              <CapturesUT etat={capturesUT.etat} onArreter={capturesUT.arreter} />
+            </div>
           )}
           {/* Masquée dans le Support, qui a sa propre saisie (règle du panneau) */}
           {ecrans.ecran !== 'support' && (

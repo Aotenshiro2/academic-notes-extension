@@ -343,7 +343,7 @@ function App() {
   const routine = useRoutine({
     noteOuverte: currentNoteId,
     ouvrirNote: id => { setCurrentNoteId(id); void loadData() },
-    lancerCaptures: (noteId, o) => capturesUT.lancer(noteId, undefined, o),
+    lancerCaptures: (noteId, o, depuisLancement) => capturesUT.lancer(noteId, depuisLancement, o),
     capturerPage: (noteId, o) => capturesUT.capturerPage(noteId, o),
   })
   const { lancer: lancerTradeNote } = useTradeNote(currentNoteId, {
@@ -356,10 +356,11 @@ function App() {
         if (!onglet) return
         // Le texte suit le mode des réglages (« Comment capturer mes UT »).
         const mode = lireModeUT(lu[CLE_MODE_UT])
-        toast.avecAction('info', t(mode === 'A' ? 'capturesUT.proposition' : mode === 'B' ? 'capturesUT.propositionB' : 'capturesUT.propositionC'), {
-          label: t('capturesUT.geste'),
-          onClick: () => { void capturesUT.lancer(noteId, tradeId) },
-        })
+        // 04/12/2026 : et « Lancer ma routine », rangée dans la note du trade.
+        toast.avecAction('info', t(mode === 'A' ? 'capturesUT.proposition' : mode === 'B' ? 'capturesUT.propositionB' : 'capturesUT.propositionC'), [
+          { label: t('capturesUT.geste'), onClick: () => { void capturesUT.lancer(noteId, tradeId) } },
+          { label: t('routine.geste'), onClick: () => { void routine.lancer(noteId, tradeId) } },
+        ])
       })
     },
   })
