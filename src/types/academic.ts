@@ -16,7 +16,7 @@ export interface NoteMessage {
    *  trade (1.8.13), pas par le membre. Un bloc image ordinaire pour le reste
    *  (supprimer, remplacer, déplacer) ; le champ part au journal avec le bloc. */
   auto?: 'lancement' | 'cloture'
-  /** Capture prise par « Capturer mes UT » (1.14.1) : une UT que le membre a
+  /** Capture prise par « Capturer mes UT » (1.13.7) : une UT que le membre a
    *  affichée, son nom dans la légende. Champ à part plutôt qu'une valeur de
    *  plus dans `auto`, pour ne rien changer à ce que le Journal lit déjà. */
   captureUT?: boolean
@@ -499,7 +499,7 @@ export type MessageType =
   | 'BULLE_CARNET_DEMANDE'
   | 'BULLE_CARNET_OUVRIR'
   | 'BULLE_CARNET_RETIRER'
-  // 1.14.0 : la bulle propose « Écouter » au démarrage d'une vidéo
+  // 1.13.6 : la bulle propose « Écouter » au démarrage d'une vidéo
   | 'BULLE_ECOUTE_DEMANDE'
   | 'BULLE_ECOUTE_OUVRIR'
   | 'BULLE_ECOUTE_RETIRER'

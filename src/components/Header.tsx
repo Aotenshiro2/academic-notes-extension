@@ -24,7 +24,7 @@ interface HeaderProps {
   onExportDrive?: () => void
   onAnalyze?: () => void
   isExporting?: boolean
-  // 1.14.0 : le Carnet dans une fenêtre à part. `detache` : on est dans cette
+  // 1.13.6 : le Carnet dans une fenêtre à part. `detache` : on est dans cette
   // fenêtre, le bouton devient « Rattacher ». Sans les rappels, pas de bouton.
   detache?: boolean
   onDetacher?: () => void

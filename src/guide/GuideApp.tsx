@@ -137,7 +137,7 @@ const CONFIDENTIALITE: CleI18n[] = [
 
 const CHANGELOG = [
   {
-    version: '1.14.1',
+    version: '1.13.7',
     title: 'Capturer mes UT : chaque unité de temps que tu regardes, rangée dans ta note',
     items: [
       "Nouveau dans le menu « + » : « Capturer mes UT ». Pendant 2 minutes, chaque unité de temps que tu affiches sur TradingView (H4, H1, M15...) est capturée une fois, avec son nom sous l'image.",
@@ -148,7 +148,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: '1.14.0',
+    version: '1.13.6',
     title: 'Le Carnet écoute tes vidéos et se détache du panneau',
     items: [
       "Tu lances une vidéo d'au moins une minute : la bulle, en bas à droite, te propose « Écouter cette vidéo avec le Carnet ? ». Un clic sur « Écouter », et le panneau s'ouvre directement sur l'écoute de cette vidéo, avec l'avertissement habituel.",

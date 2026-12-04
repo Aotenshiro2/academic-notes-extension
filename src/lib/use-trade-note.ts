@@ -19,7 +19,7 @@ export function useTradeNote(
     ouvrirNote: (id: string) => void
     /** Relire les notes et rafraîchir la vue de la note. */
     rafraichir: () => void | Promise<void>
-    /** 1.14.1 : proposer « Capturer mes UT » une fois le trade lancé (panneau seulement). */
+    /** 1.13.7 : proposer « Capturer mes UT » une fois le trade lancé (panneau seulement). */
     proposerCapturesUT?: (noteId: string, tradeId: string) => void
   }
 ) {

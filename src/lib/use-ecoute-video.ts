@@ -75,7 +75,7 @@ function sonderCadre() {
   }
 }
 
-/** `tabId` : l'onglet de la bulle « Écouter » (1.14.0) ; sans lui, l'onglet actif de la fenêtre. */
+/** `tabId` : l'onglet de la bulle « Écouter » (1.13.6) ; sans lui, l'onglet actif de la fenêtre. */
 export async function detecterVideoOnglet(tabId?: number): Promise<VideoOnglet | null> {
   try {
     const onglet = typeof tabId === 'number'
@@ -289,7 +289,7 @@ export function useEcouteVideo({ poserBloc, noteCourante }: OptionsEcoute) {
     traiter(premier)
   }, [majEcoute])
 
-  // `tabId` : la demande vient de la bulle « Écouter » de cet onglet (1.14.0) ;
+  // `tabId` : la demande vient de la bulle « Écouter » de cet onglet (1.13.6) ;
   // on relit sa vidéo plutôt que celle vue à l'ouverture du menu.
   const demander = useCallback(async (tabId?: number) => {
     const v = typeof tabId === 'number' ? await detecterVideoOnglet(tabId) : (video ?? await detecterVideoOnglet())

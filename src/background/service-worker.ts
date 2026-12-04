@@ -40,7 +40,7 @@ async function openSidePanel(tabId: number): Promise<void> {
   }
 }
 
-// 1.14.0 : le Carnet détaché dans sa fenêtre (lib/fenetre-detachee). Tant
+// 1.13.6 : le Carnet détaché dans sa fenêtre (lib/fenetre-detachee). Tant
 // qu'elle est ouverte, l'icône, le raccourci, le menu et la bulle la ramènent
 // au premier plan au lieu d'ouvrir un second Carnet dans le panneau latéral.
 // L'id est gardé en mémoire pour répondre pendant le geste, sans attente.
@@ -217,7 +217,7 @@ async function retirerSiteBulle(sender: chrome.runtime.MessageSender): Promise<v
   await chrome.storage.local.set({ [CLE_BULLE]: retirerSite(lireReglagesBulle(lu[CLE_BULLE]), hote) })
 }
 
-// ── 1.14.0 : la bulle propose « Écouter » (lib/bulle-ecoute.ts) ─────────────
+// ── 1.13.6 : la bulle propose « Écouter » (lib/bulle-ecoute.ts) ─────────────
 
 function textesBulleEcoute(langue: Langue): TextesBulle {
   return {
@@ -421,7 +421,7 @@ async function handleMessage(
         sendResponse({ ok: true })
         break
 
-      // 1.14.0 : « Écouter » dans la bulle. Le panneau s'ouvre pendant le
+      // 1.13.6 : « Écouter » dans la bulle. Le panneau s'ouvre pendant le
       // geste (sidePanel.open part avant toute attente), puis il reçoit la
       // demande d'écoute pour cet onglet et montre l'avertissement habituel.
       // Carnet détaché : ouvrirCarnet ramène sa fenêtre, qui prend la demande,
@@ -506,7 +506,7 @@ async function handleMessage(
           }
           if (screenshotTabId) {
             try {
-              // 1.14.0 : la fenêtre détachée donne la fenêtre du navigateur
+              // 1.13.6 : la fenêtre détachée donne la fenêtre du navigateur
               // à capturer (sinon : la fenêtre courante, comme avant)
               const fenetreDemandee = message.payload?.windowId
               const dataUrl = typeof fenetreDemandee === 'number'

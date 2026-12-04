@@ -1,4 +1,4 @@
-// 1.14.0 : « Détacher » le Carnet dans une fenêtre à part (#294729 à #294731).
+// 1.13.6 : « Détacher » le Carnet dans une fenêtre à part (#294729 à #294731).
 //
 // Par défaut, rien ne change : le Carnet vit dans le panneau latéral. Le bouton
 // « Détacher » de l'en-tête l'ouvre dans une petite fenêtre (type popup) que le

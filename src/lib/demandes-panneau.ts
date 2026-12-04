@@ -30,7 +30,7 @@ export type DemandePanneau =
   | (DemandeBase & { type: 'capture-intelligente' })
   | (DemandeBase & { type: 'capture-ecran' })
   | (DemandeBase & { type: 'selection'; texte: string; url: string; titre: string })
-  // 1.14.0 : « Écouter » dans la bulle (lib/bulle-ecoute.ts) : l'écoute de la vidéo de l'onglet
+  // 1.13.6 : « Écouter » dans la bulle (lib/bulle-ecoute.ts) : l'écoute de la vidéo de l'onglet
   | (DemandeBase & { type: 'ecoute' })
 
 const TYPES = ['capture-intelligente', 'capture-ecran', 'selection', 'ecoute'] as const

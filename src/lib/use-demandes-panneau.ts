@@ -42,7 +42,7 @@ export function useDemandesPanneau(traiter: (demande: DemandePanneau) => Promise
 
     void (async () => {
       try {
-        // 1.14.0 : la fenêtre détachée prend les demandes de toutes les
+        // 1.13.6 : la fenêtre détachée prend les demandes de toutes les
         // fenêtres du navigateur (elle n'a pas de page à elle)
         fenetre = estDetache() ? null : (await chrome.windows.getCurrent()).id ?? null
       } catch { /* fenêtre inconnue : on ne filtre pas */ }

@@ -1,4 +1,4 @@
-// « Capturer mes UT » (1.14.1) : côté page. Le panneau ouvre un port
+// « Capturer mes UT » (1.13.7) : côté page. Le panneau ouvre un port
 // (chrome.tabs.connect, nom NOM_PORT_UT) ; la page lui renvoie ce que le
 // graphique affiche (symbole, intervalle) à l'ouverture, puis à chaque
 // changement vu dans la barre d'intervalles, la légende ou le titre.

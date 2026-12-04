@@ -17,13 +17,13 @@ import { brancherSuiviUT } from './suivre-ut-page'
 // `import` n'apparaît dans dist/content/content-script.js.
 // 1.12 : même régime pour `ecoute-video-page.ts` et le module pur qu'il
 // importe, `lib/ecoute-reechantillonnage.ts` (le panneau n'en importe rien).
-// 1.14.1 : même régime pour `suivre-ut-page.ts` (le panneau n'en importe que
+// 1.13.7 : même régime pour `suivre-ut-page.ts` (le panneau n'en importe que
 // la constante NOM_PORT_UT, recopiée de son côté pour rester sans import).
 
 // Écouter la vidéo : le panneau ouvre un port, la page lui envoie le son
 brancherEcouteVideo()
 
-// « Capturer mes UT » (1.14.1) : le panneau ouvre un port, la page lui dit
+// « Capturer mes UT » (1.13.7) : le panneau ouvre un port, la page lui dit
 // chaque changement d'intervalle qu'elle affiche. Lecture seule.
 brancherSuiviUT(lireGraphiqueTradingView)
 
@@ -429,7 +429,7 @@ function init() {
   // 1.9.2 : la bulle « Ouvrir le Carnet », sur les sites de la liste
   // (document_idle : la page est chargée)
   proposerLaBulle().catch(() => { /* rien à proposer */ })
-  // 1.14.0 : au démarrage d'une vidéo, la bulle propose « Écouter »
+  // 1.13.6 : au démarrage d'une vidéo, la bulle propose « Écouter »
   surveillerLesVideos()
 }
 

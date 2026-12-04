@@ -45,7 +45,7 @@ interface CaptureInputProps {
   /** 1.12 : présent quand l'onglet actif a une vidéo : le geste « Écouter la vidéo » */
   onListenVideo?: () => void
   isListeningVideo?: boolean
-  /** 1.14.1 : présent quand une note est ouverte : le geste « Capturer mes UT » */
+  /** 1.13.7 : présent quand une note est ouverte : le geste « Capturer mes UT » */
   onCaptureUT?: () => void
   isCapturingUT?: boolean
 }

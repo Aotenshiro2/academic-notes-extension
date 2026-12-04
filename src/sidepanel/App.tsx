@@ -140,7 +140,7 @@ function App() {
 
     chrome.tabs.onActivated.addListener(handleTabActivated)
     chrome.tabs.onUpdated.addListener(handleTabUpdated)
-    // 1.14.0 : fenêtre détachée, elle suit la fenêtre du navigateur qui prend
+    // 1.13.6 : fenêtre détachée, elle suit la fenêtre du navigateur qui prend
     // le focus et garde sa taille et sa position (sans effet dans le panneau)
     const arreterSuivi = suivreFenetreNormale(() => { loadCurrentPageInfo() })
     const arreterGeometrie = garderGeometrie()
@@ -187,7 +187,7 @@ function App() {
   async function loadCurrentPageInfo() {
     try {
       // Panneau : l'onglet actif de sa fenêtre ; fenêtre détachée : celui de la
-      // fenêtre du navigateur (lib/fenetre-detachee, 1.14.0)
+      // fenêtre du navigateur (lib/fenetre-detachee, 1.13.6)
       const currentTab = await ongletCible()
       if (currentTab) {
         setCurrentPageInfo({
@@ -341,7 +341,7 @@ function App() {
   // ---- Trades ---- (1.8.15 : partagé avec le plein écran, voir lib/use-trade-note)
   // Quitter la note clôt silencieusement son trade actif ; « Lancer un trade »
   // démarre dans la note ouverte, ou dans une note de séance créée à la volée.
-  // « Capturer mes UT » (1.14.1) : 2 minutes, chaque UT affichée capturée une fois.
+  // « Capturer mes UT » (1.13.7) : 2 minutes, chaque UT affichée capturée une fois.
   const capturesUT = useCapturesUT({
     onCapture: () => { void loadData(); setNoteRefreshTrigger(Date.now()) },
   })
@@ -412,7 +412,7 @@ function App() {
   const handleScreenshot = async (): Promise<string | null> => {
     try {
       // Fenêtre détachée : le service worker capture la fenêtre du navigateur,
-      // pas celle du Carnet (1.14.0). Panneau : message inchangé.
+      // pas celle du Carnet (1.13.6). Panneau : message inchangé.
       const fenetre = await fenetreCible()
       const response = await chrome.runtime.sendMessage(fenetre === undefined
         ? { type: 'CAPTURE_SCREENSHOT' }
@@ -620,7 +620,7 @@ function App() {
     ecrans.fermer()
     const cible: CibleOnglet = { tabId: demande.tabId, windowId: demande.windowId }
 
-    // 1.14.0 : « Écouter » dans la bulle : le même chemin que le bouton
+    // 1.13.6 : « Écouter » dans la bulle : le même chemin que le bouton
     // « Écouter la vidéo », pour la vidéo de CET onglet (avertissement
     // compris). Une écoute déjà en cours n'est pas interrompue.
     if (demande.type === 'ecoute') {

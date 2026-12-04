@@ -1,4 +1,4 @@
-// La bulle propose « Écouter » au démarrage d'une vidéo (1.14.0, #294642).
+// La bulle propose « Écouter » au démarrage d'une vidéo (1.13.6, #294642).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -112,7 +112,7 @@ test('câblage : service worker, content script, panneau, réglages, guide', () 
   assert.match(lire('src/content/content-script.ts'), /surveillerLesVideos\(\)/)
   assert.match(lire('src/sidepanel/App.tsx'), /demande\.type === 'ecoute'[\s\S]{0,200}ecoute\.demander\(demande\.tabId\)/)
   assert.match(lire('src/components/BulleReglages.tsx'), /CLE_BULLE_ECOUTE/)
-  assert.match(lire('src/guide/GuideApp.tsx'), /version: '1\.14\.0'/)
+  assert.match(lire('src/guide/GuideApp.tsx'), /version: '1\.13\.6'/)
 })
 
 test('YouTube : la vidéo se lit sur l adresse actuelle de l onglet, pas celle du chargement', () => {

@@ -1,4 +1,4 @@
-// « Capturer mes UT » (1.14.1, #294646, option A choisie par Brice). Pur, sans
+// « Capturer mes UT » (1.13.7, #294646, option A choisie par Brice). Pur, sans
 // chrome : testé par tests/captures-ut.test.ts (node --test). Le câblage
 // (content script qui suit l'intervalle, captureVisibleTab, note) vit dans
 // captures-ut-chrome.ts et use-captures-ut.ts.

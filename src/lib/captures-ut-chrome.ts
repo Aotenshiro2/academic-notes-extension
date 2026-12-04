@@ -4,7 +4,7 @@ import { ongletCible } from './fenetre-detachee'
 import { REDUCTION_CAPTURE, estTradingView, type GraphiqueLu } from './capture-graphique.ts'
 
 /**
- * « Capturer mes UT » (1.14.1) : le câblage Chrome. Trouver le graphique
+ * « Capturer mes UT » (1.13.7) : le câblage Chrome. Trouver le graphique
  * TradingView du membre, prendre une capture de ce qu'il affiche, la ranger
  * dans la note. Jamais un clic, jamais un changement de symbole ou d'UT : le
  * Carnet regarde l'écran, il ne touche pas au graphique.

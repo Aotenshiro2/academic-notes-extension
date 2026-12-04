@@ -39,7 +39,7 @@ interface Suivi {
 }
 
 /**
- * « Capturer mes UT » (1.14.1, #294646). `demarrer(noteId)` ouvre une fenêtre
+ * « Capturer mes UT » (1.13.7, #294646). `demarrer(noteId)` ouvre une fenêtre
  * de 2 minutes : la page TradingView dit au panneau chaque changement
  * d'intervalle qu'elle affiche (content/suivre-ut-page.ts), et chaque UT
  * restée affichée STABILITE_UT_MS se capture une fois, rangée dans la note

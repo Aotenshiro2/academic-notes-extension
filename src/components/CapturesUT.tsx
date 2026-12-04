@@ -1,4 +1,4 @@
-// « Capturer mes UT » (1.14.1) : l'indicateur discret pendant les 2 minutes.
+// « Capturer mes UT » (1.13.7) : l'indicateur discret pendant les 2 minutes.
 // Il dit jusqu'à quand, ce qui est déjà capturé, et laisse arrêter. Posé
 // au-dessus de la barre de capture, comme l'écoute de la vidéo.
 import React from 'react'

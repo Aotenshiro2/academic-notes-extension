@@ -343,7 +343,7 @@ const FR = {
   'captureAuto.aucunGraphique': "Pas de capture du graphique : aucun TradingView à l'écran (réglage dans Paramètres)",
   'captureAuto.plusieursActifs': "Pas de capture du graphique : TradingView affiche {actifs}. Choisis l'instrument du trade dans « Prix ».",
   'captureAuto.echec': "Pas de capture du graphique : Chrome n'a pas pu la prendre",
-  // « Capturer mes UT » (1.14.1, #294646)
+  // « Capturer mes UT » (1.13.7, #294646)
   'capturesUT.geste': 'Capturer mes UT',
   'capturesUT.gesteSous': 'Chaque UT que tu affiches pendant 2 min',
   'capturesUT.enCours': "Capture des UT jusqu'à {heure}",
@@ -1217,7 +1217,7 @@ const FR = {
   'reglages.bullePasDePage': 'Ouvre d’abord ta plateforme dans l’onglet actif.',
   'reglages.bulleRetirer': 'Retirer {site}',
   'reglages.bulleDefaut': 'Remettre les plateformes de départ',
-  // 1.14.0 : la bulle propose « Écouter » au démarrage d'une vidéo
+  // 1.13.6 : la bulle propose « Écouter » au démarrage d'une vidéo
   'bulleEcoute.titre': 'Écouter cette vidéo avec le Carnet ?',
   'bulleEcoute.ecouter': 'Écouter',
   'bulleEcoute.cliqueIcone': 'Clique sur l’icône du Carnet dans la barre de ton navigateur, puis sur « Écouter la vidéo ».',

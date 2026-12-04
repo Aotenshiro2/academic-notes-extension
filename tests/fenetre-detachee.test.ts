@@ -1,4 +1,4 @@
-// « Détacher » le Carnet dans une fenêtre à part (1.14.0) : ce qui se calcule
+// « Détacher » le Carnet dans une fenêtre à part (1.13.6) : ce qui se calcule
 // sans Chrome (adresse de la fenêtre, géométrie gardée).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

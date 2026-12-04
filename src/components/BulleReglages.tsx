@@ -119,7 +119,7 @@ export default function BulleReglages() {
   )
 }
 
-// 1.14.0 : « Proposer l'écoute des vidéos » (lib/bulle-ecoute.ts). Allumé par
+// 1.13.6 : « Proposer l'écoute des vidéos » (lib/bulle-ecoute.ts). Allumé par
 // défaut ; la liste des sites retirés par « Ne plus proposer ici », chacun
 // remis d'un clic.
 function EcouteReglages() {
