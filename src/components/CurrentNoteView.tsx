@@ -17,6 +17,8 @@ import { complementPastillePrix } from '@/lib/lien-trade'
 import WarmupCard from './WarmupCard'
 import ConfirmDialog from './ConfirmDialog'
 import DolBar from './DolBar'
+import PlancheUT from './PlancheUT'
+import { decouperFil } from '@/lib/planche-ut'
 import type { AcademicNote, NoteMessage, Annotation, AnnotationGrade, AnnotationLettre, AnnotationCause, TradeSegment, TradeOutcome, TradeCooldown, TradePrix, NoteWarmup, DolLevel } from '@/types/academic'
 import { getShowMeta, subscribeShowMeta } from '@/lib/show-meta'
 import { deleteJournalAnnotation } from '@/lib/sync'
@@ -77,9 +79,14 @@ interface CurrentNoteViewProps {
   /** Coupe-circuit, étape 2 : la position d'un trade vient de se fermer dans la
    *  plateforme, le cooldown de ce trade est proposé (`le` distingue deux demandes). */
   cooldownDemande?: { tradeId: string; le: number } | null
+  /** Le « + » d'un bandeau d'UT (04/12/2026) : une capture de plus sous ce
+   *  bandeau. Absent (plein écran) : pas de « + ». */
+  onAjouterCaptureUT?: (uniteTemps: string | null, etape: string | null, apres: string) => void
+  /** Une capture d'UT est en cours : les « + » attendent. */
+  captureUTOccupee?: boolean
 }
 
-function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightboxIndex, cooldownDemande }: CurrentNoteViewProps) {
+function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightboxIndex, cooldownDemande, onAjouterCaptureUT, captureUTOccupee }: CurrentNoteViewProps) {
   const [note, setNote] = useState<AcademicNote | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(initialLightboxIndex ?? null)
@@ -1039,46 +1046,85 @@ function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightbox
             const visibleMessages = (note.messages ?? []).filter(m => !(m.type === 'meta' && !showMeta))
             const lastVisibleId = visibleMessages.length > 0 ? visibleMessages[visibleMessages.length - 1].id : null
 
-            for (const message of note.messages ?? []) {
-              if (message.type === 'meta' && !showMeta) continue
-              flushWarmupsBefore(message.timestamp)
+            const blocDuFil = (message: NoteMessage) => {
               const tRef = message.tradeRef
-              if (tRef && !seen.has(tRef) && tradesById.has(tRef)) {
-                seen.add(tRef)
-                items.push(renderMarker(tradesById.get(tRef)!))
-              }
               // Sélectionnable = ni métadonnée, ni déjà dans un trade EXISTANT
               // (un tradeRef orphelin ne regroupe plus rien à l'écran, le bloc
               // se regroupe donc comme un bloc libre).
               const dansUnTrade = Boolean(tRef && tradesById.has(tRef))
               const selectionnable = message.type !== 'meta' && !dansUnTrade
+              return (
+                <MessageBlock
+                  message={message}
+                  noteId={noteId}
+                  onUpdate={handleUpdateMessage}
+                  onDelete={handleDeleteMessage}
+                  onTagsUpdate={loadNote}
+                  onImageClick={handleImageClick}
+                  onOpenPanel={() => setPanelMessage(message)}
+                  selectionMode={selection !== null}
+                  selected={selection?.has(message.id) ?? false}
+                  selectable={selectionnable}
+                  onToggleSelect={() => basculerSelection(message.id)}
+                  onEnterSelection={selectionnable ? () => entrerSelection(message.id) : undefined}
+                />
+              )
+            }
+            const marquerTrades = (messages: NoteMessage[]) => {
+              for (const m of messages) {
+                const tRef = m.tradeRef
+                if (tRef && !seen.has(tRef) && tradesById.has(tRef)) {
+                  seen.add(tRef)
+                  items.push(renderMarker(tradesById.get(tRef)!))
+                }
+              }
+            }
+            const pointApres = (id: string) => {
+              if (id === lastVisibleId) return
+              items.push(
+                <InsertPoint
+                  key={`ins-${id}`}
+                  inactif={selection !== null}
+                  onInsert={html => handleInsertAfter(id, html)}
+                />
+              )
+            }
+
+            // Les captures d'UT qui se suivent forment une planche, rangée par
+            // étape et par UT (04/12/2026, lib/planche-ut.ts) ; le reste du fil
+            // est inchangé.
+            for (const morceau of decouperFil(visibleMessages)) {
+              if (morceau.type === 'planche') {
+                const premier = morceau.messages[0]
+                const dernier = morceau.messages[morceau.messages.length - 1]
+                flushWarmupsBefore(premier.timestamp)
+                marquerTrades(morceau.messages)
+                const dansUnTrade = Boolean(premier.tradeRef && tradesById.has(premier.tradeRef))
+                items.push(
+                  <div key={`planche-${premier.id}`} className={dansUnTrade ? 'border-l-2 border-blue-500/25 pl-2.5 ml-1' : undefined}>
+                    <PlancheUT
+                      noteId={noteId}
+                      messages={morceau.messages}
+                      renderImage={blocDuFil}
+                      onAjouter={onAjouterCaptureUT}
+                      occupe={captureUTOccupee}
+                      onChange={() => { void loadNote(); onNoteUpdate?.() }}
+                    />
+                  </div>
+                )
+                pointApres(dernier.id)
+                continue
+              }
+              const message = morceau.message
+              flushWarmupsBefore(message.timestamp)
+              marquerTrades([message])
+              const dansUnTrade = Boolean(message.tradeRef && tradesById.has(message.tradeRef))
               items.push(
                 <div key={message.id} className={dansUnTrade ? 'border-l-2 border-blue-500/25 pl-2.5 ml-1' : undefined}>
-                  <MessageBlock
-                    message={message}
-                    noteId={noteId}
-                    onUpdate={handleUpdateMessage}
-                    onDelete={handleDeleteMessage}
-                    onTagsUpdate={loadNote}
-                    onImageClick={handleImageClick}
-                    onOpenPanel={() => setPanelMessage(message)}
-                    selectionMode={selection !== null}
-                    selected={selection?.has(message.id) ?? false}
-                    selectable={selectionnable}
-                    onToggleSelect={() => basculerSelection(message.id)}
-                    onEnterSelection={selectionnable ? () => entrerSelection(message.id) : undefined}
-                  />
+                  {blocDuFil(message)}
                 </div>
               )
-              if (message.id !== lastVisibleId) {
-                items.push(
-                  <InsertPoint
-                    key={`ins-${message.id}`}
-                    inactif={selection !== null}
-                    onInsert={html => handleInsertAfter(message.id, html)}
-                  />
-                )
-              }
+              pointApres(message.id)
             }
 
             // Trades sans messages (fraîchement démarrés ou vides) — marqueur en fin de fil

@@ -103,6 +103,7 @@ async function etiqueterImage(image: string, cadres: CadreEtiquete[], largeurPag
  */
 export async function capturerDisposition(
   noteId: string, o: OngletSuivi, g: GraphiqueLu, cadres: CadreEtiquete[], largeurPage: number, legende: string,
+  rangement: RangementCapture = {},
 ): Promise<string | null> {
   if (!(await toujoursVisible(o))) return null
   const brute = await prendreEcran(o)
@@ -111,13 +112,53 @@ export async function capturerDisposition(
   const image = await compressImage(etiquetee, {
     maxWidth: REDUCTION_CAPTURE.largeur, maxHeight: 100_000, quality: REDUCTION_CAPTURE.qualite, format: 'jpeg',
   })
+  const ancre = await ancreValide(noteId, rangement.apres ?? null)
   return storage.addMessageToNote(noteId, {
     type: 'image',
     content: image,
     captureUT: true,
     uniteTemps: null,
+    ...(rangement.etape ? { etapeRoutine: rangement.etape } : {}),
     metadata: { alt: legende, sourceUrl: g.url, sourceTitle: g.titre },
+  }, ancre ? { afterMessageId: ancre } : undefined)
+}
+
+/** Où ranger une capture : après quel bloc, et sous quelle étape de la routine. */
+export interface RangementCapture {
+  apres?: string | null
+  etape?: string | null
+}
+
+/** Le bloc d'ancrage existe-t-il toujours dans la note ? Sinon la capture va en fin de note. */
+async function ancreValide(noteId: string, apres: string | null): Promise<string | null> {
+  if (!apres) return null
+  const note = await storage.getNote(noteId)
+  return (note?.messages ?? []).some(m => m.id === apres) ? apres : null
+}
+
+/**
+ * Routine top-down, étape sans UT (« News du jour ») : une capture de la page
+ * que le membre regarde (le calendrier économique, par exemple), rangée dans
+ * la planche sous le nom de l'étape. Rend l'id du bloc, ou null.
+ */
+export async function capturerPageOuverte(noteId: string, legende: string, rangement: RangementCapture = {}): Promise<string | null> {
+  const cible = await ongletCible().catch(() => null)
+  if (!cible || typeof cible.id !== 'number') return null
+  const o = { tabId: cible.id, windowId: cible.windowId }
+  let brute: string
+  try { brute = await prendreEcran(o) } catch { return null }
+  const image = await compressImage(brute, {
+    maxWidth: REDUCTION_CAPTURE.largeur, maxHeight: 100_000, quality: REDUCTION_CAPTURE.qualite, format: 'jpeg',
   })
+  const ancre = await ancreValide(noteId, rangement.apres ?? null)
+  return storage.addMessageToNote(noteId, {
+    type: 'image',
+    content: image,
+    captureUT: true,
+    uniteTemps: null,
+    ...(rangement.etape ? { etapeRoutine: rangement.etape } : {}),
+    metadata: { alt: legende, sourceUrl: cible.url, sourceTitle: cible.title },
+  }, ancre ? { afterMessageId: ancre } : undefined)
 }
 
 /**
@@ -187,6 +228,7 @@ export async function capturerUT(
   legende: string,
   apres: string | null,
   encoreAffichee: () => boolean,
+  etape: string | null = null,
 ): Promise<string | null> {
   if (!(await toujoursVisible(o))) return null
   const brute = await prendreEcran(o)
@@ -194,13 +236,13 @@ export async function capturerUT(
   const image = await compressImage(brute, {
     maxWidth: REDUCTION_CAPTURE.largeur, maxHeight: 100_000, quality: REDUCTION_CAPTURE.qualite, format: 'jpeg',
   })
-  const note = await storage.getNote(noteId)
-  const ancre = apres && (note?.messages ?? []).some(m => m.id === apres) ? apres : null
+  const ancre = await ancreValide(noteId, apres)
   return storage.addMessageToNote(noteId, {
     type: 'image',
     content: image,
     captureUT: true,
     uniteTemps: g.uniteTemps,
+    ...(etape ? { etapeRoutine: etape } : {}),
     metadata: { alt: legende, sourceUrl: g.url, sourceTitle: g.titre },
   }, ancre ? { afterMessageId: ancre } : undefined)
 }

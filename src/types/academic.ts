@@ -24,7 +24,14 @@ export interface NoteMessage {
    *  '4h', 'D', 'W', 'M', '3M'), null si elle n'a pas pu être lue. Le Journal
    *  s'en servira pour choisir un HTF et un LTF. */
   uniteTemps?: string | null
+  /** L'étape de la routine top-down pendant laquelle la capture a été prise
+   *  (« Structure », 04/12/2026) : la note la range sous une section titrée.
+   *  Absent = capture hors routine. Voir lib/planche-ut.ts. */
+  etapeRoutine?: string
   metadata?: {
+    /** La ligne de texte écrite sous un bandeau d'UT (04/12/2026) : un bloc
+     *  `text` ordinaire, `captureUT` et `uniteTemps` disent son bandeau. */
+    ligneUT?: boolean
     sourceUrl?: string
     sourceTitle?: string
     dimensions?: { width: number; height: number }

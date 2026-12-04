@@ -805,6 +805,10 @@ function App() {
               onNoteUpdate={loadData}
               refreshTrigger={noteRefreshTrigger}
               cooldownDemande={cooldownDemande}
+              onAjouterCaptureUT={(uniteTemps, etape, apres) => {
+                void capturesUT.ajouterAuBandeau(currentNoteId, uniteTemps, { etape, apres })
+              }}
+              captureUTOccupee={capturesUT.etat.actif}
             />
           ) : (
             <EmptyNoteView
