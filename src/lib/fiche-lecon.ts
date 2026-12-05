@@ -143,7 +143,9 @@ export function dateFiche(iso?: string): string {
 /** Le HTML du bloc doré : titre de la fiche, son texte, sa date en pied. */
 export function htmlFiche(fiche: FicheLecon, libelleDate: (date: string) => string): string {
   const titre = fiche.titre.trim() ? `<p><strong>${echapper(fiche.titre.trim())}</strong></p>` : ''
+  // Le contenu commence souvent par « # <titre> » : déjà dit au-dessus.
+  const contenu = fiche.contenu.replace(/^\s*#\s+(.*)\n?/, (ligne, t: string) => (t.trim() === fiche.titre.trim() ? '' : ligne))
   const date = dateFiche(fiche.majLe)
   const pied = date ? `<p><em>${echapper(libelleDate(date))}</em></p>` : ''
-  return titre + markdownVersHtml(fiche.contenu) + pied
+  return titre + markdownVersHtml(contenu) + pied
 }

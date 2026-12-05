@@ -1,6 +1,6 @@
 import { toast } from '../lib/toast'
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react'
-import { Save, X, Trash2, GripVertical, ChevronUp, FileText, Tag, Pencil, CheckSquare, Check, Crosshair } from 'lucide-react'
+import { Save, X, Trash2, GripVertical, ChevronUp, FileText, Tag, Pencil, CheckSquare, Check, Crosshair, GraduationCap } from 'lucide-react'
 import { sanitizeHtml } from '@/lib/sanitize'
 import { formatSmartDate } from '@/lib/date-utils'
 import storage from '@/lib/storage'
@@ -65,11 +65,13 @@ function MessageBlock({
     tmp.innerHTML = message.content
     const plain = (tmp.textContent || tmp.innerText || '').trim()
     return {
-      isLongText: plain.length > COLLAPSE_THRESHOLD,
+      // La fiche de cours d'une leçon ne se replie jamais en vignette : c'est
+      // la découverte, elle doit se voir d'emblée (retour Brice, 05/12/2026).
+      isLongText: plain.length > COLLAPSE_THRESHOLD && message.metadata?.bloc !== 'fiche-lecon',
       plainText: plain,
       estimatedLines: Math.ceil(plain.length / 80)
     }
-  }, [message.content, message.type])
+  }, [message.content, message.type, message.metadata?.bloc])
 
   const startEditing = useCallback(() => {
     if (message.type !== 'text') return
@@ -463,14 +465,20 @@ function MessageBlock({
           isLongText && !isEditing ? 'border-l-2 border-border/40 pl-3 overflow-hidden' : '',
           roleBloc === 'points-cles' ? 'p-3 bg-amber-500/5 border border-amber-500/20 rounded-lg' : '',
           roleBloc === 'resume' ? 'p-3 bg-primary/5 border border-primary/20 rounded-lg' : '',
-          roleBloc === 'fiche-lecon' ? 'p-3 bg-yellow-400/10 border border-yellow-500/40 rounded-lg' : '',
+          roleBloc === 'fiche-lecon' ? [
+            'p-4 bg-yellow-400/10 border-2 border-yellow-500/60 rounded-xl shadow-sm',
+            '[&_h3]:text-[15px] [&_h3]:font-bold [&_h3]:mt-3 [&_h3]:mb-1',
+            '[&_h4]:text-sm [&_h4]:font-semibold [&_h4]:mt-4 [&_h4]:mb-1 [&_h4]:text-yellow-800 dark:[&_h4]:text-yellow-300',
+            '[&_blockquote]:border-l-4 [&_blockquote]:border-yellow-500/70 [&_blockquote]:bg-yellow-500/10 [&_blockquote]:pl-3 [&_blockquote]:py-1 [&_blockquote]:not-italic [&_blockquote]:rounded-r',
+          ].join(' ') : '',
         ].filter(Boolean).join(' ')}
       >
         {roleBloc && (
-          <h3 className={`text-sm font-semibold mb-2 ${
-            roleBloc === 'points-cles' ? 'text-amber-600 dark:text-amber-400'
-              : roleBloc === 'fiche-lecon' ? 'text-yellow-700 dark:text-yellow-300' : 'text-primary'
+          <h3 className={`font-semibold mb-2 ${
+            roleBloc === 'points-cles' ? 'text-sm text-amber-600 dark:text-amber-400'
+              : roleBloc === 'fiche-lecon' ? 'flex items-center gap-1.5 text-[15px] text-yellow-700 dark:text-yellow-300' : 'text-sm text-primary'
           }`}>
+            {roleBloc === 'fiche-lecon' && <GraduationCap size={17} className="flex-shrink-0" />}
             {roleBloc === 'points-cles' ? t('note.pointsCles') : roleBloc === 'fiche-lecon' ? t('fiche.titre') : t('note.resume')}
             {roleBloc === 'fiche-lecon' && message.metadata?.ficheLecon?.statut !== 'relue' && (
               <span className="ml-2 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase bg-yellow-500/20 text-yellow-800 dark:text-yellow-200">

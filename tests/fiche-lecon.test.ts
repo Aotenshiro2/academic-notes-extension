@@ -57,6 +57,13 @@ test('Markdown : une citation devient un blockquote', () => {
     "<h4>Ce que le test a montré</h4><blockquote><p>Verdict de l'épisode : <strong>validé</strong> sur 20 jours</p></blockquote><p>Suite</p>")
 })
 
+test('le premier titre égal au titre de la fiche n\'est pas répété', () => {
+  const html = htmlFiche({ id: 'a', titre: 'Épisode 1', contenu: '# Épisode 1\n\nTexte', images: [], statut: 'brouillon' }, d => d)
+  assert.equal(html, '<p><strong>Épisode 1</strong></p><p>Texte</p>')
+  const autre = htmlFiche({ id: 'a', titre: 'Épisode 1', contenu: '# Autre\n\nTexte', images: [], statut: 'brouillon' }, d => d)
+  assert.equal(autre, '<p><strong>Épisode 1</strong></p><h3>Autre</h3><p>Texte</p>')
+})
+
 test('Markdown : aucune balise ne passe', () => {
   const html = markdownVersHtml('<img src=x onerror=alert(1)> et <script>x</script>')
   assert.doesNotMatch(html, /<img|<script/)
