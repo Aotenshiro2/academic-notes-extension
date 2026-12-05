@@ -463,13 +463,20 @@ function MessageBlock({
           isLongText && !isEditing ? 'border-l-2 border-border/40 pl-3 overflow-hidden' : '',
           roleBloc === 'points-cles' ? 'p-3 bg-amber-500/5 border border-amber-500/20 rounded-lg' : '',
           roleBloc === 'resume' ? 'p-3 bg-primary/5 border border-primary/20 rounded-lg' : '',
+          roleBloc === 'fiche-lecon' ? 'p-3 bg-yellow-400/10 border border-yellow-500/40 rounded-lg' : '',
         ].filter(Boolean).join(' ')}
       >
         {roleBloc && (
           <h3 className={`text-sm font-semibold mb-2 ${
-            roleBloc === 'points-cles' ? 'text-amber-600 dark:text-amber-400' : 'text-primary'
+            roleBloc === 'points-cles' ? 'text-amber-600 dark:text-amber-400'
+              : roleBloc === 'fiche-lecon' ? 'text-yellow-700 dark:text-yellow-300' : 'text-primary'
           }`}>
-            {roleBloc === 'points-cles' ? t('note.pointsCles') : t('note.resume')}
+            {roleBloc === 'points-cles' ? t('note.pointsCles') : roleBloc === 'fiche-lecon' ? t('fiche.titre') : t('note.resume')}
+            {roleBloc === 'fiche-lecon' && message.metadata?.ficheLecon?.statut !== 'relue' && (
+              <span className="ml-2 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase bg-yellow-500/20 text-yellow-800 dark:text-yellow-200">
+                {t('fiche.brouillon')}
+              </span>
+            )}
           </h3>
         )}
         {/* `transition-colors` et SURTOUT PAS `transition-all` (corrigé le

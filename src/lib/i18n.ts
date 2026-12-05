@@ -120,6 +120,9 @@ const FR = {
   // Note courante
   'note.resume': 'Résumé',
   'note.pointsCles': 'Points clés',
+  'fiche.titre': 'Fiche de la leçon · AOKnowledge',
+  'fiche.brouillon': 'Brouillon',
+  'fiche.majLe': 'Mise à jour le {date}',
   'note.approfondir': 'Approfondir cette note',
   // Libellé visible dans la rangée du bas (1.8.13) : le texte complet va dans le title.
   'note.approfondirCourt': 'Approfondir',
@@ -1617,6 +1620,9 @@ const EN: Partial<Record<CleI18n, string>> = {
 
   'note.resume': 'Summary',
   'note.pointsCles': 'Key points',
+  'fiche.titre': 'Lesson sheet · AOKnowledge',
+  'fiche.brouillon': 'Draft',
+  'fiche.majLe': 'Updated on {date}',
   'note.approfondir': 'Go deeper on this note',
   'note.approfondirCourt': 'Go deeper',
   'captures.lecture': 'Reading screenshots: {fait}/{total}',

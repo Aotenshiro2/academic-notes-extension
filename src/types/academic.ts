@@ -43,7 +43,11 @@ export interface NoteMessage {
     /** Rôle du bloc dans une capture intelligente (01/09/2026). Il reste un
      *  bloc `text` — donc modifiable, exportable, synchronisé — mais il est
      *  rendu avec son titre et son accent, comme les anciennes cartes. */
-    bloc?: 'points-cles' | 'resume'
+    bloc?: 'points-cles' | 'resume' | 'fiche-lecon'
+    /** La fiche de cours cachée posée par la capture intelligente sur une
+     *  leçon de l'Académie (05/12/2026, voir lib/fiche-lecon.ts) : son id,
+     *  son état et sa date, pour dire « Brouillon » et dater la version. */
+    ficheLecon?: { id: string; statut: 'brouillon' | 'relue'; majLe?: string }
   }
 }
 

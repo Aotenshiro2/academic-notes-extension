@@ -36,6 +36,9 @@ import storage from './storage'
 import { prepareImageForStorage } from './image-utils'
 import { noteDeLaPage, type OngletCapture } from './capture-page'
 import type { CaptureEnrichie } from './capture-ia'
+import { ficheDeLaPage } from './fiche-lecon-reseau'
+import { htmlFiche } from './fiche-lecon'
+import { t } from './i18n'
 
 /** Les champs du modèle sont du texte, pas du HTML : on les échappe avant de
  *  les coudre dans un bloc. Le contenu de la page, lui, EST du HTML et passe
@@ -68,6 +71,29 @@ export async function poserBlocsDeCapture(
       type: 'text',
       content: `<hr><p><strong>Capture : ${echapper(enrichi.pageTitle)}</strong></p>`,
     })
+  }
+
+  // 0. La fiche de cours cachée d'une leçon de l'Académie (05/12/2026), en
+  // tête : c'est la découverte. Rien d'autre ne change, et sans fiche (ou
+  // hors leçon, ou sans accès) rien ne s'affiche.
+  const fiche = await ficheDeLaPage(page.url)
+  if (fiche) {
+    await storage.addMessageToNote(noteId, {
+      type: 'text',
+      content: htmlFiche(fiche, date => t('fiche.majLe', { date })),
+      metadata: {
+        bloc: 'fiche-lecon',
+        sourceUrl: page.url,
+        ficheLecon: { id: fiche.id, statut: fiche.statut, ...(fiche.majLe ? { majLe: fiche.majLe } : {}) },
+      },
+    })
+    for (const img of fiche.imagesPretes) {
+      await storage.addMessageToNote(noteId, {
+        type: 'image',
+        content: img.content,
+        metadata: { alt: img.alt || t('fiche.titre'), sourceUrl: page.url },
+      })
+    }
   }
 
   // 1. L'écran.
