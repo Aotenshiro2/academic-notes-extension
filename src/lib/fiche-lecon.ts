@@ -89,7 +89,9 @@ export function markdownVersHtml(md: string): string {
   const sortie: string[] = []
   let liste: 'ul' | 'ol' | null = null
   let para: string[] = []
-  const fermerPara = () => { if (para.length) { sortie.push(`<p>${enLigne(para.join(' '))}</p>`); para = [] } }
+  let citation: string[] = []
+  const fermerCitation = () => { if (citation.length) { sortie.push(`<blockquote><p>${enLigne(citation.join(' '))}</p></blockquote>`); citation = [] } }
+  const fermerPara = () => { fermerCitation(); if (para.length) { sortie.push(`<p>${enLigne(para.join(' '))}</p>`); para = [] } }
   const fermerListe = () => { if (liste) { sortie.push(`</${liste}>`); liste = null } }
   for (const brute of lignes) {
     // Les images du Markdown (![alt](url)) arrivent à part, en blocs image
@@ -97,6 +99,15 @@ export function markdownVersHtml(md: string): string {
     // retire du texte plutôt que d'afficher leur syntaxe brute.
     const l = echapper(brute.replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim())
     if (!l) { fermerPara(); fermerListe(); continue }
+    // Citation (« > Verdict de l'épisode : ... ») : le « > » est déjà échappé.
+    const cite = l.match(/^&gt;\s?(.*)$/)
+    if (cite) {
+      if (para.length) { sortie.push(`<p>${enLigne(para.join(' '))}</p>`); para = [] }
+      fermerListe()
+      if (cite[1]) citation.push(cite[1])
+      continue
+    }
+    fermerCitation()
     const titre = l.match(/^(#{1,6})\s+(.*)$/)
     if (titre) {
       fermerPara(); fermerListe()

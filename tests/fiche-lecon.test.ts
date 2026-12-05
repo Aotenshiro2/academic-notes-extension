@@ -52,6 +52,11 @@ test('Markdown : les images sont retirées du texte (elles arrivent en blocs à 
   assert.equal(html, '<p>Avant  après</p>')
 })
 
+test('Markdown : une citation devient un blockquote', () => {
+  assert.equal(markdownVersHtml("## Ce que le test a montré\n> Verdict de l'épisode : **validé**\n> sur 20 jours\nSuite"),
+    "<h4>Ce que le test a montré</h4><blockquote><p>Verdict de l'épisode : <strong>validé</strong> sur 20 jours</p></blockquote><p>Suite</p>")
+})
+
 test('Markdown : aucune balise ne passe', () => {
   const html = markdownVersHtml('<img src=x onerror=alert(1)> et <script>x</script>')
   assert.doesNotMatch(html, /<img|<script/)
