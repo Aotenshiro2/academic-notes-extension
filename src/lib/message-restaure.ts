@@ -3,10 +3,11 @@
 // tests/message-restaure.test.ts (node --test).
 //
 // Les champs qui rangent la note (planche des UT, sections de la routine,
-// lignes sous un bandeau, trade) sont gardés S'ILS REVIENNENT. À ce jour le
-// Journal ne les rend pas : son modèle Message ne stocke que content, order,
-// type, extensionMessageId et tradeRef, et GET /api/notes ne renvoie aucun
-// message. Ce module est prêt pour le jour où il les rendra.
+// lignes sous un bandeau, trade, captures automatiques) sont recopiés tels
+// que le Journal les rend. Depuis le 05/12/2026, GET /api/notes renvoie les
+// blocs avec captureUT, uniteTemps, etapeRoutine et metadata (branche
+// journal-du-jour du Journal) ; actionPosition, auto et les tags du bloc lui
+// ont été demandés le même jour.
 import type { NoteMessage, NoteMessageType } from '../types/academic'
 
 const AUTOS = new Set(['lancement', 'cloture'])

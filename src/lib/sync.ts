@@ -433,10 +433,9 @@ export async function pullFromJournal(): Promise<{
           id: jn.extensionNoteId ?? crypto.randomUUID(),
           title: jn.title ?? 'Note sans titre',
           content: jn.content ?? '',
-          // 04/12/2026 : les champs de rangement (captureUT, uniteTemps,
-          // etapeRoutine, metadata.ligneUT, tradeRef) sont gardés s'ils
-          // reviennent (lib/message-restaure). Le Journal ne les rend pas
-          // encore : GET /api/notes ne renvoie aucun message.
+          // Les champs de rangement (captureUT, uniteTemps, etapeRoutine,
+          // metadata, tradeRef) reviennent avec les blocs depuis le 05/12/2026
+          // et sont recopiés par lib/message-restaure.
           messages: (jn.messages ?? [])
             .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0))
             .map((m: any) => messageRestaure(m)),
