@@ -50,3 +50,11 @@ test('valeurs étrangères ignorées : auto inconnu, captureUT non booléen, cha
   assert.equal('tradeRef' in m, false)
   assert.equal('uniteTemps' in m, false)
 })
+
+test("l'action sur la position revient ; une valeur inconnue est ignorée", () => {
+  const m = messageRestaure({ id: 'p', type: 'image', content: 'img', auto: 'cloture', actionPosition: 'stop' }, fixe, id)
+  assert.equal(m.actionPosition, 'stop')
+  assert.equal(m.auto, 'cloture')
+  const n = messageRestaure({ id: 'q', actionPosition: 'inconnue' }, fixe, id)
+  assert.equal('actionPosition' in n, false)
+})

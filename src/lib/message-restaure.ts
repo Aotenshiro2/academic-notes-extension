@@ -6,11 +6,11 @@
 // lignes sous un bandeau, trade, captures automatiques) sont recopiés tels
 // que le Journal les rend. Depuis le 05/12/2026, GET /api/notes renvoie les
 // blocs avec captureUT, uniteTemps, etapeRoutine et metadata (branche
-// journal-du-jour du Journal) ; actionPosition, auto et les tags du bloc lui
-// ont été demandés le même jour.
+// journal-du-jour du Journal), puis actionPosition, auto et les tags du bloc.
 import type { NoteMessage, NoteMessageType } from '../types/academic'
 
 const AUTOS = new Set(['lancement', 'cloture'])
+const ACTIONS = new Set(['ouverture', 'renfort', 'partielle', 'stop', 'tp', 'cloture'])
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function messageRestaure(m: any, maintenant: () => number = Date.now, nouvelId: () => string = () => crypto.randomUUID()): NoteMessage {
@@ -29,6 +29,7 @@ export function messageRestaure(m: any, maintenant: () => number = Date.now, nou
   }
   if (typeof m?.tradeRef === 'string' && m.tradeRef) bloc.tradeRef = m.tradeRef
   if (typeof m?.auto === 'string' && AUTOS.has(m.auto)) bloc.auto = m.auto
+  if (typeof m?.actionPosition === 'string' && ACTIONS.has(m.actionPosition)) bloc.actionPosition = m.actionPosition
   if (m?.captureUT === true) bloc.captureUT = true
   if (typeof m?.uniteTemps === 'string' || m?.uniteTemps === null) {
     if (m.captureUT === true || typeof m.uniteTemps === 'string') bloc.uniteTemps = m.uniteTemps
