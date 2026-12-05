@@ -92,7 +92,10 @@ export function markdownVersHtml(md: string): string {
   const fermerPara = () => { if (para.length) { sortie.push(`<p>${enLigne(para.join(' '))}</p>`); para = [] } }
   const fermerListe = () => { if (liste) { sortie.push(`</${liste}>`); liste = null } }
   for (const brute of lignes) {
-    const l = echapper(brute.trim())
+    // Les images du Markdown (![alt](url)) arrivent à part, en blocs image
+    // de la note (le Journal les sert aussi dans fiche.images) : on les
+    // retire du texte plutôt que d'afficher leur syntaxe brute.
+    const l = echapper(brute.replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim())
     if (!l) { fermerPara(); fermerListe(); continue }
     const titre = l.match(/^(#{1,6})\s+(.*)$/)
     if (titre) {

@@ -47,6 +47,11 @@ test('Markdown : titres, puces, liste numérotée, gras, italique, paragraphes',
   assert.equal(html, '<h3>Statuts</h3><p>La zone <strong>casse</strong> 8 fois sur 10, <em>souvent</em>.</p><ul><li>un</li><li>deux</li></ul><ol><li>a</li><li>b</li></ol>')
 })
 
+test('Markdown : les images sont retirées du texte (elles arrivent en blocs à part)', () => {
+  const html = markdownVersHtml('Avant ![graphique](https://j/api/academie/fiche/image?id=a&cle=b) après\n\n![seule](https://j/x)')
+  assert.equal(html, '<p>Avant  après</p>')
+})
+
 test('Markdown : aucune balise ne passe', () => {
   const html = markdownVersHtml('<img src=x onerror=alert(1)> et <script>x</script>')
   assert.doesNotMatch(html, /<img|<script/)
