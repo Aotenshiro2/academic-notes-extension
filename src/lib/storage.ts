@@ -18,7 +18,7 @@ import type {
   Annotation
 } from '@/types/academic'
 import { activiteDeLaNote } from './activite'
-import { detecterCours } from './cours-onglet'
+import { detecterCours, instantVideo } from './cours-onglet'
 
 /** Une note qui porte déjà du contenu (pas seulement des métadonnées) */
 function aDuContenu(note: Pick<AcademicNote, 'content' | 'messages'>): boolean {
@@ -985,10 +985,17 @@ export const storage = {
     // compression : rien ne doit s'intercaler entre la relecture et l'écriture.
     // Une note qui a déjà un bloc (ou déjà un cours) ne change jamais de cours.
     let cours: AcademicNote['cours']
+    // L'instant de la vidéo au moment du bloc (1.14.0), lu au même endroit et
+    // pour la même raison. Seulement sur une page de cours, et sans écraser
+    // un instant déjà fourni par l'appelant.
+    let positionSec: number | undefined
     if (message.type !== 'meta') {
       const avant = await this.getNote(noteId)
       if (avant && avant.cours === undefined && !(avant.messages ?? []).some(m => m.type !== 'meta')) {
         cours = await detecterCours(avant.url, avant.metadata?.title || avant.title)
+      }
+      if (avant && message.positionSec === undefined && (cours ?? avant.cours)) {
+        positionSec = cours?.positionSec ?? await instantVideo(avant.url)
       }
     }
 
@@ -1006,6 +1013,7 @@ export const storage = {
 
     const newMessage: NoteMessage = {
       ...message,
+      ...(positionSec !== undefined ? { positionSec } : {}),
       content,
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       timestamp: anchor ? anchor.timestamp + 1 : Date.now(),

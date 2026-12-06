@@ -164,6 +164,8 @@ async function toJournalPayload(note: AcademicNote, userId: string, accessToken:
   let folderName: string | null = null
   let folderParentId: string | null = null
   let folderParentName: string | null = null
+  // Formation (1.14.0) : le dossier de la note, ou son parent, réglé en formation
+  let folderFormation: import('./historique').FolderFormation | null = null
   if (note.folderId) {
     try {
       const { default: storage } = await import('./storage')
@@ -174,6 +176,8 @@ async function toJournalPayload(note: AcademicNote, userId: string, accessToken:
         folderParentId = folder.parentId
         folderParentName = settings.folders?.find(f => f.id === folder.parentId)?.name ?? null
       }
+      const { folderFormationPourSync } = await import('./historique')
+      folderFormation = folderFormationPourSync(settings.folders ?? [], note.folderId, note.cours?.plateforme)
     } catch { /* nom indisponible — le dossier sera upserté à une prochaine sync */ }
   }
 
@@ -235,6 +239,8 @@ async function toJournalPayload(note: AcademicNote, userId: string, accessToken:
     // Journal 0.2 (cahier de cours) : le cours d'où vient la note. Absent
     // pour une note hors cours : le corps reste alors exactement celui d'avant.
     ...(note.cours ? { cours: note.cours } : {}),
+    // Lot 1 « méthode Notion » (1.14.0) : absent hors formation, le corps reste celui d'avant
+    ...(folderFormation ? { folderFormation } : {}),
   }
 }
 

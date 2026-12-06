@@ -32,6 +32,10 @@ export interface NoteMessage {
    *  (« Structure », 04/12/2026) : la note la range sous une section titrée.
    *  Absent = capture hors routine. Voir lib/planche-ut.ts. */
   etapeRoutine?: string
+  /** L'instant de la vidéo du cours quand le bloc a été écrit ou capturé
+   *  (1.14.0), en secondes entières. Le Journal le garde par bloc
+   *  (Message.positionSec). Absent hors vidéo. */
+  positionSec?: number
   metadata?: {
     /** La ligne de texte écrite sous un bandeau d'UT (04/12/2026) : un bloc
      *  `text` ordinaire, `captureUT` et `uniteTemps` disent son bandeau. */

@@ -119,3 +119,17 @@ test('formation : les épisodes du premier au dernier, sans toucher la liste', (
   assert.deepEqual(episodesDansLOrdre(notes).map(n => n.id), ['a', 'b', 'c'])
   assert.deepEqual(notes.map(n => n.id), ['b', 'a', 'c'])
 })
+
+import { folderFormationPourSync } from '../src/lib/historique.ts'
+
+test('formation : ce qui part au Journal, la clé est le dossier formation', () => {
+  const dossiers = [
+    { id: 'f', name: 'ICT 2022', createdAt: 1, formation: true },
+    { id: 'c', name: 'Cours 1', createdAt: 2, parentId: 'f' },
+    { id: 'd', name: 'Séances', createdAt: 3 },
+  ]
+  assert.deepEqual(folderFormationPourSync(dossiers, 'c', 'youtube'), { folderId: 'f', nom: 'ICT 2022', plateforme: 'youtube' })
+  assert.deepEqual(folderFormationPourSync(dossiers, 'f', 'academie'), { folderId: 'f', nom: 'ICT 2022', plateforme: 'autre' })
+  assert.equal(folderFormationPourSync(dossiers, 'd', 'youtube'), null)
+  assert.equal(folderFormationPourSync(dossiers, null), null)
+})

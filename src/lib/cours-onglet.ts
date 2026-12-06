@@ -55,3 +55,37 @@ export async function detecterCours(url: string, titreSecours = ''): Promise<Cou
   const cours = coursDepuisIndices(lus ?? { url, titreDoc: onglet?.title || titreSecours })
   return cours ?? undefined
 }
+
+/** Lue DANS l'onglet : l'instant de la plus grande vidéo commencée, ou null.
+ *  Sérialisée par executeScript, elle ne doit rien utiliser hors d'elle-même. */
+export function lireInstantVideo(): number | null {
+  let meilleur: number | null = null
+  let surface = -1
+  for (const v of Array.from(document.querySelectorAll('video'))) {
+    const t = Number(v.currentTime)
+    if (!Number.isFinite(t) || t <= 0) continue
+    const r = v.getBoundingClientRect()
+    const s = r.width * r.height
+    if (s > surface) { surface = s; meilleur = Math.floor(t) }
+  }
+  return meilleur
+}
+
+const DELAI_INSTANT_MS = 800
+
+/**
+ * L'instant de la vidéo de la page `url` au moment d'un bloc (1.14.0) : le
+ * Journal le garde par bloc (Message.positionSec). Jamais bloquant : onglet
+ * fermé, page illisible ou lecture trop lente = undefined.
+ */
+export async function instantVideo(url: string): Promise<number | undefined> {
+  if (!url || !plateformeDuCours(url) || typeof chrome === 'undefined' || !chrome.scripting?.executeScript) return undefined
+  const onglet = await ongletDe(url)
+  if (onglet?.id === undefined) return undefined
+  const t = await avecDelai(
+    chrome.scripting.executeScript({ target: { tabId: onglet.id, frameIds: [0] }, func: lireInstantVideo })
+      .then(r => (r?.[0]?.result as number | null | undefined) ?? null),
+    DELAI_INSTANT_MS,
+  )
+  return typeof t === 'number' && t > 0 ? t : undefined
+}

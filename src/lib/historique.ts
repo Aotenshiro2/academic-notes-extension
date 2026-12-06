@@ -85,3 +85,24 @@ export function formationDe(dossiers: NoteFolder[], folderId?: string | null): N
 export function episodesDansLOrdre<T extends { timestamp: number }>(notes: T[]): T[] {
   return [...notes].sort((a, b) => a.timestamp - b.timestamp)
 }
+
+/** La formation telle que le Journal la reçoit dans le corps d'une note
+ *  (schéma fusionné Carnet/Journal du 06/12/2026). `folderId` = le dossier qui
+ *  EST la formation : c'est la clé d'upsert du cours libre côté Journal.
+ *  La plateforme suit celle du cours de la note quand elle est connue. */
+export interface FolderFormation {
+  folderId: string
+  nom: string
+  plateforme: 'youtube' | 'skool' | 'autre'
+}
+
+export function folderFormationPourSync(
+  dossiers: NoteFolder[],
+  folderId: string | null | undefined,
+  plateformeCours?: string,
+): FolderFormation | null {
+  const f = formationDe(dossiers, folderId)
+  if (!f) return null
+  const plateforme = plateformeCours === 'youtube' || plateformeCours === 'skool' ? plateformeCours : 'autre'
+  return { folderId: f.id, nom: f.name, plateforme }
+}
