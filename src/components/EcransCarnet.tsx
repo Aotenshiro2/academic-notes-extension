@@ -150,7 +150,11 @@ export default function EcransCarnet({ ecrans, notes, folders, settings, onRegla
                 await storage.saveFolder(folder)
               } else if ((known.parentId ?? null) !== (folder.parentId ?? null)) {
                 // Hiérarchie changée côté journal (autre appareil) → répercuter
-                await storage.saveFolder({ ...known, parentId: folder.parentId })
+                await storage.saveFolder({ ...known, parentId: folder.parentId, ...(folder.formation ? { formation: true } : {}) })
+              } else if (folder.formation && !known.formation) {
+                // Réglé en formation sur un autre appareil : on le reprend, sans
+                // jamais l'éteindre ici (le Journal peut ne pas le savoir encore)
+                await storage.saveFolder({ ...known, formation: true })
               }
             }
             const existingIds = new Set(notes.map(n => n.id))

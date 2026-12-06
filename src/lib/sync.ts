@@ -406,7 +406,7 @@ export async function deleteJournalNotes(): Promise<{ ok: boolean; error?: strin
  */
 export async function pullFromJournal(): Promise<{
   notes: AcademicNote[]
-  folders?: { id: string; name: string; createdAt: number; parentId?: string }[]
+  folders?: { id: string; name: string; createdAt: number; parentId?: string; formation?: boolean }[]
   error?: string
 }> {
   const [session, token] = await Promise.all([getSession(), getBearerToken()])
@@ -461,7 +461,7 @@ export async function pullFromJournal(): Promise<{
       })
 
     // Dossiers — pour restaurer l'arborescence complète côté extension
-    let folders: { id: string; name: string; createdAt: number; parentId?: string }[] = []
+    let folders: { id: string; name: string; createdAt: number; parentId?: string; formation?: boolean }[] = []
     try {
       const foldersRes = await fetch(`${JOURNAL_API}/api/folders`, {
         headers: { 'Authorization': `Bearer ${token}` },
@@ -475,6 +475,8 @@ export async function pullFromJournal(): Promise<{
             name: f.name,
             createdAt: f.createdAt ? new Date(f.createdAt).getTime() : Date.now(),
             ...(typeof f.parentId === 'string' && f.parentId ? { parentId: f.parentId } : {}),
+            // Le Journal dit formation: true sur un dossier qui a un cours libre (1.14.0)
+            ...(f.formation === true && !f.parentId ? { formation: true } : {}),
           }))
       }
     } catch { /* pas bloquant — les notes restent importables sans l'arborescence */ }
