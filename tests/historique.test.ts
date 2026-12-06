@@ -93,3 +93,29 @@ test('le tiroir du panneau et la barre du plein écran rendent le même Historiq
     assert.ok(historique.includes(geste), `HistoriqueNotes ne sait plus faire ${geste}`)
   }
 })
+
+// ── Formations (1.14.0) ──
+import { formationDe, episodesDansLOrdre } from '../src/lib/historique.ts'
+
+test('formation : la racine réglée, et ses sous-dossiers en héritent', () => {
+  const dossiers = [
+    { id: 'f', name: 'ICT 2022', createdAt: 1, formation: true },
+    { id: 'c', name: 'Cours 1', createdAt: 2, parentId: 'f' },
+    { id: 'd', name: 'Séances', createdAt: 3 },
+    { id: 'e', name: 'Sous', createdAt: 4, parentId: 'd' },
+    { id: 'x', name: 'Faux', createdAt: 5, parentId: 'd', formation: true },
+  ]
+  assert.equal(formationDe(dossiers, 'f')?.id, 'f')
+  assert.equal(formationDe(dossiers, 'c')?.id, 'f')
+  assert.equal(formationDe(dossiers, 'd'), null)
+  assert.equal(formationDe(dossiers, 'e'), null)
+  assert.equal(formationDe(dossiers, 'x'), null, 'un sous-dossier ne fait pas une formation')
+  assert.equal(formationDe(dossiers, undefined), null)
+  assert.equal(formationDe(dossiers, 'inconnu'), null)
+})
+
+test('formation : les épisodes du premier au dernier, sans toucher la liste', () => {
+  const notes = [{ id: 'b', timestamp: 20 }, { id: 'a', timestamp: 10 }, { id: 'c', timestamp: 30 }]
+  assert.deepEqual(episodesDansLOrdre(notes).map(n => n.id), ['a', 'b', 'c'])
+  assert.deepEqual(notes.map(n => n.id), ['b', 'a', 'c'])
+})

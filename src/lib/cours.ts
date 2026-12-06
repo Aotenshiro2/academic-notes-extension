@@ -22,6 +22,9 @@ export interface CoursNote {
   leconId?: string
   /** Instant de la vidéo à la capture, en secondes entières */
   positionSec?: number
+  /** Rattaché à la main par le membre (1.14.0), pas lu dans la page : seul
+   *  ce cours-là peut être remplacé ou retiré ensuite. */
+  manuel?: boolean
 }
 
 /** Ce que la page dit d'elle-même, lu par `lireIndicesCours` dans l'onglet. */
@@ -258,4 +261,21 @@ export function coursDepuisIndices(indices: Partial<IndicesPage> & { url: string
   if (!lecon) return null
   const chaine = (indices.ytChaine ?? '').trim()
   return { plateforme, ...(chaine ? { formation: chaine } : {}), lecon, ...base }
+}
+
+/**
+ * Le cours d'un lien collé par le membre pour rattacher une note (1.14.0) :
+ * une leçon de l'Académie, une vidéo YouTube, une leçon Skool, ou n'importe
+ * quelle adresse web (« autre »). `titre` sert de leçon quand l'adresse seule
+ * ne la donne pas. null = ce n'est pas une adresse web.
+ */
+export function coursDepuisLien(lien: string, titre: string): CoursNote | null {
+  const brut = lien.trim()
+  if (!brut) return null
+  const avecSchema = /^https?:\/\//i.test(brut) ? brut : `https://${brut}`
+  const u = lireUrl(avecSchema)
+  if (!u || !/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) return null
+  const reconnu = coursDepuisIndices({ url: u.toString(), titreDoc: titre })
+  if (reconnu) return { ...reconnu, manuel: true }
+  return { plateforme: 'autre', lecon: titre.trim() || u.hostname, url: nettoyerUrlCours(u.toString()), manuel: true }
 }

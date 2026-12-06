@@ -68,3 +68,20 @@ export function nouveauDossier(nom: string, id: string, maintenant: number, pare
   if (!propre) return null
   return { id, name: propre, createdAt: maintenant, ...(parentId ? { parentId } : {}) }
 }
+
+// ── Formations (1.14.0) ─────────────────────────────────────────────────────
+
+/** Le dossier racine réglé en formation qui contient ce dossier (lui-même ou
+ *  son parent), null sinon. */
+export function formationDe(dossiers: NoteFolder[], folderId?: string | null): NoteFolder | null {
+  if (!folderId) return null
+  const d = dossiers.find(f => f.id === folderId)
+  if (!d) return null
+  const racine = d.parentId ? dossiers.find(f => f.id === d.parentId) : d
+  return racine && !racine.parentId && racine.formation ? racine : null
+}
+
+/** Les épisodes d'une formation, du premier au dernier (date de création). */
+export function episodesDansLOrdre<T extends { timestamp: number }>(notes: T[]): T[] {
+  return [...notes].sort((a, b) => a.timestamp - b.timestamp)
+}

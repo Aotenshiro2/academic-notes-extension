@@ -78,6 +78,9 @@ export interface NoteSummary {
   pinned?: boolean
   metadata: ContentMetadata
   summary?: string
+  /** Le cours rattaché (titre et adresse seulement), pour l'afficher dans une
+   *  formation sans recharger la note entière. */
+  cours?: { lecon: string; url: string }
   /** Nombre de jugements A/B/C posés — sert au filtre « non triées » */
   annotationCount: number
   /** Texte brut du début de la note (jamais de HTML ni de base64) */
@@ -120,6 +123,12 @@ export interface NoteFolder {
   createdAt: number
   /** Sous-dossier, 1 niveau max : id d'un dossier RACINE. Absent = racine. */
   parentId?: string
+  /** Dossier racine réglé en « formation » (1.14.0, méthode Notion de Brice) :
+   *  ses sous-dossiers sont ses cours, ses notes ses épisodes, rangés du
+   *  premier au dernier et numérotés. Le réglage se pose en renommant le
+   *  dossier, sans bouton neuf. Absent = dossier ordinaire. Ignoré sur un
+   *  sous-dossier : c'est la racine qui fait la formation. */
+  formation?: boolean
 }
 
 // ── Notation (masterclass edge) ───────────────────────────────────────────────

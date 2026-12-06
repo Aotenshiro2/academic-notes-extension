@@ -419,6 +419,7 @@ function toSummary(note: AcademicNote): NoteSummary {
     pinned: note.pinned,
     metadata: note.metadata ?? { domain: '', title: note.title, language: 'fr' },
     summary: note.summary,
+    ...(note.cours ? { cours: { lecon: note.cours.lecon, url: note.cours.url } } : {}),
     annotationCount: note.annotations?.length ?? 0,
     preview: preview.slice(0, PREVIEW_LENGTH),
     searchText,

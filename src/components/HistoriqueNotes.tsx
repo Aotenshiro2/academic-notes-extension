@@ -1,6 +1,6 @@
 import { toast } from '../lib/toast'
 import React, { useRef, useState } from 'react'
-import { FileText, Edit3, Check, XCircle, Trash2, FolderOpen, Folder, FolderPlus, ChevronRight, ChevronDown, GripVertical, CloudOff, Search, GraduationCap } from 'lucide-react'
+import { FileText, Edit3, Check, XCircle, Trash2, FolderOpen, Folder, FolderPlus, ChevronRight, ChevronDown, GripVertical, CloudOff, Search, GraduationCap, BookOpen, ExternalLink } from 'lucide-react'
 import { TITRE_NOTE_MENTORAT } from '@/lib/note-mentorat'
 import ConfirmDialog from './ConfirmDialog'
 import SearchBar from './SearchBar'
@@ -8,8 +8,9 @@ import storage from '@/lib/storage'
 import { formatCompactDate } from '@/lib/date-utils'
 import { t as tr, tp } from '@/lib/i18n'
 import {
-  TAGS_VISIBLES, dossiersRacines, estATrier, filtrerNotes, filtresActifs, nouveauDossier, sousDossiers, tagsParUsage,
+  TAGS_VISIBLES, dossiersRacines, episodesDansLOrdre, estATrier, filtrerNotes, filtresActifs, formationDe, nouveauDossier, sousDossiers, tagsParUsage,
 } from '@/lib/historique'
+import { coursDepuisLien } from '@/lib/cours'
 import type { NoteSummary, NoteFolder } from '@/types/academic'
 
 // L'Historique des notes : recherche, « à trier » et tags, arbre des dossiers
@@ -53,6 +54,9 @@ export default function HistoriqueNotes({
   const savingTitle = useRef(false)
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
   const [editTitle, setEditTitle] = useState('')
+  // Formation (1.14.0) : en renommant une note rangée dans une formation, on
+  // peut aussi coller le lien de son cours. null = champ absent (note hors formation).
+  const [editLien, setEditLien] = useState<string | null>(null)
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -104,6 +108,7 @@ export default function HistoriqueNotes({
     event.stopPropagation()
     setEditingNoteId(note.id)
     setEditTitle(note.title)
+    setEditLien(formationDe(folders, note.folderId) ? (note.cours?.url ?? '') : null)
   }
 
   const saveTitle = async (noteId: string) => {
@@ -116,7 +121,23 @@ export default function HistoriqueNotes({
       // saveNote réécrit l'enregistrement entier
       const note = await storage.getNote(noteId)
       if (!note) return
-      await storage.saveNote({ ...note, title: editTitle.trim() })
+      const titre = editTitle.trim()
+      let cours = note.cours
+      if (editLien !== null) {
+        const lien = editLien.trim()
+        if (!lien) {
+          // Vider le champ retire un cours rattaché à la main, jamais un cours lu dans la page
+          if (cours?.manuel) cours = undefined
+        } else if (lien !== note.cours?.url) {
+          const nouveau = coursDepuisLien(lien, titre)
+          if (!nouveau) { toast.error(tr('historique.lienInvalide')); return }
+          cours = nouveau
+        }
+      }
+      const maj = { ...note, title: titre }
+      if (cours) maj.cours = cours
+      else delete maj.cours
+      await storage.saveNote(maj)
       await relire()
     } catch (error) {
       console.error('[Historique] Renommage impossible:', error)
@@ -124,11 +145,12 @@ export default function HistoriqueNotes({
     } finally {
       setEditingNoteId(null)
       setEditTitle('')
+      setEditLien(null)
       savingTitle.current = false
     }
   }
 
-  const cancelEditing = () => { setEditingNoteId(null); setEditTitle('') }
+  const cancelEditing = () => { setEditingNoteId(null); setEditTitle(''); setEditLien(null) }
 
   const handleTitleKeyDown = (e: React.KeyboardEvent, noteId: string) => {
     if (e.key === 'Enter') { e.preventDefault(); saveTitle(noteId) }
@@ -185,13 +207,25 @@ export default function HistoriqueNotes({
 
   const submitRenameFolder = async (id: string) => {
     const name = renameFolderName.trim()
-    const existant = folders.find(f => f.id === id)
+    // Relu dans le stockage : le réglage « formation » a pu changer pendant le renommage
+    const existant = (await storage.getFolders()).find(f => f.id === id)
     if (name && existant) {
       await storage.saveFolder({ ...existant, name })
       await relire()
     }
     setRenamingFolderId(null)
     setRenameFolderName('')
+  }
+
+  /** Le réglage « formation », posé pendant le renommage d'un dossier racine. */
+  const basculerFormation = async (id: string) => {
+    const existant = (await storage.getFolders()).find(f => f.id === id)
+    if (!existant || existant.parentId) return
+    const maj = { ...existant }
+    if (maj.formation) delete maj.formation
+    else maj.formation = true
+    await storage.saveFolder(maj)
+    await relire()
   }
 
   const confirmDeleteFolder = async () => {
@@ -263,7 +297,7 @@ export default function HistoriqueNotes({
   const freeNotes = filteredNotes.filter(n => !n.folderId)
 
   // ---- Note item renderer ----
-  const renderNoteItem = (note: NoteSummary) => (
+  const renderNoteItem = (note: NoteSummary, numero?: number) => (
     <button
       key={note.id}
       draggable
@@ -282,7 +316,11 @@ export default function HistoriqueNotes({
         <GripVertical size={12} className="text-muted-foreground/30 mt-1 flex-shrink-0 cursor-grab" />
         {/* La note du mentorat porte le chapeau, pas la feuille : elle est
             épinglée en tête et on doit la reconnaître sans lire le titre. */}
-        {note.title === TITRE_NOTE_MENTORAT ? (
+        {numero !== undefined ? (
+          <div className="w-7 h-7 bg-amber-500/10 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
+            {numero}
+          </div>
+        ) : note.title === TITRE_NOTE_MENTORAT ? (
           <div className="w-7 h-7 bg-amber-500/15 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
             <GraduationCap size={13} className="text-amber-600 dark:text-amber-400" />
           </div>
@@ -297,10 +335,11 @@ export default function HistoriqueNotes({
               <>
                 <input
                   type="text"
+                  data-titre-note
                   value={editTitle}
                   onChange={e => setEditTitle(e.target.value)}
                   onKeyDown={e => handleTitleKeyDown(e, note.id)}
-                  onBlur={() => saveTitle(note.id)}
+                  onBlur={e => { if (!(e.relatedTarget as HTMLElement | null)?.hasAttribute?.('data-lien-cours')) saveTitle(note.id) }}
                   className="flex-1 text-sm font-medium bg-background border border-border rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   autoFocus
                 />
@@ -326,6 +365,33 @@ export default function HistoriqueNotes({
               </>
             )}
           </div>
+          {editingNoteId === note.id && editLien !== null && (
+            <input
+              type="url"
+              data-lien-cours
+              value={editLien}
+              onChange={e => setEditLien(e.target.value)}
+              onKeyDown={e => handleTitleKeyDown(e, note.id)}
+              onBlur={e => { if (!(e.relatedTarget as HTMLElement | null)?.hasAttribute?.('data-titre-note')) saveTitle(note.id) }}
+              onClick={e => e.stopPropagation()}
+              placeholder={tr('historique.lienCours')}
+              aria-label={tr('historique.lienCours')}
+              className="mt-1.5 w-full text-xs bg-background border border-border rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            />
+          )}
+          {numero !== undefined && note.cours && editingNoteId !== note.id && (
+            <span
+              role="link"
+              tabIndex={0}
+              onClick={e => { e.stopPropagation(); window.open(note.cours!.url, '_blank', 'noopener') }}
+              onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); window.open(note.cours!.url, '_blank', 'noopener') } }}
+              className="mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400 hover:underline truncate"
+              title={tr('historique.ouvrirCours')}
+            >
+              <ExternalLink size={10} className="flex-shrink-0" />
+              <span className="truncate">{note.cours.lecon}</span>
+            </span>
+          )}
           <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
             {formatCompactDate(note.timestamp)} • {note.metadata.domain}
             {note.syncExcluded && (
@@ -421,7 +487,7 @@ export default function HistoriqueNotes({
                     ? tp('historique.aTrierUn', 'historique.aTrierPlur', filteredNotes.length)
                     : tp('historique.resultatUn', 'historique.resultatsPlur', filteredNotes.length)}
                 </p>
-                {filteredNotes.map(renderNoteItem)}
+                {filteredNotes.map(n => renderNoteItem(n))}
               </>
             )}
           </div>
@@ -462,6 +528,9 @@ export default function HistoriqueNotes({
                   const renderFolder = (folder: NoteFolder, depth: number): React.ReactNode => {
                   const folderNotes = notesByFolder(folder.id)
                   const subfolders = depth === 0 ? sousDossiers(folders, folder.id) : []
+                  // Formation (1.14.0) : la racine porte le chapeau, ses sous-dossiers
+                  // sont des cours, ses notes des épisodes numérotés du premier au dernier
+                  const enFormation = !!formationDe(folders, folder.id)
                   const isExpanded = expandedFolders.has(folder.id)
                   const isDragOver = dragOverFolderId === folder.id
 
@@ -482,9 +551,13 @@ export default function HistoriqueNotes({
                         <span className="text-muted-foreground flex-shrink-0">
                           {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                         </span>
-                        {isExpanded
-                          ? <FolderOpen size={14} className="text-yellow-500 flex-shrink-0" />
-                          : <Folder size={14} className="text-yellow-500 flex-shrink-0" />
+                        {enFormation && depth === 0
+                          ? <GraduationCap size={14} className="text-amber-500 flex-shrink-0" />
+                          : enFormation
+                            ? <BookOpen size={14} className="text-amber-500 flex-shrink-0" />
+                            : isExpanded
+                              ? <FolderOpen size={14} className="text-yellow-500 flex-shrink-0" />
+                              : <Folder size={14} className="text-yellow-500 flex-shrink-0" />
                         }
 
                         {renamingFolderId === folder.id ? (
@@ -502,6 +575,21 @@ export default function HistoriqueNotes({
                               autoFocus
                               onClick={e => e.stopPropagation()}
                             />
+                            {depth === 0 && (
+                              <button
+                                onMouseDown={e => e.preventDefault()}
+                                onClick={e => { e.stopPropagation(); basculerFormation(folder.id) }}
+                                className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs flex-shrink-0 border transition-colors ${
+                                  folder.formation
+                                    ? 'bg-amber-500/15 border-amber-500/50 text-amber-700 dark:text-amber-400'
+                                    : 'border-border text-muted-foreground hover:text-amber-600 hover:border-amber-500/50'
+                                }`}
+                                title={folder.formation ? tr('historique.formationRetirer') : tr('historique.formationActiver')}
+                                aria-pressed={!!folder.formation}
+                              >
+                                <GraduationCap size={11} />{tr('historique.formation')}
+                              </button>
+                            )}
                             <button onClick={e => { e.stopPropagation(); submitRenameFolder(folder.id) }} className="p-1 text-green-600 hover:text-green-700 rounded flex-shrink-0" aria-label={tr('commun.valider')}><Check size={12} /></button>
                           </>
                         ) : (
@@ -545,7 +633,7 @@ export default function HistoriqueNotes({
 
                       {/* Sous-dossiers + notes du dossier */}
                       {isExpanded && (
-                        <div className="ml-4 space-y-0.5 mt-0.5">
+                        <div className={enFormation ? 'ml-3 pl-2 border-l border-amber-500/30 space-y-0.5 mt-0.5' : 'ml-4 space-y-0.5 mt-0.5'}>
                           {subfolders.map(sf => renderFolder(sf, 1))}
                           {creatingSubfolderIn === folder.id && (
                             <div className="flex items-center gap-2 px-2 py-1.5">
@@ -568,7 +656,9 @@ export default function HistoriqueNotes({
                           {folderNotes.length === 0 && subfolders.length === 0 && creatingSubfolderIn !== folder.id ? (
                             <p className="text-xs text-muted-foreground/60 px-3 py-2 italic">{tr('historique.dossierVide')}</p>
                           ) : (
-                            folderNotes.map(renderNoteItem)
+                            enFormation
+                              ? episodesDansLOrdre(folderNotes).map((n, i) => renderNoteItem(n, i + 1))
+                              : folderNotes.map(n => renderNoteItem(n))
                           )}
                         </div>
                       )}
@@ -630,7 +720,7 @@ export default function HistoriqueNotes({
                   </div>
                 )}
                 <div className="space-y-0.5">
-                  {freeNotes.map(renderNoteItem)}
+                  {freeNotes.map(n => renderNoteItem(n))}
                 </div>
               </div>
             )}

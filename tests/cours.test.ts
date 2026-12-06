@@ -171,3 +171,34 @@ test('Nettoyage : utm_*, identifiants de clic et ancre retirés, le reste gardé
   assert.equal(nettoyerUrlCours('https://aoknowledge.com/academie/m/l?essai=1'), 'https://aoknowledge.com/academie/m/l')
   assert.equal(nettoyerUrlCours('pas une adresse'), 'pas une adresse')
 })
+
+// ── Rattacher une note à un cours à la main (1.14.0) ──
+import { coursDepuisLien } from '../src/lib/cours.ts'
+
+test('lien collé : YouTube reconnu, nettoyé, marqué manuel', () => {
+  const c = coursDepuisLien('https://youtu.be/abcDEF12345?si=xyz&t=40', 'Episode 01')
+  assert.equal(c?.plateforme, 'youtube')
+  assert.equal(c?.url, 'https://www.youtube.com/watch?v=abcDEF12345')
+  assert.equal(c?.lecon, 'Episode 01')
+  assert.equal(c?.manuel, true)
+})
+
+test('lien collé : leçon de l Académie', () => {
+  const c = coursDepuisLien('https://aoknowledge.com/academie/fondations/le-fvg?x=1', 'Ma note')
+  assert.equal(c?.plateforme, 'academie')
+  assert.equal(c?.url, 'https://aoknowledge.com/academie/fondations/le-fvg')
+  assert.equal(c?.manuel, true)
+})
+
+test('lien collé : autre site, sans schéma', () => {
+  const c = coursDepuisLien('mon-academie.fr/cours/3?utm_source=x', 'Cours 3')
+  assert.equal(c?.plateforme, 'autre')
+  assert.equal(c?.url, 'https://mon-academie.fr/cours/3')
+  assert.equal(c?.lecon, 'Cours 3')
+})
+
+test('lien collé : pas une adresse web', () => {
+  assert.equal(coursDepuisLien('', 'x'), null)
+  assert.equal(coursDepuisLien('bonjour', 'x'), null)
+  assert.equal(coursDepuisLien('javascript:alert(1)', 'x'), null)
+})
