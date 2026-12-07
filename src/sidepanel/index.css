@@ -223,7 +223,8 @@
   /* Scrollbars avec style AOKnowledge */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--muted-foreground)) hsl(var(--muted));
+    /* Fondue dans le thème : pas de rail, un curseur discret (07/12/2026). */
+    scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent;
   }
   
   .scrollbar-thin::-webkit-scrollbar {
@@ -231,11 +232,11 @@
   }
   
   .scrollbar-thin::-webkit-scrollbar-track {
-    @apply bg-muted;
+    background: transparent;
   }
-  
+
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    @apply bg-muted-foreground/60 rounded-full;
+    @apply bg-muted-foreground/40 rounded-full;
   }
   
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {

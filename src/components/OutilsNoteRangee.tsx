@@ -124,6 +124,15 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
     const full = await storage.getNote(noteId)
     if (!full) return
 
+    // Une note sans page d'origine (la « Séance du jj/mm » créée par le
+    // coupe-circuit) n'a rien à étudier côté texte : on lit ses captures, sans
+    // le message « pas de source » qui faisait croire à une panne (07/12/2026).
+    if (!full.url && full.messages?.some(m => m.type === 'image')) {
+      toast.info(t('captures.sansPage'))
+      void lireCaptures()
+      return
+    }
+
     // Les images de la note (1.13.1) : lues APRÈS l'écriture du bloc d'étude,
     // pour que leurs enregistrements ne se croisent pas avec le sien, et sans
     // être attendues : l'étude du texte se termine quoi qu'il arrive aux images.

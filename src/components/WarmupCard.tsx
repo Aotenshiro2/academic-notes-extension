@@ -1,9 +1,19 @@
 import React, { useState } from 'react'
-import { Sunrise, ChevronDown, ChevronRight, Trash2 } from 'lucide-react'
+import { Sunrise, ChevronDown, ChevronRight, Trash2, Lock } from 'lucide-react'
 import ConfirmDialog from './ConfirmDialog'
 import PointAttention, { PastilleAttention } from './PointAttention'
 import { t, type CleI18n } from '@/lib/i18n'
-import type { NoteWarmup } from '@/types/academic'
+import type { LimitesDuJour, NoteWarmup } from '@/types/academic'
+import { aDesLimites, estActeeCeJour, lireLimite } from '@/lib/coupe-circuit/compteur-jour'
+import { useMontantsCaches } from '@/lib/montants-caches'
+
+// Coupe-circuit, étape 3 « Compter » : les limites du jour, posées au warmup.
+// Trois champs au choix. Un champ vide n'est pas surveillé.
+const LIMITES: { key: keyof LimitesDuJour; label: CleI18n; exemple: string; entier: boolean }[] = [
+  { key: 'perteMax', label: 'warmup.limitePerte', exemple: '200', entier: false },
+  { key: 'tradesMax', label: 'warmup.limiteTrades', exemple: '3', entier: true },
+  { key: 'pertesDaffileeMax', label: 'warmup.limiteAffilee', exemple: '2', entier: true },
+]
 
 // Warmup de séance, lancé DANS la note quand on est prêt à trader (le pendant du
 // cooldown-par-trade). Non imposé : une note de cours l'ignore. Le débrief de fin,
@@ -18,7 +28,7 @@ const FIELDS: { key: 'physical' | 'emotional' | 'dominantThought' | 'objective';
 ]
 
 function hasContent(w?: NoteWarmup): boolean {
-  return !!(w && (w.physical || w.emotional || w.dominantThought || w.objective || w.doneAt))
+  return !!(w && (w.physical || w.emotional || w.dominantThought || w.objective || w.doneAt || aDesLimites(w.limites)))
 }
 
 /**
@@ -28,7 +38,7 @@ function hasContent(w?: NoteWarmup): boolean {
  * Celui-là se supprime sans confirmation.
  */
 function isBlank(w?: NoteWarmup): boolean {
-  return !(w && (w.physical || w.emotional || w.dominantThought || w.objective || w.emotionLevel !== undefined))
+  return !(w && (w.physical || w.emotional || w.dominantThought || w.objective || w.emotionLevel !== undefined || aDesLimites(w.limites)))
 }
 
 function gaugeStyle(v: number) {
@@ -53,6 +63,10 @@ export default function WarmupCard({ warmup, onSave, timeLabel, defaultOpen, onD
   const [open, setOpen] = useState(defaultOpen ?? filled)
   const [gauge, setGauge] = useState(warmup?.emotionLevel ?? 0)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const caches = useMontantsCaches()
+  // Limites actées aujourd'hui : plus modifiables, et le warmup ne se supprime
+  // plus (sinon l'engagement se contourne d'un clic). Demain, il redevient libre.
+  const actees = estActeeCeJour(warmup?.limites, Date.now())
 
   // Warmup vide (clic malencontreux) → on retire sans rien demander ;
   // warmup renseigné → confirmation, c'est du journal personnel
@@ -90,7 +104,7 @@ export default function WarmupCard({ warmup, onSave, timeLabel, defaultOpen, onD
             ? <ChevronDown size={13} className={`text-muted-foreground ${filled ? 'ml-1.5' : 'ml-auto'}`} />
             : <ChevronRight size={13} className={`text-muted-foreground ${filled ? 'ml-1.5' : 'ml-auto'}`} />}
         </button>
-        {onDelete && (
+        {onDelete && !actees && (
           <button
             onClick={requestDelete}
             className="ml-1.5 p-1 flex-shrink-0 text-muted-foreground/50 hover:text-red-500 rounded opacity-0 group-hover:opacity-100"
@@ -137,6 +151,58 @@ export default function WarmupCard({ warmup, onSave, timeLabel, defaultOpen, onD
               className="w-full" style={{ accentColor: g.color }}
             />
             <p className="text-[10px] mt-0.5 text-muted-foreground">{t('warmup.pasDeZero')}</p>
+          </div>
+          <div className="pt-2.5 border-t border-blue-500/15">
+            <div className="text-[11px] font-medium mb-1 text-blue-600 dark:text-blue-400">{t('warmup.limites')}</div>
+            <div className="grid grid-cols-3 gap-2">
+              {LIMITES.map(l => (
+                <label key={l.key} className="block min-w-0">
+                  <span className="block text-[10px] leading-tight text-muted-foreground mb-0.5">{t(l.label)}</span>
+                  <input
+                    type="text"
+                    inputMode={l.entier ? 'numeric' : 'decimal'}
+                    defaultValue={warmup?.limites?.[l.key] ?? ''}
+                    placeholder={actees ? '' : l.exemple}
+                    disabled={actees}
+                    onBlur={e => {
+                      const v = lireLimite(e.target.value, l.entier)
+                      e.target.value = v == null ? '' : String(v)
+                      if (v === warmup?.limites?.[l.key]) return
+                      const limites: LimitesDuJour = { ...(warmup?.limites ?? {}) }
+                      if (v == null) delete limites[l.key]
+                      else limites[l.key] = v
+                      onSave({ limites })
+                    }}
+                    // Montants cachés (partage d'écran) : la perte max s'affiche en points.
+                    style={caches && l.key === 'perteMax' ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties) : undefined}
+                    className="w-full rounded-md px-2 py-1 text-[13px] tabular-nums bg-background border border-border text-foreground outline-none focus:border-primary disabled:opacity-70 disabled:cursor-not-allowed"
+                  />
+                </label>
+              ))}
+            </div>
+            {actees ? (
+              <p className="text-[11px] mt-1.5 flex items-center gap-1.5 text-blue-600 dark:text-blue-400">
+                <Lock size={11} className="flex-shrink-0" />
+                {t('warmup.limitesActees', {
+                  heure: new Date(warmup?.limites?.acteesA ?? 0).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                })}
+              </p>
+            ) : (
+              <>
+                <p className="text-[10px] mt-1 text-muted-foreground">{t('warmup.limitesAide')}</p>
+                {aDesLimites(warmup?.limites) && (
+                  <button
+                    type="button"
+                    onClick={() => onSave({ limites: { ...(warmup?.limites ?? {}), acteesA: Date.now() } })}
+                    title={t('warmup.acterAide')}
+                    className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-blue-500/40 px-2.5 py-1 text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-500/10"
+                  >
+                    <Lock size={11} className="flex-shrink-0" />
+                    {t('warmup.acter')}
+                  </button>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}

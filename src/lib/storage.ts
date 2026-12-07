@@ -1255,7 +1255,10 @@ export const storage = {
   async closeActiveTrade(noteId: string): Promise<void> {
     const note = await this.getNote(noteId)
     if (!note) return
-    const active = (note.trades ?? []).find(t => !t.closedAt)
+    // Une fiche ouverte par le coupe-circuit suit une position de la plateforme :
+    // elle ne se clôt que quand la position se ferme, pas quand on quitte la
+    // note (test de Brice du 07/12 : fiche close, position toujours ouverte).
+    const active = (note.trades ?? []).find(t => !t.closedAt && !(t.positionLue && !t.positionLue.fermeeA))
     if (!active) return
     await this.closeTrade(noteId, active.id)
   },

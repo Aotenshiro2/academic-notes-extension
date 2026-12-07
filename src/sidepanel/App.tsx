@@ -785,7 +785,19 @@ function App() {
       {/* Coupe-circuit, étape 1 : la position ouverte dans TradingView */}
       <PositionsTradingView
         noteId={currentNoteId}
-        onNoteChange={() => { void loadData(); setNoteRefreshTrigger(Date.now()) }}
+        resumes={notes}
+        onNoteChange={() => {
+          void loadData()
+          setNoteRefreshTrigger(Date.now())
+          // Un ajout automatique (fiche, capture d'une action) : la note
+          // descend jusqu'à lui. Deux passes : le texte, puis l'image chargée.
+          for (const delai of [150, 700]) {
+            setTimeout(() => {
+              const zone = noteDisplayRef.current
+              if (zone) zone.scrollTo({ top: zone.scrollHeight, behavior: 'smooth' })
+            }, delai)
+          }
+        }}
         onPositionFermee={(tradeId) => setCooldownDemande({ tradeId, le: Date.now() })}
         onNoteDuJour={(id) => { ouvrirNote(id); void loadData() }}
       />
@@ -797,7 +809,7 @@ function App() {
             défilement horizontale sous le fil, donc un fil décalable de
             quelques pixels sur le côté. Rien ne doit dépasser en largeur
             (images et contenu en max-w-full) : on coupe ce défilement. */}
-        <div ref={noteDisplayRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4">
+        <div ref={noteDisplayRef} className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin p-4">
           {ecrans.ecran ? (
             // Les écrans (Compte, Paramètres, Mentorat, Support...) : les
             // mêmes qu'en plein écran depuis la 1.8.15 (EcransCarnet).

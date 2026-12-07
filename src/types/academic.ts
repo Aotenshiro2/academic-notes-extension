@@ -351,6 +351,23 @@ export interface NoteWarmup {
   /** Le point d'attention de CE warmup (1.9.2) : ce que le membre en a fait.
    *  Vaut pour la séance du warmup seulement ; le suivant se recalcule. */
   attention?: WarmupAttention
+  /** Coupe-circuit, étape 3 (1.14.5) : les limites du jour posées au warmup.
+   *  Elles restent dans le Carnet : la synchro vers le Journal les retire. */
+  limites?: LimitesDuJour
+}
+
+/** Les limites du jour. Un champ absent n'est pas surveillé. */
+export interface LimitesDuJour {
+  /** Perte max du jour, en montant positif, dans la devise du compte. */
+  perteMax?: number
+  /** Nombre de trades max dans la journée. */
+  tradesMax?: number
+  /** Nombre de pertes d'affilée avant de s'arrêter. */
+  pertesDaffileeMax?: number
+  /** Le membre a acté ses limites (heure du clic) : elles ne se modifient plus
+   *  et priment sur tout autre warmup du jour. Un engagement envers soi-même,
+   *  pas encore un verrou (le blocage est l'étape 4). */
+  acteesA?: number
 }
 
 /** Le geste du membre sur le point d'attention (lib/point-attention.ts). */

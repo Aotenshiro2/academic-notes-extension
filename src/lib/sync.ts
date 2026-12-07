@@ -149,7 +149,13 @@ function collectWarmups(note: AcademicNote) {
   if (w && (w.physical || w.emotional || w.dominantThought || w.objective || w.emotionLevel !== undefined)) {
     list.unshift({ ...w, id: w.id ?? `legacy-${note.id}`, startedAt: w.startedAt ?? w.doneAt ?? note.timestamp })
   }
-  return list
+  // Les limites du jour du coupe-circuit (1.14.5) restent dans le Carnet :
+  // elles ne partent pas au Journal tant que l'étape 7 « Relier » n'est pas là.
+  return list.map(w => {
+    const copie = { ...w }
+    delete copie.limites
+    return copie
+  })
 }
 
 /**

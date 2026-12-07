@@ -137,6 +137,24 @@ const CONFIDENTIALITE: CleI18n[] = [
 
 const CHANGELOG = [
   {
+    version: '1.14.5',
+    title: 'Le coupe-circuit compte ta journée',
+    items: [
+      "Mes limites du jour, dans le warmup : perte max (en montant), trades max, pertes d'affilée. Tu remplis celles que tu veux. Un champ vide n'est pas surveillé.",
+      "« J'acte mes limites » : après ce clic, elles ne se modifient plus de la journée, et un warmup relancé ne les desserre pas. C'est un engagement envers toi-même, pas encore un verrou.",
+      "Dans la carte « Ma position TradingView », le compteur du jour : tes trades et ton résultat, toutes notes confondues. Le résultat compte les trades clos et la position en cours.",
+      "Une limite atteinte : un bandeau « Ton plan dit stop », la carte se borde de rouge, et un message s'affiche une seule fois. Le Carnet prévient, il ne bloque rien.",
+      "Un œil dans la carte cache les montants, pour le partage d'écran : le latent et le résultat deviennent des points, et ta perte s'affiche en pourcentage de ta perte max. Il ne cache pas ce que montrent TradingView ni tes captures.",
+      "Le suivi de tes positions reprend seul à chaque ouverture du panneau, une fois que tu l'as lancé par « Lire ma position ». Avant, il fallait recliquer après chaque rechargement.",
+      "La carte tient sur une ligne par défaut : tes positions, le compteur, le résultat. Un clic la déplie.",
+      "Une fiche ouverte par une position ne se clôt plus quand tu quittes la note : elle se clôt quand la position se ferme.",
+      "Dans la note, la vue descend toute seule jusqu'à la fiche ou la capture que le Carnet vient d'ajouter.",
+      "« Approfondir » sur une note de séance, qui ne vient d'aucune page : le Carnet lit directement les captures, sans le message « pas de source ».",
+      "La barre de défilement prend les couleurs du Carnet.",
+      "Tes limites restent dans ton Carnet : elles ne partent pas dans ton Journal.",
+    ],
+  },
+  {
     version: '1.13.9',
     title: 'Trois apparences pour le Carnet',
     items: [
