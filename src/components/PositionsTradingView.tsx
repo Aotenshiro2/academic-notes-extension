@@ -508,7 +508,6 @@ export default function PositionsTradingView({ noteId = null, onNoteChange, onPo
               {t('compteur.affilee')} {compteur.pertesDaffilee} / {limites.pertesDaffileeMax}
             </p>
           )}
-          {!limites && <p className="mt-1 text-xs text-muted-foreground">{t('compteur.sansLimite')}</p>}
           {compteur.closSansResultat > 0 && (
             <p className="mt-1 text-xs text-muted-foreground">{t('compteur.incomplet', { n: compteur.closSansResultat })}</p>
           )}

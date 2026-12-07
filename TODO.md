@@ -1,6 +1,24 @@
 # TODO — Le Carnet du Trader (extension)
 <!-- ontologie: id=ch-todo-extension; statut=actif; concerne=extension,mentorat-ia,carnet-premium,ou-anthropic -->
 
+## EN COURS, 1.14.5 : le coupe-circuit, étape 3 « Compter » (live du 07/12/2026)
+
+Branche `feat/coupe-circuit-compter` (dépôt principal, partie de `main`). Codé en live, testé et validé par Brice sur le Paper Trading. Détail : `docs/coupe-circuit-feuille-de-route.md`, « Live du 07/12/2026 ».
+
+- [x] Règles pures et tests : `src/lib/coupe-circuit/compteur-jour.ts`, `tests/compteur-jour.test.ts` (compter la journée, lire une limite, limites en vigueur, limites atteintes, limites actées).
+- [x] Limites du jour dans le warmup (`NoteWarmup.limites`) : perte max, trades max, pertes d'affilée ; « J'acte mes limites ».
+- [x] Compteur du jour dans la carte « Ma position TradingView », bandeau et message quand une limite est atteinte (mode témoin).
+- [x] « Cacher les montants » (`src/lib/montants-caches.ts`) : carte et perte max du warmup.
+- [x] Retours du live : suivi qui reprend seul, fiche de position non close en quittant la note, carte sur une ligne, défilement de la note, « Approfondir » sans page, barre de défilement.
+- [x] Guide (historique 1.14.5, confidentialité 13) et politique de confidentialité (7 décembre 2026).
+- [ ] **À vérifier sur la page** : une position fermée a été notée « 0 USD » et « BE » alors qu'elle perdait juste avant (EURGBP, live du 07/12). Hypothèse non vérifiée : TradingView rend un latent à 0 pendant la fermeture.
+- [ ] Une position fermée panneau fermé laisse sa fiche « en cours ».
+- [ ] Le compteur et la carte dans le plein écran du Carnet.
+- [ ] Pré-remplir les limites avec celles de la veille.
+- [ ] Les clôtures partielles dans le résultat clos du jour.
+- [ ] Carte réduite : le bandeau « Ton plan dit stop » ne se lit pas, seul le bord rouge le dit.
+- [ ] Justification de `scripting` sur la fiche du Store : dire que la lecture reprend seule (Brice, tableau de bord).
+
 ## EN COURS, 1.13.7 : « Capturer mes UT » (#294646, la partie UT, option A choisie par Brice, 04/12/2026)
 
 Branche locale `carnet-captures-ut` (worktree `~/Projects/_worktrees/carnet-captures-ut`), partie de `carnet-1.13.6` (`0b0cbb4`). Ni poussée ni fusionnée.

@@ -4,7 +4,9 @@
 
 > Posée le 20/11/2026 après la démo du live. Brice développe cette fonction en live, devant les élèves, une étape par live. Ce document sert de fil : on le met à jour à la fin de chaque live.
 >
-> **Où on en est (03/12/2026) : étape 2 « Noter » faite**, codée et testée par Brice en live sur le Paper Trading, en 1.13.4 sur la branche `feat/coupe-circuit-noter` (partie de la 1.13.3 de `carnet-captures-approfondir`). Prochaine : étape 3 « Compter ». Détail dans « Journal des lives », en bas ; l'état de la livraison est dans `ETAT.md`.
+> **Où on en est (07/12/2026) : étape 3 « Compter » faite**, codée, testée et validée par Brice en live sur le Paper Trading, en 1.14.5 sur la branche `feat/coupe-circuit-compter` (partie de `main`). Le Carnet compte la journée et prévient, il ne bloque rien. Prochaine : étape 4 « Bloquer ». Détail dans « Journal des lives », en bas ; les idées du live sont dans « Idées notées pendant les lives ».
+>
+> **Avant (03/12/2026) : étape 2 « Noter » faite**, codée et testée par Brice en live sur le Paper Trading, en 1.13.4 sur la branche `feat/coupe-circuit-noter` (partie de la 1.13.3 de `carnet-captures-approfondir`). Prochaine : étape 3 « Compter ». Détail dans « Journal des lives », en bas ; l'état de la livraison est dans `ETAT.md`.
 >
 > **Avant (27/11/2026) : étape 1 « Lire » faite**, livrée en 1.11.0 : fusionnée dans `main`, tag `v1.11.0`, envoyée au Chrome Web Store le 27/11/2026 (en examen, `PENDING_REVIEW` ; la 1.10.1 reste en ligne jusqu'à l'accord). Prochaine : étape 2 « Noter ». Détail dans « Journal des lives », en bas.
 
@@ -116,8 +118,8 @@ Chaque étape se montre à l'écran et sert seule, même si la suivante n'arrive
 
 1. **Lire.** ✅ Fait le 27/11/2026 (1.11.0). Le panneau du Carnet affiche la position ouverte dans TradingView (actif, sens, taille, résultat latent). Rien d'autre.
 2. **Noter.** ✅ Fait le 03/12/2026 (1.13.4). Une position apparaît : sa fiche s'ouvre dans la note. Elle disparaît : la fiche se clôt et le cooldown est proposé. Une fiche par position, clôtures partielles notées.
-3. **Compter.** Les limites du jour se posent dans le warmup. Le panneau compte les trades et le résultat du jour. Mode témoin : il prévient, il ne bloque pas.
-4. **Bloquer.** Une limite saute : voile sur la plateforme, minuterie, reprise par le cooldown rempli.
+3. **Compter.** ✅ Fait le 07/12/2026 (1.14.5). Les limites du jour se posent dans le warmup (perte max, trades max, pertes d'affilée) et peuvent être actées. Le panneau compte les trades et le résultat du jour, trades clos et position en cours. Mode témoin : il prévient, il ne bloque pas. « Cacher les montants » pour le partage d'écran.
+4. **Bloquer.** Une limite saute : voile sur la plateforme, minuterie, reprise par le cooldown rempli. À régler avant : la lecture en tâche de fond (panneau fermé), et les limites actées qui deviennent un vrai verrou.
 5. **Élargir.** Une plateforme par live, dans l'ordre ci-dessus.
 6. **Couper.** Fermeture des positions quand une règle saute, puis les détections fines (taille augmentée après une perte, changement de compte après une perte).
 7. **Relier.** Règles attachées au compte AOK, chiffres de discipline vers le Journal et la base.
@@ -140,6 +142,11 @@ Chaque étape se montre à l'écran et sert seule, même si la suivante n'arrive
 ## Questions ouvertes pour Brice
 
 - Fermer les positions : pour tous, ou case décochée par défaut.
+- ~~Résultat du jour~~ : tranché le 07/12. Il compte les trades clos et la position en cours.
+- ~~Perte max en montant ou en trades~~ : tranché le 07/12 avec les élèves. Le montant revient le plus, certains préfèrent les trades : les trois limites sont proposées, chacun remplit celles qu'il veut.
+- Les limites restent dans le Carnet (retirées de la synchro vers le Journal) : choix pris pendant le live du 07/12, pas tranché par Brice. À revoir à l'étape 7 « Relier ».
+- Le jour repart à minuit, heure locale. À confirmer : minuit, ou l'heure de la session.
+- Numéro de version, précision du 07/12 : tant que les ajouts font partie de la même mission, le chiffre du milieu ne monte pas (l'étape 3 est partie en 1.14.5, pas en 1.15.0).
 - ~~Numéro de version~~ : tranché le 27/11. La nouvelle fonction fait monter le chiffre du milieu (1.11.0). Ses ajouts et ses correctifs sont des mises à jour classiques (1.11.1, 1.11.2...). Un numéro de test peut servir pendant un live (1.10.2 ce soir-là), il ne sort jamais.
 - Le voile de la lecture en panne : garder le bouton « Retirer le voile », ou le remplacer par le vrai blocage de l'étape 4.
 
@@ -160,7 +167,105 @@ Chaque étape se montre à l'écran et sert seule, même si la suivante n'arrive
 - **Captures automatiques** (idée de Brice, rangée avec l'étape 2, pas codée le 03/12) : une capture du graphique à chaque action sur le trade (ouverture, partielle, fermeture), plus les unités de temps qui l'accompagnent. Le lancement à la main d'un trade capture déjà le graphique (`capturerGraphiqueDuTrade`) : la fiche automatique ne le fait pas encore.
 - **Hors coupe-circuit, signalé pendant le live du 03/12** : la lecture des anciens trades sur captures par « Approfondir » (1.13.0, 1.13.1) ne ressort pas tout. Sur le test de Brice : 5 captures, environ 11 positions, 5 trades rendus par le serveur, 2 dans la note. Ce n'est pas une idée mais un défaut d'une fonction livrée : il se traite dans la conversation dédiée au Carnet, pas en live. Diagnostic écrit dans les notes partagées des sessions (`carnet-captures-anciens-trades-diagnostic.md`).
 
+### Idées du live du 07/12/2026 (rien de codé)
+
+Brice l'a dit en live : ces idées vont au plan de construction. Aucune n'est décidée dans son détail.
+
+**Autres limites à poser dans le warmup** (aujourd'hui : perte max, trades max, pertes d'affilée)
+
+- **Limite horaire** (Brice) : pas de trade après une heure donnée. Deux variantes à trancher : la position en cours est coupée à l'heure dite, ou seuls les nouveaux trades sont interdits et celui qui est lancé continue. Et son miroir : pas de trade avant mon horaire.
+- **Pas de trade avant ma zone** (Brice) : bloqué tant que le prix n'est pas entré dans la zone d'action préparée. Question ouverte : comment la zone se déclare à l'avance, un rectangle sur le graphique ou un prix annoncé.
+- **Limites par session** (Brice) : tant de trades pour Londres, tant pour New York, au lieu d'un seul compte pour la journée.
+- **Protection des gains** (Alex, déjà dans son Jarvis) : ne pas rendre plus de la moitié des gains encaissés. Exemple donné : +500 puis -250, la journée est bloquée. But : ne pas finir à zéro une journée gagnante, et ne pas tilter ensuite.
+- **Objectif de gain du jour** : s'arrêter une fois le gain atteint. Il sort du même compteur.
+- **Un trade de plus après un gain** (règle d'Alex) : sa perte max vaut deux trades perdants, mais un stop suivi d'un gain lui rouvre une troisième position. À garder en tête : « trades max » et « pertes d'affilée » ne disent pas la même chose.
+- Lisibles avec ce que le Carnet lit déjà : taille max par position, nombre de positions en même temps, actifs autorisés, pause après une perte (le cooldown avec une minuterie ; Brice, en live : le cooldown après chaque trade, « oui, pourquoi pas »).
+- Demandent plus : perte max par trade et « pas de position sans stop » (le stop est lu depuis la 1.13.9, il faut la valeur du point), recul depuis le plus haut du jour, limites à la semaine, pas de trade autour d'une annonce (il faut un calendrier).
+
+**Retrouver le bon graphique**
+
+- **Un clic sur un trade ramène à son graphique** (Brice) : le Carnet garde en mémoire le graphique de chaque position, pour naviguer entre ses positions en un clic. « Reste à voir si c'est possible. »
+- **La bonne capture à la clôture depuis le panneau** (Brice, test du live) : une position fermée depuis le tableau des positions, alors que le graphique affiche un autre actif, est capturée sur le mauvais graphique. Le Carnet devrait aller chercher le graphique de la position avant de capturer. Écran gardé : notes partagées des sessions, `live-2026-12-07-ecran-fin-de-test.png`.
+- Les deux demandent que le Carnet change l'actif affiché dans TradingView. Il change déjà l'unité de temps pour « Capturer mes UT » (mode C). À vérifier avant : ce que disent le Guide, la politique et la fiche du Store sur ce que le Carnet touche dans la page.
+
+**Idées venues du Jarvis d'Alex** (pour le Carnet, et pour le Jarvis maison d'AOK)
+
+- **Analyse HTF obligatoire avant les petites UT** (demande d'un élève, livrée par Alex dans sa bêta le soir même) : sans une capture en journalier et une en H4, impossible de descendre sous le M15, le graphique revient en M15. Seules les captures prises par l'outil comptent, avec une zone de texte pour dire ce qu'on surveille ; le tout va en tête du compte rendu de la position. Le Carnet a déjà les briques : « Capturer mes UT », la routine top-down, la ligne de texte sous chaque UT.
+- **Objection de Brice** : l'analyse HTF se fait parfois ailleurs et plus tôt (sur le téléphone, dans les transports). Un blocage strict punit celui qui a fait le travail hors de l'outil.
+- **Le téléphone contourne tout** (Alex) : ouvrir TradingView sur le téléphone, passer en M1, prendre la position, l'outil du PC n'y peut rien. Étape future : une appli mobile synchronisée avec le PC, qui bloque les accès en même temps (griser les applis, comme un mode concentration). C'est le terrain du Jarvis maison, pas du Carnet.
+- **Jarvis maison** (Brice, en test sur des comptes démo) : il détecte les brokers et les plateformes installés sur la machine. À terme, tout se pilote en parlant au bot, dans une seule fenêtre de conversation.
+- **D'autres plateformes** : une élève a demandé TopstepX. C'est déjà l'étape 5 « Élargir ».
+- **Rappel du cadre** : un élève aimerait un outil qui documente et trade à sa place. Hors décision 1 : le Carnet peut couper, il ne lance jamais.
+
+**Le panneau**
+
+- **Moins verbeux** (Brice) : « rajouter des fonctionnalités et qu'elles soient un peu invisibles », « faire passer les mêmes messages avec beaucoup moins de mots ». Vaut pour toute la suite du coupe-circuit. Pas de sous-dossiers ni de lignes en plus.
+- **Le nom des choses** : le bloc « Ma position TradingView » est une carte.
+- **Note de séance panneau fermé** (Brice) : aujourd'hui le Carnet ne capture rien si le panneau est fermé. « Ça pourrait être intéressant de le développer. » Même sujet que la lecture en tâche de fond de l'étape 4.
+
+**Hors coupe-circuit, pour la conversation dédiée au Carnet**
+
+- Le code couleur des UT : reprendre celui que Brice a transmis à ses élèves (monthly, weekly, daily, H4, H1, M15, M5, M3, M1), avec des tons plus doux sur graphique sombre.
+- La routine top-down : Brice hésite sur le changement d'UT automatique, qui ne laisse pas le temps d'annoter.
+- « Sortir du trade » sur une capture collée pendant qu'une fiche est ouverte, pour qu'« Approfondir » la lise.
+
 ## Journal des lives
+
+### Live du 07/12/2026 : étape 3 « Compter »
+
+**Fait**
+
+- Les règles pures dans `src/lib/coupe-circuit/compteur-jour.ts`, avec leurs tests (`tests/compteur-jour.test.ts`, 25 tests) : compter la journée, lire une limite tapée, limites en vigueur, limites atteintes, limites actées, part de la perte max.
+- Les limites du jour sur le warmup (`NoteWarmup.limites`) : perte max en montant, trades max, pertes d'affilée. Trois champs dans `WarmupCard`, sous la jauge. « J'acte mes limites » les fige pour la journée.
+- Le compteur dans la carte `PositionsTradingView` : trades et résultat du jour, toutes notes confondues (les notes du jour sont relues quand les résumés du panneau changent), face aux limites. Bandeau, bord rouge et un message par jour et par limite.
+- « Cacher les montants » (`src/lib/montants-caches.ts`) : un œil dans la carte ; la perte se lit en pourcentage de la perte max ; la perte max du warmup passe en points.
+- Les limites sont retirées de la synchro (`collectWarmups` dans `sync.ts`).
+- Guide (historique 1.14.5, confidentialité 13) et politique de confidentialité (7 décembre 2026).
+
+**Retours de Brice pendant le live, corrigés et validés**
+
+- A : la note descend jusqu'à la fiche ou la capture ajoutée automatiquement.
+- B : la carte se réduit sur une ligne.
+- C : la barre de défilement prend les couleurs du Carnet.
+- D : « Approfondir » sur une note sans page d'origine (la note de séance) lit directement les captures, sans « pas de source ».
+- E : le suivi des positions reprend seul à l'ouverture du panneau, une fois lancé par un clic. Une position déjà suivie retrouve sa fiche dans sa note d'origine.
+- F : une fiche ouverte par une position ne se clôt plus quand on quitte la note (`closeActiveTrade`).
+- G : la carte tient sur une ligne par défaut.
+- H : acter ses limites. Les premières actées tiennent toute la journée, un warmup relancé ne les desserre pas, le warmup acté ne se supprime plus ce jour-là.
+
+**Testé par Brice sur le Paper Trading (EURUSD, USDJPY, EURGBP)** : limites posées et actées, trois positions suivies, « Trades max atteints 3 sur 3 », bandeau rouge, montants cachés, clôtures. Les points 1 à 8 et les retours A à H sont validés.
+
+**Pas testé** : un vrai broker, un future, le plein écran (la carte n'y est pas), le passage de minuit, deux devises, une journée sur plusieurs notes avec des limites actées dans l'une d'elles.
+
+**Défauts vus, pas corrigés**
+
+- **Une position fermée notée « 0 USD » et « BE » alors qu'elle perdait** (EURGBP, environ -168 juste avant). La fiche prend le dernier résultat lu avant la disparition de la position. Hypothèse non vérifiée : TradingView rend un latent à 0 pendant la fermeture. À regarder sur la page avant de corriger. Tant que c'est là, l'issue et le compteur du jour peuvent être faux.
+- **Un stop posé n'a pas déclenché de capture**, alors que le TP posé juste après en a déclenché une (début du live). La lecture du stop par les ordres n'avait été essayée que sur un broker simulé.
+- **Clôture depuis le tableau des positions** : capture prise sur le graphique affiché, pas sur celui de la position (voir les idées).
+- **« Capturer mes UT » refusait de démarrer** après un rechargement de l'extension. Traité hors live par la conversation dédiée (commit `92037e4` sur `main`), pas vérifié sur le TradingView de Brice.
+- La fiche EURUSD close à tort avant le retour F est restée close : le compteur du live comptait un trade de trop.
+
+**Ce qu'on a appris**
+
+- Après un rechargement de l'extension, rien ne lisait plus : deux positions sont passées sans fiche. Un suivi qui dépend d'un clic à refaire ne protège pas. Il repart seul maintenant.
+- « Quitter la note clôt le trade en cours » est une bonne règle pour un trade lancé à la main, une mauvaise pour une fiche qui suit une position.
+- Des limites qu'on peut retoucher à tout moment ne sont pas des limites. Brice a demandé un moment où le réglage est acté, avant même le blocage.
+- Montant ou trades : les élèves répondent « montant », mais la limite d'Alex en montant vaut en fait deux trades perdants. Proposer les trois champs évite de choisir à leur place.
+- Chaque fonction ajoutée charge le panneau. Brice : moins de mots, des fonctions presque invisibles. La carte tient sur une ligne par défaut.
+- Demander « qu'est-ce que tu me proposes » plutôt que dicter la solution : Brice le fait exprès, pour obtenir la bonne pratique.
+- La note de séance créée par le Carnet n'a pas de page d'origine : toute fonction qui suppose une page (l'étude) doit prévoir ce cas.
+- La version : même mission, même chiffre du milieu.
+
+**Reste pour l'étape 3 (mises à jour suivantes)**
+
+- Corriger le résultat à la fermeture, une fois la cause vue sur la page.
+- Une position fermée panneau fermé laisse sa fiche « en cours ».
+- Le compteur et la carte dans le plein écran.
+- Pré-remplir les limites avec celles de la veille.
+- Les clôtures partielles dans le résultat clos.
+- Carte réduite : dire la limite atteinte autrement que par le seul bord rouge, sans rallonger le texte.
+- « Cacher les montants » ne couvre que la carte et le warmup : les légendes des captures et la fiche dans la note montrent encore les montants.
+- La justification de `scripting` sur la fiche du Store : la lecture reprend seule.
 
 ### Live du 03/12/2026 : étape 2 « Noter »
 
