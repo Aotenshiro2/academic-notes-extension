@@ -76,6 +76,13 @@ const FR = {
   'accueil.sous': 'Écrivez dans la zone ci-dessous ou capturez cette page.',
   'accueil.capturerPage': 'Capturer cette page',
   'accueil.capturerPageSous': 'Screenshot + titre et URL',
+  'restauration.titre': '{n} notes sur ton compte',
+  'restauration.titreUne': '1 note sur ton compte',
+  'restauration.sous': 'Seules les notes synchronisées reviennent.',
+  'restauration.recuperer': 'Récupérer',
+  'restauration.nonMerci': 'Non merci',
+  'restauration.faite': 'Notes récupérées : {n}',
+  'restauration.echec': 'Récupération impossible. Réessaie depuis Compte.',
 
   // Panneau d'activité de l'accueil
   'activite.titre': 'Ton activité',
@@ -1609,6 +1616,13 @@ const EN: Partial<Record<CleI18n, string>> = {
   'accueil.sous': 'Write below, or capture this page.',
   'accueil.capturerPage': 'Capture this page',
   'accueil.capturerPageSous': 'Screenshot + title and URL',
+  'restauration.titre': '{n} notes on your account',
+  'restauration.titreUne': '1 note on your account',
+  'restauration.sous': 'Only synced notes come back.',
+  'restauration.recuperer': 'Restore',
+  'restauration.nonMerci': 'No thanks',
+  'restauration.faite': 'Notes restored: {n}',
+  'restauration.echec': 'Couldn’t restore. Try again from Account.',
 
   'activite.titre': 'Your activity',
   'activite.joursActifs': '{n} active days in the last 12 months',

@@ -42,6 +42,7 @@ import EcransCarnet from '@/components/EcransCarnet'
 import PiedCarnet from '@/components/PiedCarnet'
 import EmptyNoteView from '@/components/EmptyNoteView'
 import HistoriqueNotes from '@/components/HistoriqueNotes'
+import { usePropositionRestauration } from '@/lib/use-proposition-restauration'
 import { useTravailDeFond } from '@/lib/use-travail-fond'
 import { useTradeNote } from '@/lib/use-trade-note'
 import { useEcransCarnet } from '@/lib/use-ecrans-carnet'
@@ -137,6 +138,7 @@ function FullscreenApp() {
   // note « Mentorat AOK ») : un plein écran ouvert seul le fait aussi, mais une
   // seule vue à la fois quand les deux sont ouvertes (1.8.15, lib/use-travail-fond).
   useTravailDeFond({ connecte, acces, notes, notesChargees: !isLoading, recharger: loadData })
+  const restauration = usePropositionRestauration({ connecte, notes, notesChargees: !isLoading, folders, recharger: loadData })
 
   // Le trade de la note (1.8.15), le même que dans le panneau : quitter la note
   // clôt son trade actif, « Lancer un trade » capture le graphique au lancement.
@@ -1015,6 +1017,7 @@ function FullscreenApp() {
                 captureIaActive={captureIaActive}
                 onSelectNote={ouvrirNote}
                 notes={notes}
+                restauration={restauration}
               />
             )}
           </div>

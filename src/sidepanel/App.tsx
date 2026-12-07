@@ -32,6 +32,7 @@ import { exportNoteToDrive } from '@/lib/drive-export'
 import { useTradeNote } from '@/lib/use-trade-note'
 import { useEcransCarnet } from '@/lib/use-ecrans-carnet'
 import { useSessionCarnet, useAccesCompte } from '@/lib/use-session-carnet'
+import { usePropositionRestauration } from '@/lib/use-proposition-restauration'
 import { useTravailDeFond } from '@/lib/use-travail-fond'
 import { splitHtmlIntoMessages, titleFromMessages } from '@/lib/html-blocks'
 import { plateformeOnglet } from '@/lib/besoins'
@@ -105,6 +106,7 @@ function App() {
   // « Mentorat AOK ») : partagé avec le plein écran depuis la 1.8.15, et fait
   // par une seule vue à la fois (lib/use-travail-fond).
   useTravailDeFond({ connecte: isAuthed, acces, notes, notesChargees: !isLoading, recharger: loadData })
+  const restauration = usePropositionRestauration({ connecte: isAuthed, notes, notesChargees: !isLoading, folders, recharger: loadData })
 
   // Charger les données initiales
   useEffect(() => {
@@ -843,6 +845,7 @@ function App() {
               captureIaActive={captureIaActive}
               onSelectNote={ouvrirNote}
               notes={notes}
+              restauration={restauration}
             />
           )}
         </div>

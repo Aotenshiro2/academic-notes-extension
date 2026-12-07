@@ -1,6 +1,7 @@
 import React from 'react'
 import { t } from '@/lib/i18n'
-import { Camera, History, Sparkles, Loader2 } from 'lucide-react'
+import { Camera, History, Sparkles, Loader2, DownloadCloud } from 'lucide-react'
+import type { PropositionRestauration } from '@/lib/use-proposition-restauration'
 import { formatSmartDate } from '@/lib/date-utils'
 import { noteLaPlusRecente } from '@/lib/ecrans-carnet'
 import type { NoteSummary } from '@/types/academic'
@@ -29,9 +30,11 @@ interface EmptyNoteViewProps {
   /** Résumés de toutes les notes : nourrissent le panneau d'activité. Absent =
    *  pas de panneau. */
   notes?: NoteSummary[]
+  /** Après connexion, Carnet vide ou presque : récupérer les notes du compte (07/12/2026). */
+  restauration?: PropositionRestauration | null
 }
 
-function EmptyNoteView({ onCapturePage, onSmartCapture, isCapturing = false, analyseEnCours = false, erreurCapture = null, lastNote: derniere, onSelectNote, captureIaActive = false, notes }: EmptyNoteViewProps) {
+function EmptyNoteView({ onCapturePage, onSmartCapture, isCapturing = false, analyseEnCours = false, erreurCapture = null, lastNote: derniere, onSelectNote, captureIaActive = false, notes, restauration }: EmptyNoteViewProps) {
   const lastNote = derniere ?? (notes ? noteLaPlusRecente(notes) : undefined)
 
   if (analyseEnCours) {
@@ -73,6 +76,31 @@ function EmptyNoteView({ onCapturePage, onSmartCapture, isCapturing = false, ana
 
         {/* Actions rapides */}
         <div className="space-y-3 [@media(max-height:700px)]:space-y-2 w-full max-w-md">
+          {restauration && (
+            <div className="w-full px-3 py-2.5 rounded-lg border border-primary/40 bg-primary/5">
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                  {restauration.enCours
+                    ? <Loader2 size={16} className="text-primary animate-spin" />
+                    : <DownloadCloud size={16} className="text-primary" />}
+                </div>
+                <div className="flex-1 min-w-0 font-medium text-foreground">
+                  {t(restauration.nb > 1 ? 'restauration.titre' : 'restauration.titreUne', { n: String(restauration.nb) })}
+                </div>
+              </div>
+              <div className="text-xs text-muted-foreground mt-1.5">{t('restauration.sous')}</div>
+              <div className="flex gap-2 mt-2">
+                <button onClick={restauration.accepter} disabled={restauration.enCours}
+                  className="px-3 py-1 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+                  {t('restauration.recuperer')}
+                </button>
+                <button onClick={restauration.refuser} disabled={restauration.enCours}
+                  className="px-3 py-1 text-sm rounded-md text-muted-foreground hover:bg-muted disabled:opacity-50">
+                  {t('restauration.nonMerci')}
+                </button>
+              </div>
+            </div>
+          )}
           {/* Bouton Capture intelligente */}
           {onSmartCapture && (
             <button

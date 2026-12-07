@@ -10,7 +10,8 @@ import DiagnosticView from '@/components/DiagnosticView'
 import AccountView from '@/components/AccountView'
 import SettingsView from '@/components/SettingsView'
 import storage from '@/lib/storage'
-import { forceSyncAll, verifySyncStatus, pullFromJournal, deleteJournalNotes } from '@/lib/sync'
+import { forceSyncAll, verifySyncStatus, deleteJournalNotes } from '@/lib/sync'
+import { restaurerDepuisJournal } from '@/lib/restauration-journal'
 import { codeDeSync } from '@/lib/besoins-decouverte'
 import { t } from '@/lib/i18n'
 import type { EcransCarnetEtat } from '@/lib/use-ecrans-carnet'
@@ -134,43 +135,13 @@ export default function EcransCarnet({ ecrans, notes, folders, settings, onRegla
             return suivreSync(result)
           }}
           onPullFromJournal={async () => {
-            const { notes: journalNotes, folders: journalFolders, error } = await pullFromJournal()
-            if (error) {
-              frictionIci('carnet.sync_echec', { code: codeDeSync(error) })
-              return { imported: 0, skipped: 0, error }
-            }
-            // Restaurer d'abord l'arborescence des dossiers (ids stables).
-            // Racines AVANT sous-dossiers : saveFolder refuse un parentId
-            // dont le parent n'existe pas encore localement.
-            const knownFolders = new Map(folders.map(f => [f.id, f]))
-            const sortedFolders = [...(journalFolders ?? [])].sort((a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0))
-            for (const folder of sortedFolders) {
-              const known = knownFolders.get(folder.id)
-              if (!known) {
-                await storage.saveFolder(folder)
-              } else if ((known.parentId ?? null) !== (folder.parentId ?? null)) {
-                // Hiérarchie changée côté journal (autre appareil) → répercuter
-                await storage.saveFolder({ ...known, parentId: folder.parentId, ...(folder.formation ? { formation: true } : {}) })
-              } else if (folder.formation && !known.formation) {
-                // Réglé en formation sur un autre appareil : on le reprend, sans
-                // jamais l'éteindre ici (le Journal peut ne pas le savoir encore)
-                await storage.saveFolder({ ...known, formation: true })
-              }
-            }
-            const existingIds = new Set(notes.map(n => n.id))
-            const existingUrls = new Set(notes.map(n => n.url).filter(Boolean))
-            let imported = 0
-            let skipped = 0
-            for (const note of journalNotes) {
-              if (existingIds.has(note.id) || (note.url && existingUrls.has(note.url))) {
-                skipped++
-              } else {
-                await storage.saveNote(note)
-                imported++
-              }
+            const r = await restaurerDepuisJournal(notes, folders)
+            if (r.error) {
+              frictionIci('carnet.sync_echec', { code: codeDeSync(r.error) })
+              return r
             }
             await recharger()
-            return { imported, skipped }
+            return r
           }}
           onBack={() => { fermer(); relireSession() }}
         />
