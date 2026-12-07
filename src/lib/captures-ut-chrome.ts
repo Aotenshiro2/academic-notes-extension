@@ -7,22 +7,40 @@ import {
 } from './captures-ut-modes.ts'
 
 /** Un message au content script du cadre principal de l'onglet, avec un délai au bout duquel on renonce. */
-function messagePagePrincipale<T>(tabId: number, message: Record<string, unknown>, delaiMs: number): Promise<T | null> {
+function envoyerUneFois<T>(tabId: number, message: Record<string, unknown>, delaiMs: number): Promise<{ absent: boolean; reponse: T | null }> {
   return new Promise(resolve => {
     let fini = false
-    const finir = (v: T | null) => { if (!fini) { fini = true; resolve(v) } }
-    const minuteur = setTimeout(() => finir(null), delaiMs)
+    const finir = (absent: boolean, v: T | null) => { if (!fini) { fini = true; resolve({ absent, reponse: v }) } }
+    const minuteur = setTimeout(() => finir(false, null), delaiMs)
     try {
       chrome.tabs.sendMessage(tabId, message, { frameId: 0 }, (reponse: T | undefined) => {
         clearTimeout(minuteur)
-        if (chrome.runtime.lastError || reponse === undefined) finir(null)
-        else finir(reponse ?? null)
+        if (chrome.runtime.lastError) finir(true, null)
+        else finir(false, reponse ?? null)
       })
     } catch {
       clearTimeout(minuteur)
-      finir(null)
+      finir(true, null)
     }
   })
+}
+
+/**
+ * Un message au content script du cadre du haut. Absent (extension rechargée
+ * ou mise à jour sans recharger l'onglet : l'ancien script ne répond plus),
+ * le service worker le pose et on redemande une fois (07/12/2026,
+ * « Capturer mes UT » refusait de démarrer : UT de départ illisible).
+ */
+async function messagePagePrincipale<T>(tabId: number, message: Record<string, unknown>, delaiMs: number): Promise<T | null> {
+  const premier = await envoyerUneFois<T>(tabId, message, delaiMs)
+  if (!premier.absent) return premier.reponse
+  try {
+    const r = await chrome.runtime.sendMessage({ type: 'POSER_CONTENT_SCRIPT', tabId }) as { ok?: boolean } | undefined
+    if (!r?.ok) return null
+  } catch {
+    return null
+  }
+  return (await envoyerUneFois<T>(tabId, message, delaiMs)).reponse
 }
 
 /** Ce que le graphique de l'onglet affiche maintenant (symbole, UT normalisée). null si rien n'est lisible. */

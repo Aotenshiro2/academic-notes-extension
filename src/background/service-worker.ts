@@ -721,6 +721,20 @@ async function handleMessage(
         sendResponse(await lirePositionsTV())
         break
 
+      // 07/12/2026 : extension rechargée ou mise à jour sans recharger l'onglet,
+      // l'ancien content script ne répond plus. On pose le nouveau (cadre du haut).
+      case 'POSER_CONTENT_SCRIPT': {
+        const fichier = chrome.runtime.getManifest().content_scripts?.[0]?.js?.[0]
+        if (!tabId || !fichier) { sendResponse({ ok: false }); break }
+        try {
+          await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: [fichier] })
+          sendResponse({ ok: true })
+        } catch {
+          sendResponse({ ok: false })
+        }
+        break
+      }
+
       case 'VOILE_POSITIONS_TV':
         await voilePositionsTV(message.payload)
         sendResponse({ ok: true })

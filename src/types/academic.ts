@@ -530,6 +530,8 @@ export type MessageType =
   // « Capturer mes UT », modes C et B (04/12/2026)
   | 'CHANGER_UT_TV'
   | 'LIRE_DISPOSITION_TV'
+  // 07/12/2026 : le panneau trouve la page sans content script (extension rechargée), le service worker le pose
+  | 'POSER_CONTENT_SCRIPT'
   // 1.9.2 : la bulle « Ouvrir le Carnet », du content script au service worker
   | 'BULLE_CARNET_DEMANDE'
   | 'BULLE_CARNET_OUVRIR'
