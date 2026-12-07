@@ -107,6 +107,10 @@ function PlansView({ onBack }: { onBack: () => void }) {
   const [periode, setPeriode] = useState<Periode>('an')
   const [chargement, setChargement] = useState(true)
   const [soutien, setSoutien] = useState<EtatSoutien | null>(null)
+  // 1.14.4 : le forfait a-t-il été lu ? Sans lui (visiteur sans compte, ou
+  // /api/capture/acces en échec), la ligne « Passer au Max » ne s'affiche pas :
+  // un membre du Max se la voyait proposer, un visiteur ne peut pas payer.
+  const [forfaitLu, setForfaitLu] = useState(false)
 
   useEffect(() => {
     let vivant = true
@@ -118,6 +122,7 @@ function PlansView({ onBack }: { onBack: () => void }) {
         if (acces) {
           setNiveau(acces.niveau)
           setForfait(forfaitDe(acces))
+          setForfaitLu(true)
         }
         setEmail(session?.user?.email ?? null)
         setUserId(session?.user?.id ?? null)
@@ -159,7 +164,7 @@ function PlansView({ onBack }: { onBack: () => void }) {
     )
   }
 
-  const porte = porteMaxDe(forfait)
+  const porte = forfaitLu ? porteMaxDe(forfait) : null
 
   if (forfait !== 'aucun' && forfait !== 'libre') {
     const carte = CARTE[forfait]

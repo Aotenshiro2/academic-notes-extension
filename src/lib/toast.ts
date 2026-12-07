@@ -11,15 +11,20 @@ import { lieuDeLaPage, noterErreur } from './diagnostic-traces'
 
 type ToastKind = 'success' | 'error' | 'info'
 
-let container: HTMLDivElement | null = null
+// 1.14.4 : deux piles. Les toasts courts restent en bas ; ceux qui portent un
+// bouton (12 s) montent en haut du panneau, sous l'en-tête : en bas, ils
+// recouvraient les boutons Démo, Réel et Ajouter de la carte des trades.
+const piles: { bas: HTMLDivElement | null; haut: HTMLDivElement | null } = { bas: null, haut: null }
 
-function getContainer(): HTMLDivElement {
-  if (container && document.body.contains(container)) return container
-  container = document.createElement('div')
-  container.className =
-    'fixed bottom-16 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2 pointer-events-none'
-  document.body.appendChild(container)
-  return container
+function getContainer(ou: 'bas' | 'haut' = 'bas'): HTMLDivElement {
+  const existant = piles[ou]
+  if (existant && document.body.contains(existant)) return existant
+  const pile = document.createElement('div')
+  pile.className =
+    `fixed ${ou === 'haut' ? 'top-12' : 'bottom-16'} left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2 pointer-events-none`
+  document.body.appendChild(pile)
+  piles[ou] = pile
+  return pile
 }
 
 /** Un bouton sous le message (1.13.3, la porte vers le Max). */
@@ -62,7 +67,7 @@ function show(kind: ToastKind, message: string, durationMs: number, actions: Act
     el.textContent = message
   }
   el.setAttribute('role', kind === 'error' ? 'alert' : 'status')
-  getContainer().appendChild(el)
+  getContainer(actions.length ? 'haut' : 'bas').appendChild(el)
 
   let removed = false
   const remove = () => {
