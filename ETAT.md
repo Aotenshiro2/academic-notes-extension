@@ -8,7 +8,7 @@ Mis à jour : 07/12/2026 au soir. **Chrome Web Store : 1.14.3 en examen (PENDING
 > - 1.14.2 : le mentor suit le modèle choisi pour l'étude, borné au palier par le Journal 0.1.10 (Max : Opus 5.5, Premium : Sonnet 5.5 au plus) ; anciens choix lus comme leur successeur. Publiée.
 > - 1.14.3 : le Support aux couleurs du bot ciel (photo, titre « Assistant », `src/lib/assistant.ts`, `public/assistant/bot-ciel.png`), décision B7. En examen.
 > - 1.14.4 : bouton « déjà membre » du mentorat au bot ciel ; la ligne « Passer au Max » ne s'affiche que si le forfait a été lu (visiteur sans compte ou `/api/capture/acces` en échec : plus de ligne) ; les toasts à bouton (12 s) s'affichent en haut du panneau, ils ne recouvrent plus la carte des trades. Pas vérifié à l'écran pour les toasts. Pas envoyée au Store.
-> - Restent ouverts hors live : les essais réels dans un vrai Chrome (TradingView payant, vrai broker, fenêtre détachée), la justification de `scripting` sur la fiche du Store (Brice, tableau de bord), « Classer mes trades » par `captureRef` côté Journal. Le coupe-circuit reste réservé aux lives (décision 5).
+> - Restent ouverts hors live : les essais réels dans un vrai Chrome (TradingView payant, vrai broker, fenêtre détachée), la justification de `scripting` sur la fiche du Store (Brice, tableau de bord). « Classer mes trades » est en ligne dans le Journal (`/trades/a-classer`, `ClasserTrades`, lien du trade à sa capture par `captureRef`) : plus rien à faire côté Carnet. Le coupe-circuit reste réservé aux lives (décision 5).
 
 Mis à jour : 03/12/2026 au soir, après le live « IA Dev ». 1.13.4 sur `main`, taguée, poussée ; PAS envoyée au Chrome Web Store.
 
