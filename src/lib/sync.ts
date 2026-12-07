@@ -652,6 +652,18 @@ async function cadrageMentorat(): Promise<string[]> {
   }
 }
 
+/** Le modèle choisi dans « Configurer son IA » (1.14.2) : le mentor suit le
+ *  même choix que l'étude, le Journal le borne au palier. Lecture directe du
+ *  storage, pour la même raison que cadrageMentorat. */
+async function preferenceModele(): Promise<string | undefined> {
+  try {
+    const { settings } = await chrome.storage.local.get('settings')
+    return typeof settings?.modeleEtude === 'string' && settings.modeleEtude ? settings.modeleEtude : undefined
+  } catch {
+    return undefined
+  }
+}
+
 // 1.8.17 (retour de Cédric du 10/11) : les routes du mentor et de l'étude
 // rendent leur statut, et « pas de session » se lit comme un 401. L'écran
 // montre alors « Me connecter » au lieu d'une erreur muette ou d'un « réseau ? ».
@@ -969,7 +981,7 @@ export async function demanderAuMentor(
     const res = await fetch(`${JOURNAL_API}/api/mentorat/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ messages, days, langue: getLangue(), dossiers: await cadrageMentorat() }),
+      body: JSON.stringify({ messages, days, langue: getLangue(), dossiers: await cadrageMentorat(), modele: await preferenceModele() }),
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {

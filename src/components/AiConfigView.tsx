@@ -27,6 +27,17 @@ const DETAIL_MODELE: Record<string, CleI18n> = {
   // (04/12/2026) Le Journal passe à Haiku 5.5 ; les deux clés tant qu'il
   // n'est pas en ligne partout, le nom affiché vient de toute façon du serveur.
   'claude-haiku-5-5': 'ia.detailHaiku',
+  // (07/12/2026) Opus 5.5 et Sonnet 5.5 remplacent Opus 5 et Sonnet 5.
+  'claude-opus-5-5': 'ia.detailOpus',
+  'claude-sonnet-5-5': 'ia.detailSonnet',
+}
+
+/** Une préférence enregistrée avant le 07/12/2026 se lit comme son
+ *  successeur : le Journal fait la même lecture, le stockage reste tel quel. */
+const SUCCESSEUR: Record<string, string> = {
+  'claude-opus-5': 'claude-opus-5-5',
+  'claude-sonnet-5': 'claude-sonnet-5-5',
+  'claude-haiku-4-5': 'claude-haiku-5-5',
 }
 
 function detailModele(m: ModeleEtudeAffiche): string {
@@ -119,7 +130,8 @@ function AiConfigView({ settings, onChange, onBack }: AiConfigViewProps) {
 
         <div className="space-y-2">
           {modeles.map(m => {
-            const actif = m.debloque && (settings.modeleEtude ?? modeleDefaut) === m.id
+            const choisi = settings.modeleEtude ? (SUCCESSEUR[settings.modeleEtude] ?? settings.modeleEtude) : modeleDefaut
+            const actif = m.debloque && choisi === m.id
             return (
               <button
                 key={m.id}
