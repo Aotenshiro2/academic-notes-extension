@@ -1,10 +1,10 @@
+import { AVATAR_ASSISTANT } from '@/lib/assistant'
 import { toast } from '../lib/toast'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   Settings,
   User,
   GraduationCap,
-  LifeBuoy,
   BookOpen,
   Star,
   Link2,
@@ -167,7 +167,7 @@ export default function PiedCarnet({ ecrans, connecte, email, notes, className =
             aria-label={t('besoin.aideLibelle')}
             aria-describedby={bulleAide && ecran !== 'support' ? 'aide-bulle' : undefined}
           >
-            <LifeBuoy size={14} className="flex-shrink-0" />
+            <img src={AVATAR_ASSISTANT} alt="" width={16} height={16} className="w-4 h-4 rounded-full flex-shrink-0 object-cover" />
             <span className="hidden min-[340px]:inline text-[11px] leading-none whitespace-nowrap">{t('besoin.aideLibelle')}</span>
           </button>
           <button

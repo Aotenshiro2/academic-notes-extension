@@ -6,7 +6,8 @@
 // dans le cockpit.
 import { toast } from '@/lib/toast'
 import React, { useState, useRef, useEffect, useCallback } from 'react'
-import { ArrowLeft, LifeBuoy, Send, Loader2, User } from 'lucide-react'
+import { ArrowLeft, Send, Loader2, User } from 'lucide-react'
+import { NOM_ASSISTANT, AVATAR_ASSISTANT } from '@/lib/assistant'
 import { sendSupportMessage, escalateSupport, fetchSupportThread } from '@/lib/sync'
 import { t } from '@/lib/i18n'
 import { EntreeBesoin, FormulaireBesoin } from '@/components/BesoinForm'
@@ -144,8 +145,9 @@ function SupportView({ onBack, vueInitiale = 'chat', onOpenAccount, signal = nul
         >
           <ArrowLeft size={16} />
         </button>
-        <LifeBuoy size={16} className="text-blue-500 flex-shrink-0" />
-        <h2 className="flex-1 text-sm font-semibold text-foreground">{t('support.titre')}</h2>
+        {/* B7 (07/12) : la photo du bot ciel ouvre l'en-tête, comme sur le Journal, le site et la Masterclass. */}
+        <img src={AVATAR_ASSISTANT} alt="" width={28} height={28} className="w-7 h-7 rounded-full flex-shrink-0 object-cover" />
+        <h2 className="flex-1 text-sm font-semibold text-foreground">{NOM_ASSISTANT}</h2>
       </div>
 
       {/* Il me manque quelque chose : visible connecté ou non. */}
