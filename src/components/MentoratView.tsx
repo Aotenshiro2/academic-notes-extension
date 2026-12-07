@@ -4,10 +4,11 @@
 // base (étape 1) : la matière du futur plan d'évolution. Pas encore de gating
 // d'abonnement (viendra avec Stripe) ni de plan IA (viendra avec la clé
 // Anthropic côté Vercel) : phase de dogfooding.
+import { AVATAR_ASSISTANT } from '@/lib/assistant'
 import { toast } from '@/lib/toast'
 import { direQuotaEtude } from '@/lib/max-api'
 import React, { useState, useEffect, useCallback } from 'react'
-import { ArrowLeft, GraduationCap, RefreshCw, Copy, Loader2, AlertCircle, Sparkles, Unlock, LifeBuoy, User, ArrowUp, FolderTree, Check, Square, CheckSquare } from 'lucide-react'
+import { ArrowLeft, GraduationCap, RefreshCw, Copy, Loader2, AlertCircle, Sparkles, Unlock, User, ArrowUp, FolderTree, Check, Square, CheckSquare } from 'lucide-react'
 import { fetchMentoratBrief, fetchLastMentoratPlan, generateMentoratPlan, fetchMentoratAccess, demanderAuMentor, type MentoratBriefData, type MentoratPlanData } from '@/lib/sync'
 import {
   obtenirNoteMentorat, lireConversation, enAttenteDeReponse,
@@ -470,7 +471,7 @@ function MentoratView({ onBack, onOpenAccount, onOpenSupport, onOpenPlans }: Men
             className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-border/60 bg-muted/30 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
             title={t('mentorat.autreEmail')}
           >
-            <LifeBuoy size={12} />
+            <img src={AVATAR_ASSISTANT} alt="" width={14} height={14} className="w-3.5 h-3.5 rounded-full flex-shrink-0 object-cover" />
             {t('mentorat.dejaMembre')}
           </button>
         </div>
