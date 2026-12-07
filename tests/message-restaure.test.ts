@@ -58,3 +58,11 @@ test("l'action sur la position revient ; une valeur inconnue est ignorée", () =
   const n = messageRestaure({ id: 'q', actionPosition: 'inconnue' }, fixe, id)
   assert.equal('actionPosition' in n, false)
 })
+
+test("l'instant de la vidéo (positionSec) revient avec le bloc, entier positif ou nul seulement", () => {
+  assert.equal(messageRestaure({ id: 'v', positionSec: 754 }, fixe, id).positionSec, 754)
+  assert.equal(messageRestaure({ id: 'v', positionSec: 0 }, fixe, id).positionSec, 0)
+  for (const faux of [-3, 1.5, '12', null]) {
+    assert.equal('positionSec' in messageRestaure({ id: 'v', positionSec: faux }, fixe, id), false)
+  }
+})

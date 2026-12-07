@@ -36,5 +36,7 @@ export function messageRestaure(m: any, maintenant: () => number = Date.now, nou
   }
   if (typeof m?.etapeRoutine === 'string' && m.etapeRoutine) bloc.etapeRoutine = m.etapeRoutine
   if (m?.metadata && typeof m.metadata === 'object') bloc.metadata = { ...m.metadata }
+  // L'instant de la vidéo du bloc : rendu par le pull depuis le Journal 0.1.4 (07/12/2026)
+  if (typeof m?.positionSec === 'number' && Number.isInteger(m.positionSec) && m.positionSec >= 0) bloc.positionSec = m.positionSec
   return bloc
 }
