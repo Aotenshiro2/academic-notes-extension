@@ -7,5 +7,5 @@
 /** Le nom affiché en titre du chat. */
 export const NOM_ASSISTANT = 'Bubble'
 
-/** Sa photo (bot ciel en gros plan, les yeux lisibles en petit, 128 px, photo de profil retenue le 08/12/2026), servie depuis public/ de l'extension. */
+/** Sa photo (bot ciel en entier, sans fond, 128 px, choix de Brice le 08/12/2026 ; le gros plan sert à la photo Telegram), servie depuis public/ de l'extension. */
 export const AVATAR_ASSISTANT = '/assistant/bot-ciel.png'
