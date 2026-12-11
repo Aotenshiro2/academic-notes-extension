@@ -1034,6 +1034,7 @@ function FullscreenApp() {
               modeleEtude={settings?.modeleEtude ?? null}
               onChange={async () => { await loadData(); setNoteRefreshTrigger(Date.now()) }}
               onEtudeReservee={() => ecrans.ouvrir('mentorat')}
+              onAnalyze={handleOpenAnalyze}
               className="w-full max-w-4xl mx-auto pb-2"
             />
           )}

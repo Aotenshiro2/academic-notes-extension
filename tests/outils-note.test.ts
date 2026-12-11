@@ -2,7 +2,7 @@
 // panneau latéral et le plein écran.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { blocEtude, contenuAEtudier, noteAvecDol, noteAvecWarmup, noteEnrichieParEtude } from '../src/lib/outils-note.ts'
+import { blocEtude, choixApprofondir, contenuAEtudier, indexMenuApresTouche, noteAvecDol, noteAvecWarmup, noteEnrichieParEtude } from '../src/lib/outils-note.ts'
 import type { AcademicNote } from '../src/types/academic.ts'
 
 const note = (champs: Partial<AcademicNote> = {}): AcademicNote => ({
@@ -62,4 +62,25 @@ test('contenu à étudier : le contenu, sinon les blocs texte du fil', () => {
   ] as AcademicNote['messages'] })
   assert.equal(contenuAEtudier(fil), 'un\ndeux')
   assert.equal(contenuAEtudier(note()), '')
+})
+
+test('menu Approfondir : le comportement historique en premier, l IA en dernier et seulement si la vue sait l ouvrir', () => {
+  assert.deepEqual(choixApprofondir(true).map(c => c.id), ['tout', 'texte', 'captures', 'ia'])
+  assert.deepEqual(choixApprofondir(false).map(c => c.id), ['tout', 'texte', 'captures'])
+})
+
+test('menu Approfondir : seuls les choix d etude passent par le droit Premium', () => {
+  const premium = Object.fromEntries(choixApprofondir(true).map(c => [c.id, c.premium]))
+  assert.deepEqual(premium, { tout: true, texte: true, captures: true, ia: false })
+})
+
+test('menu Approfondir : les fleches bouclent, Debut et Fin sautent, le reste ne bouge pas', () => {
+  assert.equal(indexMenuApresTouche(0, 4, 'ArrowDown'), 1)
+  assert.equal(indexMenuApresTouche(3, 4, 'ArrowDown'), 0)
+  assert.equal(indexMenuApresTouche(0, 4, 'ArrowUp'), 3)
+  assert.equal(indexMenuApresTouche(-1, 4, 'ArrowDown'), 0)
+  assert.equal(indexMenuApresTouche(2, 4, 'Home'), 0)
+  assert.equal(indexMenuApresTouche(0, 4, 'End'), 3)
+  assert.equal(indexMenuApresTouche(1, 4, 'a'), null)
+  assert.equal(indexMenuApresTouche(0, 0, 'ArrowDown'), null)
 })

@@ -5,6 +5,46 @@
 // relit la note fraîche, applique ces fonctions, puis enregistre.
 import type { AcademicNote, DolLevel } from '../types/academic'
 
+/** Les façons d'approfondir une note, proposées par le menu du bouton
+ *  « Approfondir » (Brice, 11/12/2026) : le clic ne lance plus rien tout seul.
+ *  - `tout` : le comportement d'avant (étude du texte, puis lecture des captures) ;
+ *  - `texte` : l'étude du texte seule ;
+ *  - `captures` : la lecture des captures jamais lues, seule ;
+ *  - `ia` : le panneau « Analyser » de l'en-tête (IA personnelle ou mentor). */
+export type ChoixApprofondir = 'tout' | 'texte' | 'captures' | 'ia'
+
+export interface EntreeApprofondir {
+  id: ChoixApprofondir
+  /** Passe par le droit à l'étude (Carnet Premium) : cadenas quand il est fermé. */
+  premium: boolean
+}
+
+/** Les choix du menu, dans l'ordre. Le comportement historique d'« Approfondir »
+ *  reste le premier ; « Analyser avec une IA » n'apparaît que si la vue sait
+ *  ouvrir le panneau d'analyse. */
+export function choixApprofondir(iaDisponible: boolean): EntreeApprofondir[] {
+  const choix: EntreeApprofondir[] = [
+    { id: 'tout', premium: true },
+    { id: 'texte', premium: true },
+    { id: 'captures', premium: true },
+  ]
+  if (iaDisponible) choix.push({ id: 'ia', premium: false })
+  return choix
+}
+
+/** Navigation au clavier dans le menu : flèches en boucle, Début, Fin.
+ *  Renvoie l'index à focaliser, ou null si la touche ne déplace pas. */
+export function indexMenuApresTouche(courant: number, total: number, touche: string): number | null {
+  if (total <= 0) return null
+  switch (touche) {
+    case 'ArrowDown': return (courant + 1 + total) % total
+    case 'ArrowUp': return (courant - 1 + total) % total
+    case 'Home': return 0
+    case 'End': return total - 1
+    default: return null
+  }
+}
+
 /** Ce que l'étude renvoie et qui finit dans la note (sous-ensemble de SortieCaptureIA). */
 export interface SortieEtudeNote {
   resume?: string
