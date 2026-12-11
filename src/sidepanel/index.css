@@ -179,6 +179,40 @@
     width: 14px;
     height: 14px;
   }
+
+  /* Superposé, effet vitre (Brice, 11/12) : la carte montre qu'elle est posée
+     par-dessus la page. Le flou vient du conteneur dans la page hôte
+     (content/carnet-superpose.ts) ; ici la page est transparente et une seule
+     couche teintée, assez opaque pour que le texte reste net : 85 % en clair,
+     84 % en sombre. L'en-tête, les bandeaux du bas et le pied posent sur cette
+     couche sans la redoubler ; les cartes gardent leur relief, en léger voile.
+     Menus, bulles et fenêtres (bg-popover) restent pleins. */
+  html.apparence-superpose,
+  html.apparence-superpose body {
+    background: transparent;
+  }
+  html.apparence-superpose .sidebar-container {
+    background-color: hsl(var(--background) / 0.85);
+  }
+  html.apparence-superpose.dark .sidebar-container {
+    background-color: hsl(var(--background) / 0.84);
+  }
+  html.apparence-superpose .header-section,
+  html.apparence-superpose main.content-section > .bg-background,
+  html.apparence-superpose .carte-activite {
+    background-color: transparent;
+  }
+  html.apparence-superpose .header-section {
+    border-bottom: 1px solid hsl(var(--border) / 0.6);
+  }
+  /* Transparente, la carte d'activité collée en bas laisserait voir le fil
+     défiler dessous : elle suit le défilement, comme dans le compact */
+  html.apparence-superpose .carte-activite {
+    position: static;
+  }
+  html.apparence-superpose main .bg-card {
+    background-color: hsl(var(--card) / 0.7);
+  }
   
   .header-section {
     @apply bg-background text-foreground;

@@ -27,6 +27,15 @@ const ID_HOTE = 'carnet-du-trader-superpose'
 const LARGEUR = 340
 const MARGE = 10
 const RAYON = 12
+// Effet vitre (Brice, 11/12) : la carte montre qu'elle est posée par-dessus la
+// page. Le flou est posé ICI, sur le conteneur : un backdrop-filter dans
+// l'iframe ne voit pas la page hôte. L'iframe est transparente et la page du
+// Carnet peint ses fonds à 85 % (clair) ou 84 % (sombre) : sidepanel/index.css,
+// html.apparence-superpose.
+const FLOU = 20
+const SATURATION = 140
+const VITRE = `blur(${FLOU}px) saturate(${SATURATION}%)`
+const BORDURE = '1px solid rgba(255,255,255,.28)'
 const OMBRE = '0 8px 32px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.08)'
 let hote: HTMLElement | null = null
 
@@ -48,7 +57,9 @@ function ouvrirSuperpose(d: DemandeSuperpose): void {
   conteneur.style.cssText = [
     'all: initial', 'position: fixed', `top: ${MARGE}px`, `right: ${MARGE}px`, `bottom: ${MARGE}px`, 'left: auto',
     `width: min(${Math.round(d.largeur ?? LARGEUR)}px, calc(100vw - ${2 * MARGE}px))`, 'height: auto',
-    `border-radius: ${RAYON}px`, 'overflow: hidden', `box-shadow: ${OMBRE}`, 'background: #fff',
+    'box-sizing: border-box', `border: ${BORDURE}`,
+    `border-radius: ${RAYON}px`, 'overflow: hidden', `box-shadow: ${OMBRE}`, 'background: transparent',
+    `backdrop-filter: ${VITRE}`, `-webkit-backdrop-filter: ${VITRE}`,
     'z-index: 2147483647', 'display: block',
   ].map(r => `${r} !important`).join('; ')
   const racine = conteneur.attachShadow({ mode: 'closed' })
@@ -58,13 +69,15 @@ function ouvrirSuperpose(d: DemandeSuperpose): void {
     .cadre { position: absolute; inset: 0; display: flex; flex-direction: column;
       border-radius: ${RAYON}px; overflow: hidden; }
     iframe { flex: 1 1 auto; display: block; width: 100%; height: 100%; border: 0;
-      border-radius: ${RAYON}px; background: transparent; }
+      border-radius: ${RAYON}px; background: transparent; color-scheme: normal; }
   `
   const cadre = document.createElement('div')
   cadre.className = 'cadre'
   const cadreCarnet = document.createElement('iframe')
   cadreCarnet.src = d.adresse
   cadreCarnet.title = d.titre ?? 'Le Carnet du Trader'
+  // Fond transparent : la vitre du conteneur se voit à travers la page du Carnet
+  cadreCarnet.setAttribute('allowtransparency', 'true')
   // La dictée et le presse-papiers du Carnet marchent aussi dans la page
   cadreCarnet.allow = 'microphone; clipboard-read; clipboard-write'
   cadre.append(cadreCarnet)

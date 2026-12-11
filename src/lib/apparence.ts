@@ -45,6 +45,13 @@ export const HAUTEUR_COMPACT = 600
 export const LARGEUR_SUPERPOSE = 340
 export const MARGE_SUPERPOSE = 10
 export const RAYON_SUPERPOSE = 12
+// Effet vitre (Brice, 11/12/2026) : la carte se voit posée PAR-DESSUS la page.
+// Flou et saturation de ce qu'il y a derrière, posés sur le conteneur dans la
+// page hôte (content/carnet-superpose.ts, même accord vérifié par le test) ;
+// les fonds de la page du Carnet passent à 85 % (clair) et 84 % (sombre)
+// dans sidepanel/index.css.
+export const FLOU_SUPERPOSE = 20
+export const SATURATION_SUPERPOSE = 140
 
 // ── 11/12/2026 : la fenêtre détachée, 4e apparence ───────────────────────────
 // Mêmes clés que la 1.13.6 : une taille gardée à l'époque resservira.

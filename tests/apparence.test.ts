@@ -7,6 +7,7 @@ import {
   lireApparence, lireAdresse, adressePage, popupPourApparence, peutSuperposer, PAGE_CARNET,
   optionsMenuApparence, cheminBascule, LARGEUR_SUPERPOSE, MARGE_SUPERPOSE, RAYON_SUPERPOSE,
   lireFenetreSource, geometrieValide, GEOMETRIE_DEFAUT, APPARENCES,
+  FLOU_SUPERPOSE, SATURATION_SUPERPOSE,
 } from '../src/lib/apparence.ts'
 
 
@@ -224,6 +225,20 @@ test('superposé : une carte flottante (marges, coins arrondis, ombre), pas une 
   assert.match(page, /border-radius: \$\{RAYON\}px/)
   assert.match(page, /box-shadow/)
   assert.ok(!/height: 100vh|'top: 0'|'right: 0'/.test(page))
+})
+
+test('superposé : effet vitre (flou posé dans la page hôte, page du Carnet transparente et teintée)', () => {
+  const page = lire('src/content/carnet-superpose.ts')
+  assert.match(page, new RegExp(`const FLOU = ${FLOU_SUPERPOSE}\\n`))
+  assert.match(page, new RegExp(`const SATURATION = ${SATURATION_SUPERPOSE}\\n`))
+  assert.match(page, /`backdrop-filter: \$\{VITRE\}`, `-webkit-backdrop-filter: \$\{VITRE\}`/)
+  assert.match(page, /'background: transparent'/)
+  assert.ok(!/'background: #fff'/.test(page))
+  assert.match(page, /allowtransparency/)
+  const css = lire('src/sidepanel/index.css')
+  assert.match(css, /html\.apparence-superpose,\s*html\.apparence-superpose body \{\s*background: transparent;/)
+  assert.match(css, /html\.apparence-superpose \.sidebar-container \{\s*background-color: hsl\(var\(--background\) \/ 0\.85\);/)
+  assert.match(css, /html\.apparence-superpose\.dark \.sidebar-container \{\s*background-color: hsl\(var\(--background\) \/ 0\.84\);/)
 })
 
 test('#294768 : un nouveau clic sur l\'icône referme le Carnet (panneau suivi par un port, superposé basculé)', () => {
