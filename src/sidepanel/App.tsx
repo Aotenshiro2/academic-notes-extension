@@ -871,6 +871,7 @@ function App() {
             modeleEtude={settings?.modeleEtude ?? null}
             onChange={async () => { await loadData(); setNoteRefreshTrigger(Date.now()) }}
             onEtudeReservee={() => ecrans.ouvrir('mentorat')}
+            onAnalyze={handleOpenAnalyze}
             className="bg-background px-4 pt-1.5"
           />
         )}

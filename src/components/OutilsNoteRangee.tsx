@@ -1,13 +1,13 @@
 import { toast } from '../lib/toast'
 import React, { useEffect, useRef, useState } from 'react'
-import { Loader2, Sunrise, Sparkles, Lock, X } from 'lucide-react'
+import { Loader2, Sunrise, Sparkles, Lock, X, ChevronDown, FileText, ImageIcon, Bot } from 'lucide-react'
 import DolBar from '@/components/DolBar'
 import CarteTradesCaptures from '@/components/CarteTradesCaptures'
 import { lireCapturesDeLaNote } from '@/lib/lecture-captures-note'
 import storage from '@/lib/storage'
 import { etudierNote } from '@/lib/capture-ia'
 import { direQuotaEtude } from '@/lib/max-api'
-import { blocEtude, contenuAEtudier, noteAvecDol, noteAvecWarmup, noteEnrichieParEtude } from '@/lib/outils-note'
+import { blocEtude, choixApprofondir, contenuAEtudier, indexMenuApresTouche, noteAvecDol, noteAvecWarmup, noteEnrichieParEtude, type ChoixApprofondir } from '@/lib/outils-note'
 import { rappelWarmupAMontrer, ajouterNoteVue } from '@/lib/point-attention'
 import { t, type CleI18n } from '@/lib/i18n'
 import type { DolLevel } from '@/types/academic'
@@ -38,12 +38,15 @@ interface OutilsNoteRangeeProps {
   /** Monte quand la note change (bloc ajouté, trade rangé) : la carte des
    *  trades lus sur les captures se relit alors (1.13.1). */
   version?: number
+  /** Ouvre le panneau « Analyser » de l'en-tête (le même), proposé dans le
+   *  menu d'« Approfondir » (11/12/2026). Absent : le choix n'apparaît pas. */
+  onAnalyze?: () => void
   className?: string
 }
 
 const BOUTON = 'inline-flex items-center gap-1.5 px-2.5 py-1 [@media(max-width:400px)]:px-1.5 [@media(max-width:400px)]:gap-1 rounded-md text-[11px] font-medium transition-colors'
 
-export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, onChange, onEtudeReservee, version, className }: OutilsNoteRangeeProps) {
+export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, onChange, onEtudeReservee, version, onAnalyze, className }: OutilsNoteRangeeProps) {
   const [etudeEnCours, setEtudeEnCours] = useState(false)
 
   // La lecture des captures (1.13.1) : lancée par « Approfondir », à côté de
@@ -55,11 +58,14 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
   const [relu, setRelu] = useState(0)
   const apresChangement = async () => { await onChange(); setRelu(Date.now()) }
 
-  const lireCaptures = async () => {
+  const lireCaptures = async (signalerVide = false) => {
     if (lectureEnCours.current) return
     lectureEnCours.current = true
     try {
       const bilan = await lireCapturesDeLaNote(noteId, (fait, total) => setLectureCaptures({ fait, total }))
+      // Choix « Lire les captures » seul : un clic sans effet visible ferait
+      // croire à une panne, on dit qu'il n'y avait rien à lire.
+      if (signalerVide && bilan && bilan.total === 0) toast.info(t('note.choixCapturesRien'))
       if (bilan?.arret === 'quota') toast.info(t('captures.arretQuota'))
       // 1.13.5 : le lot ne se tait plus. Les captures non lues le disent, et
       // seront relues à la prochaine étude (sauf trop lourde ou refusée).
@@ -119,7 +125,9 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
   // l'académie et écrit la lecture DANS la note, contrairement à « Analyser »
   // qui envoie la note vers l'IA personnelle de l'élève. Volontairement à la
   // main : la lecture vaut le plus à la relecture, pas dans la seconde qui suit.
-  const approfondir = async () => {
+  // `avecCaptures` à false : le choix « Étudier le texte » du menu (11/12/2026),
+  // l'étude seule, sans la lecture des images qui suit d'habitude.
+  const approfondir = async (avecCaptures = true) => {
     if (etudeEnCours) return
     const full = await storage.getNote(noteId)
     if (!full) return
@@ -127,7 +135,7 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
     // Une note sans page d'origine (la « Séance du jj/mm » créée par le
     // coupe-circuit) n'a rien à étudier côté texte : on lit ses captures, sans
     // le message « pas de source » qui faisait croire à une panne (07/12/2026).
-    if (!full.url && full.messages?.some(m => m.type === 'image')) {
+    if (avecCaptures && !full.url && full.messages?.some(m => m.type === 'image')) {
       toast.info(t('captures.sansPage'))
       void lireCaptures()
       return
@@ -196,8 +204,68 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
       toast.error(t('note.etudeIndisponible'))
     } finally {
       setEtudeEnCours(false)
-      if (lireLesImages) void lireCaptures()
+      if (lireLesImages && avecCaptures) void lireCaptures()
     }
+  }
+
+  // Le menu d'« Approfondir » (Brice, 11/12/2026) : le clic propose les façons
+  // d'approfondir au lieu d'en lancer une. Se ferme au clic dehors, à Échap et
+  // après un choix ; flèches, Début et Fin pour s'y déplacer au clavier.
+  const [menuOuvert, setMenuOuvert] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const boutonRef = useRef<HTMLButtonElement>(null)
+  const itemsRef = useRef<Array<HTMLButtonElement | null>>([])
+  const choix = choixApprofondir(Boolean(onAnalyze))
+  const fermerMenu = (rendreFocus: boolean) => {
+    setMenuOuvert(false)
+    if (rendreFocus) boutonRef.current?.focus()
+  }
+  useEffect(() => {
+    if (!menuOuvert) return
+    itemsRef.current[0]?.focus()
+    const dehors = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOuvert(false)
+    }
+    const echap = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); setMenuOuvert(false); boutonRef.current?.focus() }
+    }
+    document.addEventListener('mousedown', dehors)
+    document.addEventListener('keydown', echap)
+    return () => {
+      document.removeEventListener('mousedown', dehors)
+      document.removeEventListener('keydown', echap)
+    }
+  }, [menuOuvert])
+  const toucheMenu = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Tab') { setMenuOuvert(false); return }
+    const courant = itemsRef.current.findIndex(el => el === document.activeElement)
+    const suivant = indexMenuApresTouche(courant, choix.length, e.key)
+    if (suivant === null) return
+    e.preventDefault()
+    itemsRef.current[suivant]?.focus()
+  }
+
+  // Chaque choix garde les gardes de son geste : l'étude passe par le serveur
+  // (droit et budget re-vérifiés), la lecture des captures seule est refusée ici
+  // quand le droit à l'étude est fermé, comme elle l'est derrière une étude refusée.
+  const choisir = (id: ChoixApprofondir) => {
+    fermerMenu(false)
+    if (id === 'tout') void approfondir(true)
+    else if (id === 'texte') void approfondir(false)
+    else if (id === 'captures') {
+      if (!etudeOuverte) {
+        toast.info(t('note.approfondirRefus'))
+        onEtudeReservee?.()
+        return
+      }
+      void lireCaptures(true)
+    } else onAnalyze?.()
+  }
+  const LIBELLES: Record<ChoixApprofondir, { titre: CleI18n; aide: CleI18n; icone: typeof Sparkles }> = {
+    tout: { titre: 'note.choixTout', aide: 'note.choixToutAide', icone: Sparkles },
+    texte: { titre: 'note.choixTexte', aide: 'note.choixTexteAide', icone: FileText },
+    captures: { titre: 'note.choixCaptures', aide: 'note.choixCapturesAide', icone: ImageIcon },
+    ia: { titre: 'note.choixIa', aide: 'note.choixIaAide', icone: Bot },
   }
 
   return (
@@ -241,10 +309,15 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
             sur la ligne à 360 px ; le texte complet et l'aide sont dans le title.
             Verrouillé, il reste visible (voir la fonction convertit mieux qu'un
             bouton absent) : le clic passe quand même, le serveur refuse et la vue
-            montre l'explication du forfait. */}
+            montre l'explication du forfait. Depuis le 11/12/2026, le clic ouvre
+            le menu des choix (au-dessus : la rangée est collée à la saisie). */}
+        <div ref={menuRef} className="relative">
         <button
-          onClick={() => { if (!etudeEnCours) void approfondir() }}
+          ref={boutonRef}
+          onClick={() => { if (!etudeEnCours) setMenuOuvert(o => !o) }}
           disabled={etudeEnCours}
+          aria-haspopup="menu"
+          aria-expanded={menuOuvert}
           className={`${BOUTON} ${
             etudeEnCours
               ? 'text-muted-foreground cursor-wait'
@@ -266,7 +339,40 @@ export default function OutilsNoteRangee({ noteId, etudeOuverte, modeleEtude, on
               ? <Sparkles size={13} className="flex-shrink-0" />
               : <Lock size={13} className="flex-shrink-0" />}
           {t('note.approfondirCourt')}
+          {!etudeEnCours && <ChevronDown size={11} className={`flex-shrink-0 opacity-60 transition-transform ${menuOuvert ? 'rotate-180' : ''}`} />}
         </button>
+        {menuOuvert && (
+          <div
+            role="menu"
+            aria-label={t('note.choixMenu')}
+            onKeyDown={toucheMenu}
+            className="absolute bottom-full right-0 mb-1 z-50 w-56 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-popover text-popover-foreground shadow-lg p-1"
+          >
+            {choix.map((c, i) => {
+              const { titre, aide, icone: Icone } = LIBELLES[c.id]
+              const verrou = c.premium && !etudeOuverte
+              return (
+                <button
+                  key={c.id}
+                  ref={el => { itemsRef.current[i] = el }}
+                  role="menuitem"
+                  tabIndex={-1}
+                  onClick={() => choisir(c.id)}
+                  className="w-full flex items-start gap-2 px-2 py-1.5 rounded-md text-left hover:bg-muted focus:bg-muted focus:outline-none"
+                >
+                  {verrou
+                    ? <Lock size={13} className="mt-0.5 flex-shrink-0 text-muted-foreground" />
+                    : <Icone size={13} className="mt-0.5 flex-shrink-0 text-foreground/70" />}
+                  <span className="min-w-0">
+                    <span className="block text-[12px] font-medium leading-tight">{t(titre)}</span>
+                    <span className="block text-[11px] leading-snug text-muted-foreground">{t(aide)}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+        </div>
       </div>
       {lectureCaptures && lectureCaptures.total > 0 && (
         <p className="mt-1 px-1 text-[11px] text-muted-foreground flex items-center gap-1.5" aria-live="polite">
