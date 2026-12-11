@@ -545,9 +545,11 @@ export const storage = {
 
   async getNotes(limit = 50, offset = 0): Promise<AcademicNote[]> {
     try {
-      // Tri par ID (= date de création) pour un ordre chronologique stable
+      // Par date de création, la plus récente d'abord. Plus par ID : les notes
+      // revenues du Journal ont un ID d'un autre format (uuid), et le tri par ID
+      // mélangeait l'historique (Brice, 11/12/2026).
       const notes = await db.notes
-        .orderBy('id')
+        .orderBy('timestamp')
         .reverse()
         .offset(offset)
         .limit(limit)
@@ -559,7 +561,7 @@ export const storage = {
         if (restored) {
           // Re-query after restoration
           return await db.notes
-            .orderBy('id')
+            .orderBy('timestamp')
             .reverse()
             .offset(offset)
             .limit(limit)
@@ -606,7 +608,7 @@ export const storage = {
         [...l].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)))
       const summaries: NoteSummary[] = []
       await db.notes
-        .orderBy('id')
+        .orderBy('timestamp')
         .reverse()
         .offset(offset)
         .limit(limit)
@@ -617,7 +619,7 @@ export const storage = {
         if (restored) {
           const retry: NoteSummary[] = []
           await db.notes
-            .orderBy('id')
+            .orderBy('timestamp')
             .reverse()
             .offset(offset)
             .limit(limit)

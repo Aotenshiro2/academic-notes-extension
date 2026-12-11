@@ -16,6 +16,7 @@ import TradeLienPopover, { texteDuLien } from './TradeLienPopover'
 import { texteR, nombreAffiche } from './TradePrevuBroker'
 import { complementPastillePrix } from '@/lib/lien-trade'
 import WarmupCard from './WarmupCard'
+import CarteFicheProposee from './CarteFicheProposee'
 import ConfirmDialog from './ConfirmDialog'
 import DolBar from './DolBar'
 import PlancheUT from './PlancheUT'
@@ -804,6 +805,9 @@ function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightbox
           </button>
         </div>
       )}
+      {/* La fiche de cours de la leçon, proposée en haut (Brice, 11/12/2026) */}
+      <CarteFicheProposee note={note} onAjoutee={async () => { await loadNote(); onNoteUpdate?.() }} />
+
       {tagPickerOpen && (
         <TagPickerPopup
           position={tagPickerPos}
