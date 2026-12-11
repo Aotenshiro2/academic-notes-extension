@@ -6,6 +6,7 @@ import { installerCaptureErreurs } from '@/lib/diagnostic-traces'
 import { CLE_DEMANDE_PANNEAU, type DemandePanneau } from '@/lib/demandes-panneau'
 import {
   CLE_APPARENCE, LARGEUR_SUPERPOSE, adressePage, lireApparence, peutSuperposer, popupPourApparence, type Apparence,
+  CLE_FENETRE_DETACHEE, CLE_GEOMETRIE, GEOMETRIE_DEFAUT, geometrieValide,
 } from '@/lib/apparence'
 import { PORT_PANNEAU } from '@/lib/presence-panneau'
 import {
@@ -51,7 +52,9 @@ async function openSidePanel(tabId: number): Promise<void> {
 //   action.onClicked ouvre la fenêtre de repli) ;
 // - compact : action.setPopup vers la page compacte (onClicked ne part plus) ;
 // - superposé : ni l'un ni l'autre, action.onClicked pose ou retire le Carnet
-//   dans la page.
+//   dans la page ;
+// - fenêtre détachée (11/12/2026) : ni l'un ni l'autre, action.onClicked
+//   ouvre la fenêtre, ou ramène au premier plan celle qui est ouverte.
 // L'apparence est gardée en mémoire pour décider pendant le geste, sans
 // attente (sidePanel.open et action.openPopup n'acceptent que le geste).
 let apparence: Apparence = 'panneau'
@@ -144,12 +147,72 @@ async function superposer(tab: chrome.tabs.Tab, action: 'basculer' | 'ouvrir'): 
   })
 }
 
+// ── 11/12/2026 : la fenêtre détachée, 4e apparence (lib/apparence.ts) ───────
+// Tant qu'elle est ouverte, l'icône, le raccourci, le clic droit et la bulle
+// la ramènent au premier plan au lieu d'en ouvrir une seconde. Son id est
+// gardé en mémoire et dans storage.session (pour le réveil suivant) ; la page
+// de la fenêtre le redit aussi (lib/onglet-cible, garderGeometrie).
+let fenetreDetachee: number | null = null
+const fenetreDetacheeLue: Promise<void> = chrome.storage.session.get(CLE_FENETRE_DETACHEE)
+  .then(lu => { if (typeof lu[CLE_FENETRE_DETACHEE] === 'number') fenetreDetachee = lu[CLE_FENETRE_DETACHEE] })
+  .catch(() => { /* navigateur sans storage.session : la mémoire seule */ })
+chrome.storage.onChanged.addListener((changes, zone) => {
+  if (zone !== 'session' || !(CLE_FENETRE_DETACHEE in changes)) return
+  const v = changes[CLE_FENETRE_DETACHEE].newValue
+  fenetreDetachee = typeof v === 'number' ? v : null
+})
+chrome.windows.onRemoved.addListener(id => {
+  if (id !== fenetreDetachee) return
+  fenetreDetachee = null
+  chrome.storage.session.remove(CLE_FENETRE_DETACHEE).catch(() => {})
+})
+
+/**
+ * Ouvre la fenêtre détachée (taille et position gardées), ou ramène au
+ * premier plan celle qui est ouverte. `source` : la fenêtre normale d'où
+ * vient la demande, que le Carnet visera.
+ */
+async function ouvrirFenetreDetachee(source: number | undefined): Promise<void> {
+  await fenetreDetacheeLue
+  if (fenetreDetachee !== null) {
+    try {
+      await chrome.windows.update(fenetreDetachee, { focused: true })
+      return
+    } catch {
+      fenetreDetachee = null // fermée entre-temps : on en ouvre une
+    }
+  }
+  let g = GEOMETRIE_DEFAUT
+  try {
+    g = geometrieValide((await chrome.storage.local.get(CLE_GEOMETRIE))[CLE_GEOMETRIE]) ?? GEOMETRIE_DEFAUT
+  } catch { /* taille par défaut */ }
+  const w = await chrome.windows.create({
+    url: chrome.runtime.getURL(adressePage('fenetre', source)),
+    type: 'popup',
+    focused: true,
+    ...g,
+  })
+  const id = w?.id
+  if (typeof id !== 'number') throw new Error('fenêtre détachée non créée')
+  fenetreDetachee = id
+  chrome.storage.session.set({ [CLE_FENETRE_DETACHEE]: id }).catch(() => {})
+  // Certains Chromium ignorent la taille passée à create (Edge sans tête,
+  // essai du 03/12) : on la repose, sans effet si elle est déjà bonne.
+  chrome.windows.update(id, g).catch(() => {})
+}
+
 /**
  * Ouvre le Carnet selon l'apparence. `basculer` : l'icône (re-cliquer ferme
  * le superposé) ; `ouvrir` : la bulle, le menu, le raccourci.
  */
 function ouvrirSelonApparence(tab: chrome.tabs.Tab, action: 'basculer' | 'ouvrir'): Promise<void> {
   const tabId = tab.id as number
+  if (apparence === 'fenetre') {
+    return ouvrirFenetreDetachee(tab.windowId).catch(error => {
+      console.warn('[SW] Fenêtre détachée non ouverte, panneau latéral :', error)
+      return openSidePanel(tabId)
+    })
+  }
   if (apparence === 'superpose' && peutSuperposer(tab.url)) {
     return superposer(tab, action).catch(error => {
       console.warn('[SW] Carnet non superposé, panneau latéral :', error)
@@ -513,7 +576,8 @@ chrome.commands.onCommand.addListener((command, tab) => {
 })
 
 // Clic sur l'icône. Reçu seulement quand le navigateur ne fait pas le travail
-// lui-même (1.13.9) : superposé (pose ou retire le Carnet dans la page), ou
+// lui-même (1.13.9) : superposé (pose ou retire le Carnet dans la page),
+// fenêtre détachée (l'ouvre ou la ramène au premier plan, 11/12/2026), ou
 // panneau sans setPanelBehavior / sans sidePanel (panneau ou fenêtre de repli).
 chrome.action.onClicked.addListener(async (tab) => {
   // 1.13.9, retouche (#294768) : panneau déjà ouvert dans cette fenêtre, le clic le referme
@@ -579,6 +643,21 @@ async function handleMessage(
           sendResponse({ ok: true })
         } catch (error) {
           console.warn('[SW] Carnet non superposé depuis le menu :', error)
+          sendResponse({ ok: false })
+        }
+        break
+      }
+
+      // 11/12/2026 : le menu d'apparence ouvre la fenêtre détachée (ou ramène
+      // celle qui est ouverte). `ok: false` : le Carnet appelant reste ouvert
+      // et dit « clique sur l'icône ».
+      case 'CARNET_APPARENCE_FENETRE': {
+        try {
+          const source = (message.payload as { windowId?: unknown } | undefined)?.windowId
+          await ouvrirFenetreDetachee(typeof source === 'number' ? source : undefined)
+          sendResponse({ ok: true })
+        } catch (error) {
+          console.warn('[SW] Fenêtre détachée non ouverte depuis le menu :', error)
           sendResponse({ ok: false })
         }
         break

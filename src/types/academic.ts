@@ -563,6 +563,8 @@ export type MessageType =
   | 'BULLE_CARNET_AFFICHER'
   // 1.13.9, retouche : le menu d'apparence demande le Carnet superposé dans l'onglet visé
   | 'CARNET_APPARENCE_SUPERPOSER'
+  // 11/12/2026 : le menu d'apparence ouvre la fenêtre détachée (ou ramène celle qui est ouverte)
+  | 'CARNET_APPARENCE_FENETRE'
   // Coupe-circuit, étape 1 : le panneau demande les positions ouvertes de TradingView
   | 'LIRE_POSITIONS_TV'
   // Coupe-circuit : poser ou retirer le voile quand le Carnet ne voit plus les positions

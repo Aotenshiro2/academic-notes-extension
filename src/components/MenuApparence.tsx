@@ -6,13 +6,15 @@ import { modePage } from '@/lib/onglet-cible'
 import { basculerApparence, preparerBascule, type ContexteBascule } from '@/lib/bascule-apparence'
 
 // 1.13.9, retouche : le bouton d'apparence de l'en-tête (là où était « Détacher »).
-// Un clic ouvre trois choix, l'apparence de cette page cochée ; un choix agit
+// Un clic ouvre quatre choix (la fenêtre détachée depuis le 11/12/2026),
+// l'apparence de cette page cochée ; un choix agit
 // tout de suite (lib/bascule-apparence.ts) et s'enregistre comme le réglage.
 
 const TITRES: Record<Apparence, CleI18n> = {
   panneau: 'reglages.apparencePanneau',
   compact: 'reglages.apparenceCompact',
   superpose: 'reglages.apparenceSuperpose',
+  fenetre: 'reglages.apparenceFenetre',
 }
 
 export default function MenuApparence() {

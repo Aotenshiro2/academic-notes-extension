@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import {
   lireApparence, lireAdresse, adressePage, popupPourApparence, peutSuperposer, PAGE_CARNET,
   optionsMenuApparence, cheminBascule, LARGEUR_SUPERPOSE, MARGE_SUPERPOSE, RAYON_SUPERPOSE,
+  lireFenetreSource, geometrieValide, GEOMETRIE_DEFAUT, APPARENCES,
 } from '../src/lib/apparence.ts'
 
 
@@ -17,6 +18,7 @@ test('rien de lisible : le panneau latéral, comme avant', () => {
   assert.equal(lireApparence(3), 'panneau')
   assert.equal(lireApparence('compact'), 'compact')
   assert.equal(lireApparence('superpose'), 'superpose')
+  assert.equal(lireApparence('fenetre'), 'fenetre')
 })
 
 test('l\'adresse de la page dit l\'apparence et l\'onglet hôte', () => {
@@ -37,6 +39,7 @@ test('seul le compact pose un popup d\'action ; les autres le retirent', () => {
   assert.equal(popupPourApparence('compact'), `${PAGE_CARNET}?mode=compact`)
   assert.equal(popupPourApparence('panneau'), '')
   assert.equal(popupPourApparence('superpose'), '')
+  assert.equal(popupPourApparence('fenetre'), '')
 })
 
 test('superposé : seulement sur une page web, hors boutiques d\'extensions', () => {
@@ -78,7 +81,7 @@ test('compact : la carte d\'activité n\'est plus collée en bas, la bulle d\'ai
   assert.match(lire('src/components/EmptyNoteView.tsx'), /carte-activite sticky/)
 })
 
-test('le bouton « Détacher » et sa fenêtre sont retirés', () => {
+test('le bouton « Détacher » reste retiré (la fenêtre revient comme apparence)', () => {
   const app = lire('src/sidepanel/App.tsx')
   const entete = lire('src/components/Header.tsx')
   assert.ok(!/detacher|rattacher|fenetre-detachee/.test(app))
@@ -87,13 +90,14 @@ test('le bouton « Détacher » et sa fenêtre sont retirés', () => {
 
 // ── 1.13.9, retouche : menu d'apparence dans l'en-tête, superposé en carte flottante
 
-test('menu d\'apparence : trois choix dans l\'ordre, celui de la page coché', () => {
+test('menu d\'apparence : quatre choix dans l\'ordre, celui de la page coché', () => {
   assert.deepEqual(optionsMenuApparence('compact'), [
     { apparence: 'panneau', coche: false },
     { apparence: 'compact', coche: true },
     { apparence: 'superpose', coche: false },
+    { apparence: 'fenetre', coche: false },
   ])
-  for (const a of ['panneau', 'compact', 'superpose'] as const) {
+  for (const a of ['panneau', 'compact', 'superpose', 'fenetre'] as const) {
     assert.equal(optionsMenuApparence(a).filter(o => o.coche).length, 1)
   }
 })
@@ -107,6 +111,87 @@ test('bascule : les six chemins, et rien pour la même apparence', () => {
   assert.deepEqual(cheminBascule('superpose', 'compact'), { ouvrir: 'popup', fermer: 'superpose' })
   assert.equal(cheminBascule('panneau', 'panneau'), null)
   assert.equal(cheminBascule('superpose', 'superpose'), null)
+})
+
+// ── 11/12/2026 : la fenêtre détachée, 4e apparence
+
+test('fenêtre détachée : vers elle et depuis elle, rien vers elle-même', () => {
+  assert.deepEqual(cheminBascule('panneau', 'fenetre'), { ouvrir: 'fenetre', fermer: 'fenetre' })
+  assert.deepEqual(cheminBascule('compact', 'fenetre'), { ouvrir: 'fenetre', fermer: 'fenetre' })
+  assert.deepEqual(cheminBascule('superpose', 'fenetre'), { ouvrir: 'fenetre', fermer: 'superpose' })
+  assert.deepEqual(cheminBascule('fenetre', 'panneau'), { ouvrir: 'panneau', fermer: 'fenetre' })
+  assert.deepEqual(cheminBascule('fenetre', 'compact'), { ouvrir: 'popup', fermer: 'fenetre' })
+  assert.deepEqual(cheminBascule('fenetre', 'superpose'), { ouvrir: 'superpose', fermer: 'fenetre' })
+  assert.equal(cheminBascule('fenetre', 'fenetre'), null)
+})
+
+test('fenêtre détachée : l\'adresse dit la fenêtre normale d\'origine', () => {
+  assert.equal(adressePage('fenetre'), `${PAGE_CARNET}?mode=fenetre`)
+  assert.equal(adressePage('fenetre', 7), `${PAGE_CARNET}?mode=fenetre&fenetre=7`)
+  assert.deepEqual(lireAdresse('?mode=fenetre&fenetre=7'), { mode: 'fenetre', onglet: null })
+  assert.equal(lireFenetreSource('?mode=fenetre&fenetre=7'), 7)
+  assert.equal(lireFenetreSource('?mode=fenetre'), null)
+  assert.equal(lireFenetreSource('?mode=fenetre&fenetre=abc'), null)
+  assert.equal(lireFenetreSource('?mode=fenetre&fenetre=-3'), null)
+  // Seulement dans la fenêtre détachée
+  assert.equal(lireFenetreSource('?mode=superpose&fenetre=7'), null)
+  assert.equal(lireFenetreSource(''), null)
+  // L'onglet hôte n'est lu que pour le superposé
+  assert.equal(adressePage('superpose', 42), `${PAGE_CARNET}?mode=superpose&onglet=42`)
+})
+
+test('fenêtre détachée : la taille et la position gardées sont relues prudemment', () => {
+  assert.deepEqual(GEOMETRIE_DEFAUT, { width: 420, height: 760 })
+  assert.deepEqual(geometrieValide({ width: 500.4, height: 800, left: 10.6, top: -20 }), { width: 500, height: 800, left: 11, top: -20 })
+  // Position incomplète : Chrome place la fenêtre lui-même
+  assert.deepEqual(geometrieValide({ width: 500, height: 800, left: 10 }), { width: 500, height: 800 })
+  for (const v of [null, undefined, 'x', {}, { width: 100, height: 800 }, { width: 500, height: 100 }, { width: 50000, height: 800 }, { width: NaN, height: 800 }]) {
+    assert.equal(geometrieValide(v), null, JSON.stringify(v))
+  }
+})
+
+test('fenêtre détachée : le service worker l\'ouvre en popup ou ramène celle qui est ouverte', () => {
+  const sw = lire('src/background/service-worker.ts')
+  const corps = sw.slice(sw.indexOf('async function ouvrirFenetreDetachee'))
+  // Déjà ouverte : ramenée au premier plan, avant toute création
+  assert.ok(corps.indexOf('chrome.windows.update(fenetreDetachee, { focused: true })') < corps.indexOf('chrome.windows.create('))
+  assert.match(corps, /adressePage\('fenetre', source\)/)
+  assert.match(corps, /type: 'popup'/)
+  assert.match(corps, /geometrieValide\(/)
+  assert.match(sw, /chrome\.windows\.onRemoved\.addListener/)
+  // L'icône, le raccourci, le clic droit et la bulle passent par ouvrirSelonApparence
+  assert.match(sw, /if \(apparence === 'fenetre'\) \{\s*return ouvrirFenetreDetachee\(tab\.windowId\)/)
+  // Le menu d'apparence la demande au service worker
+  assert.match(sw, /case 'CARNET_APPARENCE_FENETRE':/)
+  assert.match(lire('src/lib/bascule-apparence.ts'), /type: 'CARNET_APPARENCE_FENETRE'/)
+  // L'icône ne doit ouvrir ni popup ni panneau : action.onClicked reçoit le clic
+  assert.match(sw, /openPanelOnActionClick: apparence === 'panneau'/)
+})
+
+test('fenêtre détachée : elle vise la fenêtre du navigateur, pas la sienne', () => {
+  const cible = lire('src/lib/onglet-cible.ts')
+  assert.match(cible, /export function estFenetre\(\)/)
+  assert.match(cible, /getLastFocused\(\{ windowTypes: \['normal'\] \}\)/)
+  assert.match(cible, /chrome\.windows\.onBoundsChanged\?\.addListener/)
+  const app = lire('src/sidepanel/App.tsx')
+  assert.match(app, /suivreFenetreNormale\(/)
+  assert.match(app, /garderGeometrie\(\)/)
+  assert.match(app, /if \(estSuperpose\(\) \|\| estFenetre\(\)\) return await capturerFenetreCible/)
+  // Elle prend les demandes du clic droit de toutes les fenêtres
+  assert.match(lire('src/lib/use-demandes-panneau.ts'), /fenetre = estFenetre\(\) \? null :/)
+})
+
+test('chaque apparence a son libellé dans le menu, les réglages, en français et en anglais', () => {
+  const menu = lire('src/components/MenuApparence.tsx')
+  const reglages = lire('src/components/ApparenceReglages.tsx')
+  const i18n = lire('src/lib/i18n.ts')
+  for (const a of APPARENCES) {
+    assert.match(menu, new RegExp(`\\b${a}: 'reglages\\.apparence`), a)
+    assert.match(reglages, new RegExp(`\\b${a}: \\{ titre: 'reglages\\.apparence`), a)
+  }
+  assert.equal(i18n.split("'reglages.apparenceFenetre':").length - 1, 2)
+  assert.equal(i18n.split("'reglages.apparenceFenetreDesc':").length - 1, 2)
+  assert.ok(!/\u2014/.test(i18n.slice(i18n.indexOf("'reglages.apparenceFenetre'"), i18n.indexOf("'reglages.apparenceFenetre'") + 400)))
 })
 
 test('bascule : la nouvelle apparence s\'ouvre pendant le geste, avant toute attente', () => {
