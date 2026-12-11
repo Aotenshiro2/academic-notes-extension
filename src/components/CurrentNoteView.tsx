@@ -1,7 +1,7 @@
 import { toast } from '../lib/toast'
 import { t, tp, locale, type CleI18n } from '@/lib/i18n'
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Edit3, Check, X, Plus, Crosshair, Moon, Sparkles, Loader2, Trash2, Link2 } from 'lucide-react'
+import { Edit3, Check, X, Plus, Crosshair, Moon, Loader2, Trash2, Link2 } from 'lucide-react'
 import storage from '@/lib/storage'
 import { sanitizeHtml } from '@/lib/sanitize'
 import ImageLightbox from './ImageLightbox'
@@ -17,6 +17,7 @@ import { texteR, nombreAffiche } from './TradePrevuBroker'
 import { complementPastillePrix } from '@/lib/lien-trade'
 import WarmupCard from './WarmupCard'
 import CarteFicheProposee from './CarteFicheProposee'
+import MenuNote from './MenuNote'
 import ConfirmDialog from './ConfirmDialog'
 import DolBar from './DolBar'
 import PlancheUT from './PlancheUT'
@@ -710,36 +711,17 @@ function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightbox
             >
               <Edit3 size={13} />
             </button>
-            {/* Sans tag posé, le « + tag » vit ICI (au survol du titre) : la
-                rangée de tags vide réservait ~40 px de blanc sous l'en-tête
-                (retour Brice 28/08) */}
-            {note.tags.length === 0 && (
-              <button
-                onClick={e => {
-                  const rect = e.currentTarget.getBoundingClientRect()
-                  setTagPickerPos({ top: rect.top, bottom: rect.bottom, left: rect.left + rect.width / 2 })
-                  setTagPickerOpen(true)
-                }}
-                className="flex items-center gap-0.5 px-1.5 py-0.5 text-[11px] text-muted-foreground/60 hover:text-primary rounded-full hover:bg-muted transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 flex-shrink-0"
-                title={t('note.ajouterTag')}
-                aria-label={t('note.ajouterTag')}
-              >
-                <Plus size={10} />
-                <span>{t('note.tag')}</span>
-              </button>
-            )}
-            {note.tags.length === 0 && (
-              <button
-                onClick={handleTagsAuto}
-                disabled={tagsAutoEnCours}
-                className="flex items-center gap-0.5 px-1.5 py-0.5 text-[11px] text-muted-foreground/60 hover:text-primary rounded-full hover:bg-muted transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 flex-shrink-0 disabled:opacity-100"
-                title={t('note.tagsAutoPropose')}
-                aria-label={t('note.tagsAuto')}
-              >
-                {tagsAutoEnCours ? <Loader2 size={10} className="animate-spin" /> : <Sparkles size={10} />}
-                <span>{t('note.tagsAutoCourt')}</span>
-              </button>
-            )}
+            <MenuNote
+              tags={note.tags}
+              onRetirerTag={handleRemoveTag}
+              onAjouterTag={rect => {
+                setTagPickerPos({ top: rect.top, bottom: rect.bottom, left: rect.left + rect.width / 2 })
+                setTagPickerOpen(true)
+              }}
+              onTagsAuto={handleTagsAuto}
+              tagsAutoEnCours={tagsAutoEnCours}
+              onRenommer={() => { setTitleDraft(note.title); setEditingTitle(true) }}
+            />
             <button
               onClick={e => {
                 const rect = e.currentTarget.getBoundingClientRect()
@@ -760,51 +742,6 @@ function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightbox
         )}
       </div>
 
-      {/* Tags de note — même taxonomie que les tags de messages (picker journal).
-          La rangée n'existe QUE s'il y a des tags : vide, elle réservait ~40 px
-          de blanc sous l'en-tête (le « + tag » vit alors dans la ligne de titre) */}
-      {note.tags.length > 0 && (
-        <div className="group/notetags flex flex-wrap items-center gap-1.5 pb-1">
-          {note.tags.map((tag) => (
-            <span
-              key={tag}
-              className="group flex items-center gap-1 px-2 py-0.5 text-xs bg-muted text-muted-foreground rounded-full"
-            >
-              #{tag}
-              <button
-                onClick={() => handleRemoveTag(tag)}
-                className="opacity-0 group-hover:opacity-100 hover:text-red-500 leading-none"
-                title={t('note.retirerTag')}
-                aria-label={t('note.retirerTagNomme', { tag })}
-              >
-                <X size={9} />
-              </button>
-            </span>
-          ))}
-          <button
-            onClick={e => {
-              const rect = e.currentTarget.getBoundingClientRect()
-              setTagPickerPos({ top: rect.top, bottom: rect.bottom, left: rect.left + rect.width / 2 })
-              setTagPickerOpen(true)
-            }}
-            className="flex items-center gap-0.5 px-2 py-0.5 text-xs text-muted-foreground/60 hover:text-primary rounded-full hover:bg-muted transition-colors opacity-0 group-hover/notetags:opacity-100 focus-visible:opacity-100"
-            title={t('note.ajouterTag')}
-          >
-            <Plus size={10} />
-            <span>{t('note.tag')}</span>
-          </button>
-          <button
-            onClick={handleTagsAuto}
-            disabled={tagsAutoEnCours}
-            className="flex items-center gap-0.5 px-2 py-0.5 text-xs text-muted-foreground/60 hover:text-primary rounded-full hover:bg-muted transition-colors opacity-0 group-hover/notetags:opacity-100 focus-visible:opacity-100 disabled:opacity-100"
-            title={t('note.tagsAutoComplete')}
-            aria-label={t('note.tagsAuto')}
-          >
-            {tagsAutoEnCours ? <Loader2 size={10} className="animate-spin" /> : <Sparkles size={10} />}
-            <span>{t('note.auto')}</span>
-          </button>
-        </div>
-      )}
       {/* La fiche de cours de la leçon, proposée en haut (Brice, 11/12/2026) */}
       <CarteFicheProposee note={note} onAjoutee={async () => { await loadNote(); onNoteUpdate?.() }} />
 
