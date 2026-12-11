@@ -8,6 +8,7 @@
 // blocs avec captureUT, uniteTemps, etapeRoutine et metadata (branche
 // journal-du-jour du Journal), puis actionPosition, auto et les tags du bloc.
 import type { NoteMessage, NoteMessageType } from '../types/academic'
+import { srcImage } from './src-image.ts'
 
 const AUTOS = new Set(['lancement', 'cloture'])
 const ACTIONS = new Set(['ouverture', 'renfort', 'partielle', 'stop', 'tp', 'cloture'])
@@ -17,10 +18,13 @@ export function messageRestaure(m: any, maintenant: () => number = Date.now, nou
   const id = typeof m?.extensionMessageId === 'string' && m.extensionMessageId
     ? m.extensionMessageId
     : typeof m?.id === 'string' && m.id ? m.id : nouvelId()
+  const type = (m?.type ?? 'text') as NoteMessageType
+  // Bloc image : le Journal rend du HTML, le Carnet veut l'adresse seule (lib/src-image)
+  const brut = m?.content ?? ''
   const bloc: NoteMessage = {
     id,
-    type: (m?.type ?? 'text') as NoteMessageType,
-    content: m?.content ?? '',
+    type,
+    content: type === 'image' || type === 'screenshot' || type === 'capture' ? srcImage(brut) : brut,
     timestamp: m?.createdAt ? new Date(m.createdAt).getTime() : typeof m?.timestamp === 'number' ? m.timestamp : maintenant(),
   }
   if (Array.isArray(m?.tags)) {

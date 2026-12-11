@@ -1,5 +1,6 @@
 import { toast } from '../lib/toast'
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react'
+import { srcImage } from '@/lib/src-image'
 import { Save, X, Trash2, GripVertical, ChevronUp, FileText, Tag, Pencil, CheckSquare, Check, Crosshair, GraduationCap } from 'lucide-react'
 import { sanitizeHtml } from '@/lib/sanitize'
 import { formatSmartDate } from '@/lib/date-utils'
@@ -184,7 +185,7 @@ function MessageBlock({
     // For standalone image messages, open lightbox
     if (message.type !== 'text' && message.type !== 'meta' && onImageClick) {
       e.stopPropagation()
-      onImageClick(message.content)
+      onImageClick(srcImage(message.content))
       return
     }
 
@@ -317,7 +318,7 @@ function MessageBlock({
             (poubelles, pastille, poignée, « + tag », bande d'insertion) :
             elles apparaissent d'un coup, sans couche. */}
         <img
-          src={message.content}
+          src={srcImage(message.content)}
           alt={message.metadata?.alt || 'Image'}
           loading="lazy"
           decoding="async"

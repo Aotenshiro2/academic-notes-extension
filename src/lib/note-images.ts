@@ -1,4 +1,5 @@
 import type { AcademicNote } from '@/types/academic'
+import { srcImage } from './src-image'
 
 /**
  * Toutes les images d'une note, dans l'ordre d'affichage, pour la visionneuse.
@@ -14,7 +15,7 @@ export function collectNoteImages(note: AcademicNote): string[] {
 
   note.messages?.forEach(msg => {
     if (msg.type === 'image' || msg.type === 'screenshot' || msg.type === 'capture') {
-      imgs.push(msg.content)
+      imgs.push(srcImage(msg.content))
     } else if (msg.type === 'text') {
       const matches = msg.content.matchAll(/<img[^>]+src=["']([^"']+)["']/gi)
       for (const m of matches) {
