@@ -5,7 +5,7 @@
 // fenêtre.
 import { useEffect, useRef } from 'react'
 import { CLE_DEMANDE_PANNEAU, cleDemande, demandeValide, type DemandePanneau } from './demandes-panneau'
-import { estSuperpose, idOngletCible } from './onglet-cible'
+import { estFenetre, estSuperpose, idOngletCible } from './onglet-cible'
 
 export function useDemandesPanneau(traiter: (demande: DemandePanneau) => Promise<void> | void): void {
   // Toujours la dernière version du traitement : il lit la note ouverte
@@ -44,7 +44,9 @@ export function useDemandesPanneau(traiter: (demande: DemandePanneau) => Promise
 
     void (async () => {
       try {
-        fenetre = (await chrome.windows.getCurrent()).id ?? null
+        // Fenêtre détachée (11/12/2026) : elle prend les demandes de toutes
+        // les fenêtres du navigateur (elle n'a pas de page à elle)
+        fenetre = estFenetre() ? null : (await chrome.windows.getCurrent()).id ?? null
       } catch { /* fenêtre inconnue : on ne filtre pas */ }
       if (!actif) return
       chrome.storage.onChanged.addListener(surChangement)

@@ -52,6 +52,12 @@ function ouvrir(cible: CheminBascule['ouvrir'], ctx: ContexteBascule): Promise<u
     void chrome.action.setPopup({ popup: adressePage('compact') }).catch(() => { /* reposé par le service worker */ })
     return action.openPopup.call(chrome.action, ctx.windowId !== undefined ? { windowId: ctx.windowId } : undefined)
   }
+  if (cible === 'fenetre') {
+    // Fenêtre détachée (11/12/2026) : le service worker l'ouvre, ou ramène
+    // celle qui est déjà ouverte, et garde son id
+    return chrome.runtime.sendMessage({ type: 'CARNET_APPARENCE_FENETRE', payload: { windowId: ctx.windowId } })
+      .then((r: { ok?: boolean } | undefined) => { if (!r?.ok) throw new Error('fenêtre détachée non ouverte') })
+  }
   // Superposé : le service worker connaît l'adresse et les textes, il pose le Carnet dans l'onglet
   return chrome.runtime.sendMessage({ type: 'CARNET_APPARENCE_SUPERPOSER', tabId: ctx.tabId })
     .then((r: { ok?: boolean } | undefined) => { if (!r?.ok) throw new Error('page sans superposé') })

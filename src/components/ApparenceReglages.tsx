@@ -5,12 +5,13 @@ import { APPARENCES, CLE_APPARENCE, lireApparence, type Apparence } from '@/lib/
 
 // 1.13.9 : « Apparence du Carnet » (lib/apparence.ts). Lu à l'ouverture des
 // réglages, écrit au geste ; le service worker suit le changement et pose ce
-// que fait l'icône (panneau, popup compact, superposé).
+// que fait l'icône (panneau, popup compact, superposé, fenêtre détachée).
 
 const LIBELLES: Record<Apparence, { titre: CleI18n; aide: CleI18n }> = {
   panneau: { titre: 'reglages.apparencePanneau', aide: 'reglages.apparencePanneauDesc' },
   compact: { titre: 'reglages.apparenceCompact', aide: 'reglages.apparenceCompactDesc' },
   superpose: { titre: 'reglages.apparenceSuperpose', aide: 'reglages.apparenceSuperposeDesc' },
+  fenetre: { titre: 'reglages.apparenceFenetre', aide: 'reglages.apparenceFenetreDesc' },
 }
 
 export default function ApparenceReglages() {

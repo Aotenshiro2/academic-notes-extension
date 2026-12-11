@@ -42,7 +42,10 @@ import { useTradesDeLaPage } from '@/lib/use-trades-page'
 import TradesDeLaPage from '@/components/TradesDeLaPage'
 import PositionsTradingView from '@/components/PositionsTradingView'
 import { selectionEnHtml, ligneSource, type DemandePanneau } from '@/lib/demandes-panneau'
-import { estSuperpose, ongletCible, idOngletCible, capturerFenetreCible, fermerSuperpose } from '@/lib/onglet-cible'
+import {
+  estSuperpose, estFenetre, ongletCible, idOngletCible, capturerFenetreCible, fermerSuperpose,
+  suivreFenetreNormale, garderGeometrie,
+} from '@/lib/onglet-cible'
 import type { AcademicNote, NoteSummary, NoteFolder, Settings as SettingsType } from '@/types/academic'
 
 // L'onglet visé par une demande du menu du clic droit (1.9.1) ; sans elle,
@@ -113,6 +116,11 @@ function App() {
     loadData()
     loadCurrentPageInfo()
 
+    // Fenêtre détachée (11/12/2026) : elle suit la fenêtre du navigateur qui
+    // prend le focus et garde sa taille et sa position (sans effet ailleurs)
+    const arreterSuivi = suivreFenetreNormale(() => { loadCurrentPageInfo() })
+    const arreterGeometrie = garderGeometrie()
+
     // Signaler que le sidepanel est ouvert
     chrome.storage.session.set({ sidePanelOpen: true })
 
@@ -170,6 +178,8 @@ function App() {
 
     // Cleanup
     return () => {
+      arreterSuivi()
+      arreterGeometrie()
       chrome.runtime.onMessage.removeListener(handleMessage)
       chrome.tabs.onActivated.removeListener(handleTabActivated)
       chrome.tabs.onUpdated.removeListener(handleTabUpdated)
@@ -419,7 +429,8 @@ function App() {
     try {
       // 1.13.9, superposé : la capture vise la fenêtre de l'onglet hôte, le
       // Carnet retiré de la page le temps de la photo. Ailleurs : inchangé.
-      if (estSuperpose()) return await capturerFenetreCible({ format: 'jpeg', quality: 85 })
+      // Fenêtre détachée : la fenêtre du navigateur, pas celle du Carnet.
+      if (estSuperpose() || estFenetre()) return await capturerFenetreCible({ format: 'jpeg', quality: 85 })
       const response = await chrome.runtime.sendMessage({ type: 'CAPTURE_SCREENSHOT' })
       return response?.dataUrl || null
     } catch (error) {
