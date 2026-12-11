@@ -7,6 +7,7 @@ import { sanitizeHtml } from '@/lib/sanitize'
 import ImageLightbox from './ImageLightbox'
 import MessageBlock from './MessageBlock'
 import MessageDetailPanel from './MessageDetailPanel'
+import { idTexteEnTeteDeCours } from '@/lib/presentation-bloc'
 import TagPickerPopup from './TagPickerPopup'
 import NotationPopover from './NotationPopover'
 import CooldownPopover from './CooldownPopover'
@@ -1045,6 +1046,8 @@ function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightbox
             // capture bar ajoute déjà en fin de fil
             const visibleMessages = (note.messages ?? []).filter(m => !(m.type === 'meta' && !showMeta))
             const lastVisibleId = visibleMessages.length > 0 ? visibleMessages[visibleMessages.length - 1].id : null
+            // Note de cours : son texte principal en tête s'affiche en carte (11/12/2026)
+            const idTeteDeCours = idTexteEnTeteDeCours(note)
 
             const blocDuFil = (message: NoteMessage) => {
               const tRef = message.tradeRef
@@ -1062,6 +1065,7 @@ function CurrentNoteView({ noteId, onNoteUpdate, refreshTrigger, initialLightbox
                   onTagsUpdate={loadNote}
                   onImageClick={handleImageClick}
                   onOpenPanel={() => setPanelMessage(message)}
+                  enTeteDeCours={message.id === idTeteDeCours}
                   selectionMode={selection !== null}
                   selected={selection?.has(message.id) ?? false}
                   selectable={selectionnable}
