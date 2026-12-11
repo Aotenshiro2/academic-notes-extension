@@ -48,6 +48,11 @@ export interface NoteMessage {
      *  bloc `text` — donc modifiable, exportable, synchronisé — mais il est
      *  rendu avec son titre et son accent, comme les anciennes cartes. */
     bloc?: 'points-cles' | 'resume' | 'fiche-lecon'
+    /** Qui a écrit le bloc (11/12/2026) : 'carnet' = produit par le Carnet
+     *  (capture intelligente, capture de page ou de sélection, transcription).
+     *  Absent = écrit ou collé par l'élève. Décide de l'affichage d'un long
+     *  texte : carte à la ChatGPT ou tuile compacte (lib/presentation-bloc.ts). */
+    origine?: 'carnet'
     /** La fiche de cours cachée posée par la capture intelligente sur une
      *  leçon de l'Académie (05/12/2026, voir lib/fiche-lecon.ts) : son id,
      *  son état et sa date, pour dire « Brouillon » et dater la version. */

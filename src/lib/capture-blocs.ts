@@ -146,17 +146,19 @@ export async function poserBlocsDeCapture(
   }
 
   // 4. La page. Bloc à part, donc retouchable sans toucher au reste.
+  // `origine: 'carnet'` (11/12/2026) : un long texte produit par le Carnet
+  // s'affiche en carte lisible, pas en tuile comme un collage (presentation-bloc).
   if (page.content?.trim()) {
-    await storage.addMessageToNote(noteId, { type: 'text', content: page.content })
+    await storage.addMessageToNote(noteId, { type: 'text', content: page.content, metadata: { origine: 'carnet' } })
   }
 
   // 5. La transcription de la vidéo (YouTube), façon Glasp : des paragraphes
   // ouverts par un horodatage cliquable qui ramène au moment de la vidéo.
-  // Bloc à part — assez long pour se replier en tuile, dont le titre est le
-  // premier <strong> du HTML : « Transcription (…) ».
+  // Bloc à part, affiché en carte (produit par le Carnet), dont le titre est
+  // le premier <strong> du HTML : « Transcription (…) ».
   const transcriptionHtml = page.extras?.transcriptionHtml
   if (typeof transcriptionHtml === 'string' && transcriptionHtml.trim()) {
-    await storage.addMessageToNote(noteId, { type: 'text', content: transcriptionHtml })
+    await storage.addMessageToNote(noteId, { type: 'text', content: transcriptionHtml, metadata: { origine: 'carnet' } })
   }
 }
 

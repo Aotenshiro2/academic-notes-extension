@@ -1,8 +1,9 @@
 import { toast } from '../lib/toast'
-import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react'
+import React, { useState, useRef, useCallback, useMemo, useEffect, useLayoutEffect } from 'react'
 import { srcImage } from '@/lib/src-image'
-import { Save, X, Trash2, GripVertical, ChevronUp, FileText, Tag, Pencil, CheckSquare, Check, Crosshair, GraduationCap } from 'lucide-react'
+import { Save, X, Trash2, GripVertical, ChevronUp, FileText, Tag, Pencil, CheckSquare, Check, Crosshair, GraduationCap, Maximize2, Minimize2, Copy, BookOpen, Sparkles } from 'lucide-react'
 import { sanitizeHtml } from '@/lib/sanitize'
+import { presentationBloc, titreEnTete, texteBrut, estTexteDuCarnet } from '@/lib/presentation-bloc'
 import { formatSmartDate } from '@/lib/date-utils'
 import storage from '@/lib/storage'
 import TagPickerPopup from './TagPickerPopup'
@@ -10,7 +11,8 @@ import ConfirmDialog from './ConfirmDialog'
 import { t } from '@/lib/i18n'
 import type { NoteMessage } from '@/types/academic'
 
-const COLLAPSE_THRESHOLD = 800 // characters of plain text
+/** Hauteur de la carte repliée (environ 7 lignes de texte), en pixels */
+const HAUTEUR_CARTE = 176
 
 interface MessageBlockProps {
   message: NoteMessage
@@ -29,6 +31,8 @@ interface MessageBlockProps {
   onToggleSelect?: () => void
   /** Absent = pas d'entrée « Sélectionner des blocs » dans la pastille */
   onEnterSelection?: () => void
+  /** Premier texte d'une note de cours : affiché en carte (lib/presentation-bloc.ts) */
+  enTeteDeCours?: boolean
 }
 
 function MessageBlock({
@@ -44,7 +48,8 @@ function MessageBlock({
   selected = false,
   selectable = true,
   onToggleSelect,
-  onEnterSelection
+  onEnterSelection,
+  enTeteDeCours = false
 }: MessageBlockProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -57,22 +62,49 @@ function MessageBlock({
   const [tagHint, setTagHint] = useState<{ top: number; bottom: number; left: number } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
+  // Carte à la ChatGPT : dépliée en entier, contenu plus haut que la carte
+  // repliée (fondu + « Agrandir »), texte copié il y a un instant
+  const [deplie, setDeplie] = useState(false)
+  const [deborde, setDeborde] = useState(false)
+  const [copie, setCopie] = useState(false)
+  const carteRef = useRef<HTMLDivElement>(null)
+  const finEnCours = useRef(false)
 
-  // Detect if this text message is long enough to collapse
-  const { isLongText, plainText, estimatedLines } = useMemo(() => {
-    if (message.type !== 'text') return { isLongText: false, plainText: '', estimatedLines: 0 }
+  // Comment s'affiche ce texte (11/12/2026, lib/presentation-bloc.ts) :
+  // - tuile compacte (à la Claude) pour un long texte collé par l'élève ;
+  // - carte pleine largeur (à la ChatGPT) pour un long texte produit par le
+  //   Carnet ou en tête d'une note de cours ;
+  // - la fiche de cours d'une leçon ne se replie jamais : c'est la
+  //   découverte, elle doit se voir d'emblée (retour Brice, 05/12/2026).
+  const { presentation, plainText, estimatedLines } = useMemo(() => {
+    if (message.type !== 'text') return { presentation: 'normal' as const, plainText: '', estimatedLines: 0 }
     // Decode HTML entities + strip tags via a temporary element
     const tmp = document.createElement('div')
     tmp.innerHTML = message.content
     const plain = (tmp.textContent || tmp.innerText || '').trim()
     return {
-      // La fiche de cours d'une leçon ne se replie jamais en vignette : c'est
-      // la découverte, elle doit se voir d'emblée (retour Brice, 05/12/2026).
-      isLongText: plain.length > COLLAPSE_THRESHOLD && message.metadata?.bloc !== 'fiche-lecon',
+      presentation: presentationBloc(message, plain.length, enTeteDeCours),
       plainText: plain,
       estimatedLines: Math.ceil(plain.length / 80)
     }
-  }, [message.content, message.type, message.metadata?.bloc])
+  }, [message, enTeteDeCours])
+  const isLongText = presentation === 'tuile'
+  const enCarte = presentation === 'carte'
+  const titreCarte = enCarte ? titreEnTete(message.content) : null
+
+  // La carte repliée ne montre le fondu et « Agrandir » que si le texte
+  // dépasse vraiment sa hauteur (mesuré, la largeur du panneau varie).
+  useLayoutEffect(() => {
+    if (!enCarte) return
+    const el = contentRef.current
+    if (!el) return
+    const mesurer = () => setDeborde(el.scrollHeight > HAUTEUR_CARTE + 8)
+    mesurer()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(mesurer)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [enCarte, message.content])
 
   const startEditing = useCallback(() => {
     if (message.type !== 'text') return
@@ -110,17 +142,35 @@ function MessageBlock({
     setIsCollapsed(true)
   }, [originalContent])
 
+  // Carte : l'édition sur place se termine par Échap ou un clic en dehors,
+  // et ENREGISTRE (comme ChatGPT, pas de bouton Sauver). Rien n'est écrit si
+  // le texte n'a pas changé ; le verrou évite la double écriture Échap + blur.
+  const terminerEdition = useCallback(async () => {
+    if (finEnCours.current || !contentRef.current) return
+    if (sanitizeHtml(contentRef.current.innerHTML) === sanitizeHtml(originalContent)) {
+      setIsEditing(false)
+      return
+    }
+    finEnCours.current = true
+    try {
+      await saveChanges()
+    } finally {
+      finEnCours.current = false
+    }
+  }, [originalContent, saveChanges])
+
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       if (pickerOpen) return
       e.preventDefault()
-      cancelEditing()
+      if (enCarte) void terminerEdition()
+      else cancelEditing()
     }
     if (e.key === 's' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault()
       saveChanges()
     }
-  }, [cancelEditing, saveChanges])
+  }, [cancelEditing, saveChanges, enCarte, terminerEdition, pickerOpen])
 
   // Confirmation via une vraie boîte de l'app (jamais `confirm()` natif : le
   // navigateur laisse l'utilisateur cocher « ne plus afficher », ce qui rendait
@@ -380,6 +430,177 @@ function MessageBlock({
     )
   }
 
+  // Carte pleine largeur à la ChatGPT (11/12/2026, retour Brice) : pour un
+  // long texte que le Carnet a produit (capture, transcription, étude) ou en
+  // tête d'une note de cours. On lit d'emblée ~7 lignes puis un fondu ;
+  // « Agrandir » déplie sur place ; un clic dans le texte le modifie là où
+  // on a cliqué ; Échap ou un clic en dehors enregistre.
+  if (enCarte) {
+    const plie = !deplie && !isEditing
+    const libelle = titreCarte || (estTexteDuCarnet(message) ? t('bloc.texteDuCarnet') : '')
+
+    const ouvrirEditionIci = (e: React.MouseEvent) => {
+      const cible = e.target as HTMLElement
+      // Une image ouvre la visionneuse, un lien (horodatage d'une
+      // transcription) garde son geste
+      if (cible.tagName === 'IMG') return handleClick(e)
+      if (isReadOnly || isEditing || cible.closest('a')) return
+      // Une sélection en cours (pour copier un passage) n'ouvre pas l'édition
+      const sel = window.getSelection()
+      if (sel && !sel.isCollapsed) return
+      const { clientX, clientY } = e
+      setOriginalContent(message.content)
+      setIsEditing(true)
+      setTimeout(() => {
+        const el = contentRef.current
+        if (!el) return
+        el.focus()
+        // Curseur posé là où l'élève a cliqué, pas au début du texte
+        const range = document.caretRangeFromPoint?.(clientX, clientY)
+        if (range && el.contains(range.startContainer)) {
+          const s = window.getSelection()
+          s?.removeAllRanges()
+          s?.addRange(range)
+        }
+      }, 0)
+    }
+
+    const surSortie = (e: React.FocusEvent) => {
+      if (!isEditing || pickerOpen) return
+      const vers = e.relatedTarget as Node | null
+      if (vers && carteRef.current?.contains(vers)) return
+      void terminerEdition()
+    }
+
+    const copier = async (e: React.MouseEvent) => {
+      e.stopPropagation()
+      try {
+        await navigator.clipboard.writeText(texteBrut(message.content))
+        setCopie(true)
+        setTimeout(() => setCopie(false), 1500)
+      } catch {
+        toast.error(t('bloc.copieImpossible'))
+      }
+    }
+
+    const boutonEntete = 'p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors'
+
+    return (
+      <div className={`${groupe} relative ${selectionClass}`} {...selectionProps}>
+        {caseSelection}
+        <div ref={carteRef} className={`rounded-xl border bg-background ${isEditing ? 'border-primary/50' : 'border-border/60'}`}>
+          {/* En-tête : titre en léger, copier, agrandir. Collant quand la carte
+              est dépliée, pour que « Réduire » reste à portée en lisant. */}
+          <div className={`flex items-center gap-1.5 px-3 py-1.5 border-b border-border/40 rounded-t-xl bg-background/95 ${deplie ? 'sticky top-0 z-10' : ''}`}>
+            <Sparkles size={11} className="flex-shrink-0 text-muted-foreground/60" />
+            <span className="flex-1 min-w-0 truncate text-[11px] text-muted-foreground">{libelle}</span>
+            <button
+              onClick={copier}
+              className={boutonEntete}
+              title={copie ? t('bloc.copie') : t('bloc.copier')}
+              aria-label={copie ? t('bloc.copie') : t('bloc.copier')}
+            >
+              {copie ? <Check size={12} /> : <Copy size={12} />}
+            </button>
+            {(deborde || deplie) && !isEditing && (
+              <button
+                onClick={e => { e.stopPropagation(); setDeplie(d => !d) }}
+                className={boutonEntete}
+                title={deplie ? t('bloc.reduire') : t('bloc.agrandir')}
+                aria-label={deplie ? t('bloc.reduire') : t('bloc.agrandir')}
+              >
+                {deplie ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+              </button>
+            )}
+          </div>
+
+          <div className="relative px-3 py-2">
+            {/* Même contenu éditable que les autres blocs (contentRef,
+                sauvegarde, tag sur une sélection). Le titre repris dans
+                l'en-tête est masqué hors édition, pas supprimé. Aucune
+                transition sur la hauteur : rien de ce qui a la taille d'un
+                bloc ne s'anime (voir les fantômes de l'image plus haut). */}
+            <div
+              ref={contentRef}
+              contentEditable={isEditing}
+              suppressContentEditableWarning={true}
+              onClick={ouvrirEditionIci}
+              onMouseUp={!isReadOnly ? handleMouseUp : undefined}
+              onKeyDown={isEditing ? handleKeyDown : undefined}
+              onBlur={surSortie}
+              title={!isReadOnly && !isEditing && !enSelection ? t('bloc.cliquerPourModifier') : undefined}
+              style={plie ? { maxHeight: HAUTEUR_CARTE } : undefined}
+              className={[
+                'prose prose-sm max-w-none text-foreground/90 leading-relaxed outline-none overflow-hidden',
+                '[&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1',
+                '[&_img]:max-w-full [&_img]:cursor-zoom-in [&_*]:max-w-full [&_hr]:my-3 [&_hr]:border-border/40',
+                titreCarte && !isEditing ? '[&>hr:first-child]:hidden [&>p:first-of-type]:hidden' : '',
+                !isReadOnly && !isEditing ? 'cursor-text' : '',
+              ].filter(Boolean).join(' ')}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(message.content) }}
+            />
+            {plie && deborde && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 rounded-b-xl bg-gradient-to-t from-background to-transparent" />
+            )}
+          </div>
+
+          {isEditing && (
+            <p className="px-3 pb-1.5 text-[10px] text-muted-foreground">
+              {isSaving ? '...' : t('bloc.editionEnCours')}
+            </p>
+          )}
+        </div>
+
+        {tagHint && !pickerOpen && (
+          <button
+            onMouseDown={e => e.preventDefault()}
+            onClick={openTagPicker}
+            className="fixed z-50 flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md border border-border bg-popover text-foreground shadow-lg hover:bg-muted transition-colors -translate-x-1/2"
+            style={{ top: Math.max(tagHint.top - 34, 4), left: tagHint.left }}
+            title={t('bloc.taguerSelection')}
+          >
+            <Tag size={11} />
+            {t('bloc.taguer')}
+          </button>
+        )}
+
+        {pickerOpen && (
+          <TagPickerPopup
+            position={pickerPosition}
+            currentTags={message.tags ?? []}
+            onAdd={handleAddTag}
+            onRemove={handleRemoveTag}
+            onClose={() => setPickerOpen(false)}
+          />
+        )}
+
+        <ConfirmDialog
+          isOpen={confirmDelete}
+          title={t('bloc.supprimerBlocTitre')}
+          message={t('bloc.supprimerBlocMessage')}
+          onConfirm={confirmDeleteNow}
+          onCancel={() => setConfirmDelete(false)}
+        />
+
+        {!isEditing && (
+          <MessageFooter
+            timestamp={message.timestamp}
+            tags={message.tags}
+            isReadOnly={isReadOnly}
+            onRemoveTag={handleRemoveTag}
+            onOpenPicker={(rect) => {
+              setPickerPosition({ top: rect.top, bottom: rect.bottom, left: rect.left + rect.width / 2 })
+              setPickerOpen(true)
+            }}
+            onDelete={handleDelete}
+            onStartEdit={startEditing}
+            onEnterSelection={onEnterSelection}
+          />
+        )}
+      </div>
+    )
+  }
+
   // Render collapsed long text — tuile portrait 3:4 façon chip « PASTED » de
   // Claude Desktop (inspiration Brice 28/08) : petite carte, texte brut
   // minuscule qui remplit la tuile, badge en bas à gauche.
@@ -400,6 +621,30 @@ function MessageBlock({
               {t('bloc.lignes', { n: estimatedLines })}
             </span>
           </div>
+        </div>
+
+        {/* Deux gestes visibles sous la tuile (11/12/2026) : modifier sur
+            place, ou lire le texte entier dans le panneau de lecture. Toujours
+            rendus : rien ne bouge à l'entrée du mode sélection. */}
+        <div className="mt-1 flex items-center gap-1">
+          {!isReadOnly && (
+            <button
+              onClick={e => { e.stopPropagation(); startEditing() }}
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-border/60 bg-background text-[10px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              title={t('bloc.modifierTexteAide')}
+            >
+              <Pencil size={10} className="flex-shrink-0" />
+              {t('bloc.modifierCourt')}
+            </button>
+          )}
+          <button
+            onClick={e => { e.stopPropagation(); if (onOpenPanel) onOpenPanel(); else setIsCollapsed(false) }}
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-border/60 bg-background text-[10px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            title={t('bloc.lireAide')}
+          >
+            <BookOpen size={10} className="flex-shrink-0" />
+            {t('bloc.lire')}
+          </button>
         </div>
 
         {/* Delete button */}

@@ -623,6 +623,8 @@ function App() {
       })
       const messageId = poses[poses.length - 1]
       if (!noteCible || !messageId) throw new Error('bloc non posé')
+      // Transcription écrite par le Carnet : la carte lisible (presentation-bloc)
+      for (const id of poses) await storage.updateMessage(noteCible, id, { metadata: { origine: 'carnet' } })
       return { noteId: noteCible, messageId }
     },
   })
@@ -652,8 +654,12 @@ function App() {
     const quand = new Date().toLocaleString('fr-FR')
 
     if (demande.type === 'selection') {
-      const noteId = await handleAddContent(selectionEnHtml(demande.texte), currentNoteId)
+      let poses: string[] = []
+      const noteId = await handleAddContent(selectionEnHtml(demande.texte), currentNoteId, { surPose: ids => { poses = ids } })
       if (noteId) {
+        // Texte pris sur une page, pas collé : la carte lisible, pas la tuile
+        // (11/12/2026, lib/presentation-bloc.ts).
+        for (const id of poses) await storage.updateMessage(noteId, id, { metadata: { origine: 'carnet' } })
         await storage.addMessageToNote(noteId, { type: 'meta', content: ligneSource(demande.titre, demande.url, quand) })
         await loadData()
         setNoteRefreshTrigger(Date.now())
